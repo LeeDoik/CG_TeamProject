@@ -32,9 +32,14 @@
     <ClInclude Include="Component\Spline.h" />
     <ClInclude Include="Component\SpriteRenderer.h" />
     <ClInclude Include="Component\Transform.h" />
+    <ClInclude Include="Component\UI\UIButton.h" />
+    <ClInclude Include="Component\UI\UIImage.h" />
+    <ClInclude Include="Component\UI\UIProgressBar.h" />
+    <ClInclude Include="Component\UI\UIText.h" />
     <ClInclude Include="Data_Structure\AppContext.h" />
     <ClInclude Include="Data_Structure\Collider.h" />
     <ClInclude Include="Data_Structure\Component.h" />
+    <ClInclude Include="Data_Structure\Font.h" />
     <ClInclude Include="Data_Structure\ForceMode.h" />
     <ClInclude Include="Data_Structure\json.hpp" />
     <ClInclude Include="Data_Structure\LightType.h" />
@@ -44,6 +49,7 @@
     <ClInclude Include="Data_Structure\Scene.h" />
     <ClInclude Include="Data_Structure\ScreenSize.h" />
     <ClInclude Include="Data_Structure\Texture.h" />
+    <ClInclude Include="Data_Structure\UIComponent.h" />
     <ClInclude Include="Data_Structure\Vertex.h" />
     <ClInclude Include="Default_Scene.h" />
     <ClInclude Include="Game_Scene.h" />
@@ -67,6 +73,8 @@
     <ClInclude Include="Utility\ObjImporter.h" />
     <ClInclude Include="Utility\SceneLoader.h" />
     <ClInclude Include="Utility\ShaderManager.h" />
+    <ClInclude Include="Utility\stb_image.h" />
+    <ClInclude Include="Utility\stb_truetype.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Component\BoxCollider.cpp" />
@@ -79,11 +87,17 @@
     <ClCompile Include="Component\Spline.cpp" />
     <ClCompile Include="Component\SpriteRenderer.cpp" />
     <ClCompile Include="Component\Transform.cpp" />
+    <ClCompile Include="Component\UI\UIButton.cpp" />
+    <ClCompile Include="Component\UI\UIImage.cpp" />
+    <ClCompile Include="Component\UI\UIProgewssBar.cpp" />
+    <ClCompile Include="Component\UI\UIText.cpp" />
+    <ClCompile Include="Data_Structure\Font.cpp" />
     <ClCompile Include="Data_Structure\Material.cpp" />
     <ClCompile Include="Data_Structure\Mesh.cpp" />
     <ClCompile Include="Data_Structure\Object.cpp" />
     <ClCompile Include="Data_Structure\Scene.cpp" />
     <ClCompile Include="Data_Structure\Texture.cpp" />
+    <ClCompile Include="Data_Structure\UIComponent.cpp" />
     <ClCompile Include="Default_Scene.cpp" />
     <ClCompile Include="Game_Scene.cpp" />
     <ClCompile Include="main.cpp" />
@@ -120,6 +134,8 @@
     <None Include="Shader\Sprite_vertex.glsl" />
     <None Include="Shader\Standard_fragment.glsl" />
     <None Include="Shader\Standard_vertex.glsl" />
+    <None Include="Shader\UI_fragment.glsl" />
+    <None Include="Shader\UI_vertex.glsl" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

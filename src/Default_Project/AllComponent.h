@@ -9,6 +9,12 @@
 #include "SphereCollider.h"
 #include "Light.h"
 
+//UI 관련 컴포넌트
+#include "UI/UIImage.h"
+#include "UI/UIText.h"
+#include "UI/UIButton.h"
+#include "UI/UIProgressBar.h"
+
 #include "SceneCamera.h"
 #include "ViewTransition.h"
 #include "PlayerController.h"

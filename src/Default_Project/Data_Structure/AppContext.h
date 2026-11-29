@@ -5,6 +5,7 @@
 #include "InputManager.h"
 #include "Light.h"
 #include "Collider.h"
+#include "UIComponent.h"
 using namespace glm;
 
 class Object;
@@ -28,4 +29,7 @@ struct AppContext {
 	vector<Camera*> pendingCameras;							//제거할 카메라를 저장하는 벡터
 
 	vector<Light*> lights;									//씬에 존재하는 라이트들을 저장하는 벡터
+
+	vector<UIComponent*> uiComponents;						//씬에 존재하는 UI 컴포넌트들을 저장하는 벡터
+	vector<UIComponent*> pendingUIComponents;				//새로 생성된 UI 컴포넌트를 저장하는 벡터
 };

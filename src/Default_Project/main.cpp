@@ -24,6 +24,8 @@ ScreenSize screenSize{ 1920, 1080 };
 //Mesh, Material 객체 캐시
 map<string, Mesh*> meshChache;
 map<string, Material*> materialChache;
+map<string, Texture*> textureChache;
+map<string, Font*> fontChache;
 
 int main(int argc, char** argv) {
 	//GLFW 초기화
@@ -82,6 +84,10 @@ int main(int argc, char** argv) {
 	make_fragmentShaders(fragmentShaders, "LocalPosColor_fragment.glsl");
 	make_shaderProgram("LocalPosColor", shaders, vertexShaders["LocalPosColor_vertex.glsl"], fragmentShaders["LocalPosColor_fragment.glsl"]);
 
+	make_vertexShaders(vertexShaders, "UI_vertex.glsl");
+	make_fragmentShaders(fragmentShaders, "UI_fragment.glsl");
+	make_shaderProgram("UI", shaders, vertexShaders["UI_vertex.glsl"], fragmentShaders["UI_fragment.glsl"]);
+
 	//[Sprite] 종이 스프라이트(텍스처 사각형)용. SpriteRenderer가 쓴다
 	make_vertexShaders(vertexShaders, "Sprite_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "Sprite_fragment.glsl");
@@ -89,12 +95,16 @@ int main(int argc, char** argv) {
 
 	//////////////////Mesh, Material 캐시 초기화//////////////////
 
+	//Mesh 데이터
 	meshChache["Cube"] = new Mesh("Default_Cube.obj");
 	meshChache["Pyramid"] = new Mesh("Default_Pyramid.obj");
 	meshChache["Sphere"] = new Mesh("Default_Sphere.obj");
 	meshChache["Torus"] = new Mesh("Default_Torus.obj");
 	meshChache["SpotLight"] = new Mesh("Default_SpotLight.obj");
 
+	//Texture 데이터
+
+	//Material 데이터
 	Material* darkGreen = new Material(shaders["Standard"]);
 	darkGreen->SetVec4("tColor", vec4(0.29f, 0.31f, 0.29f, 1.0f));
 	Material* darkGray = new Material(shaders["Standard"]);
@@ -141,6 +151,8 @@ int main(int argc, char** argv) {
 	materialChache["Card"] = card;
 	materialChache["CardDark"] = cardDark;
 	materialChache["Wall"] = wall;
+
+	//Font 데이터(폰트 기본 크기는 48.0f로 설정)
 
 	//////////////////사용자 정의 초기화////////////////////
 
@@ -402,6 +414,28 @@ void DrawScene(GLFWwindow* window)
 			if (obj->isValid) obj->Render(cam);
 		}
 	}
+
+	// 3D 카메라 루프가 모두 끝난 뒤 최상단 2D UI 렌더링
+	glViewport(0, 0, screenSize.width, screenSize.height);
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+	mat4 uiProj = ortho(0.0f, static_cast<float>(screenSize.width), 0.0f, static_cast<float>(screenSize.height));
+
+	stable_sort(ctx->uiComponents.begin(), ctx->uiComponents.end(),
+		[](UIComponent* a, UIComponent* b) { return a->layer < b->layer; });
+
+	for (UIComponent* ui : ctx->uiComponents) {
+		if (ui && ui->gameObject && ui->gameObject->isValid) {
+			ui->RenderUI(uiProj);
+		}
+	}
+
+	glDisable(GL_BLEND);
+	glEnable(GL_CULL_FACE);
+	glEnable(GL_DEPTH_TEST);
 
 	//버퍼 스왑
 	glfwSwapBuffers(window);
