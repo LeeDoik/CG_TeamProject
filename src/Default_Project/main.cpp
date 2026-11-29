@@ -162,6 +162,7 @@ int main(int argc, char** argv) {
 	materialChache["Wall"] = wall;
 
 	//Font 데이터(폰트 기본 크기는 48.0f로 설정)
+	fontChache["Pixeloid"] = new Font("pixeloid/PixeloidSans.ttf", 48.0f);
 
 	//////////////////사용자 정의 초기화////////////////////
 
