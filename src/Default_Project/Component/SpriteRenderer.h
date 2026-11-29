@@ -1,10 +1,17 @@
 ﻿#pragma once
 #include "Component.h"
+#include "json.hpp"
 #include <gl/glew.h>
 #include <gl/glm/glm.hpp>
+#include <string>
+#include <map>
+
 using namespace glm;
+using json = nlohmann::json;
 
 class Texture;
+class Object;
+class Camera;
 
 // 종이 스프라이트(텍스처를 입힌 사각형 한 장)를 그리는 컴포넌트
 //  - 사각형은 XY 평면에 세로로 선 종이 한 장이다 (앞면이 +z, 2D 카메라 쪽).
@@ -32,12 +39,11 @@ public:
 
 	vec3 GetAnchor();
 	mat4 GetModelMatrix(Camera* activeCamera);
-	float GetDepthScale(Camera* activeCamera);	// 깊이 테스트용 카메라 거리 배율 (1 = 실제 깊이)
+	float GetDepthScale(Camera* activeCamera);
 
-	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
+	static Component* CreateFromJson(Object* obj, const json& props, const std::map<std::string, Object*>& spawnedObjects);
 
 private:
-	// 모든 스프라이트가 같이 쓰는 (0,0)~(1,1) 사각형. 위치와 UV가 같다.
 	static GLuint quadVAO;
 	static GLuint quadVBO;
 	static GLuint quadEBO;

@@ -10,8 +10,8 @@
 #include <gl/glm/gtc/matrix_transform.hpp>
 using namespace std;
 
-//main에서 만든 셰이더 프로그램 맵 ("Sprite" = Sprite_vertex.glsl + Sprite_fragment.glsl)
 extern map<string, GLuint> shaders;
+extern map<string, Texture*> textureChache;
 
 GLuint SpriteRenderer::quadVAO = 0;
 GLuint SpriteRenderer::quadVBO = 0;
@@ -20,15 +20,13 @@ GLuint SpriteRenderer::quadEBO = 0;
 void SpriteRenderer::EnsureQuad() {
 	if (quadVAO != 0) return;
 
-	// 위치(x, y, z) + UV(u, v). 사각형 (0,0)~(1,1)이 그림 전체와 같다.
-	// 이미지 위/아래는 Texture::Load에서 이미 뒤집었으므로 여기서는 v = y 그대로 쓴다.
 	const float vertices[] = {
 		0.0f, 0.0f, 0.0f,	0.0f, 0.0f,	// 왼쪽 아래
 		1.0f, 0.0f, 0.0f,	1.0f, 0.0f,	// 오른쪽 아래
 		1.0f, 1.0f, 0.0f,	1.0f, 1.0f,	// 오른쪽 위
 		0.0f, 1.0f, 0.0f,	0.0f, 1.0f	// 왼쪽 위
 	};
-	const GLuint indices[] = { 0, 1, 2, 0, 2, 3 };	// +z에서 볼 때 반시계 방향
+	const GLuint indices[] = { 0, 1, 2, 0, 2, 3 };
 
 	glGenVertexArrays(1, &quadVAO);
 	glBindVertexArray(quadVAO);
@@ -41,11 +39,11 @@ void SpriteRenderer::EnsureQuad() {
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quadEBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
-	//위치: 속성 0
+	// 위치: 속성 0
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
 	glEnableVertexAttribArray(0);
 
-	//UV: 속성 1
+	// UV: 속성 1
 	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
 	glEnableVertexAttribArray(1);
 
@@ -53,34 +51,32 @@ void SpriteRenderer::EnsureQuad() {
 }
 
 vec3 SpriteRenderer::GetAnchor() {
-	// 충돌 상자가 있으면 바닥 가운데 = 발이 닿는 점
 	BoxCollider* box = gameObject->GetComponent<BoxCollider>();
 	if (box) {
 		return vec3((box->minPos.x + box->maxPos.x) * 0.5f, box->minPos.y, (box->minPos.z + box->maxPos.z) * 0.5f);
 	}
-	return gameObject->GetComponent<Transform>()->worldPosition;
+	Transform* tr = gameObject->GetComponent<Transform>();
+	return tr ? tr->worldPosition : vec3(0.0f);
 }
 
 mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 	vec3 anchor = GetAnchor();
-
-	// UV를 좌우로 뒤집으면 그림 안의 기준점도 반대쪽(1 - u)으로 옮겨 간다.
-	// 그 점을 anchor에 맞춰야 방향을 바꿔도 발 위치가 그대로다.
 	vec2 p = flipX ? vec2(1.0f - pivot.x, pivot.y) : pivot;
 
 	mat4 model = translate(mat4(1.0f), anchor);
 
 	if (billboardY && activeCamera) {
-		vec3 camPos = activeCamera->gameObject->GetComponent<Transform>()->worldPosition;
-		vec3 toCam = camPos - anchor;
-		if (toCam.x * toCam.x + toCam.z * toCam.z > 1e-6f) {
-			// 세로축으로 돌려 앞면(+z)이 카메라의 수평 방향을 보게 한다
-			model = rotate(model, std::atan2(toCam.x, toCam.z), vec3(0.0f, 1.0f, 0.0f));
+		Transform* camTr = activeCamera->gameObject->GetComponent<Transform>();
+		if (camTr) {
+			vec3 toCam = camTr->worldPosition - anchor;
+			if (toCam.x * toCam.x + toCam.z * toCam.z > 1e-6f) {
+				model = rotate(model, std::atan2(toCam.x, toCam.z), vec3(0.0f, 1.0f, 0.0f));
+			}
 		}
 	}
 
 	model = scale(model, vec3(worldSize, 1.0f));
-	model = translate(model, vec3(-p, 0.0f));	// 기준점을 원점으로 옮긴 뒤 크기·위치 적용
+	model = translate(model, vec3(-p, 0.0f));
 	return model;
 }
 
@@ -94,7 +90,7 @@ mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 //  - E 전환 중에는 ViewTransition이 카메라 회전·투영을 섞는 곡선(smoothstep(viewT))과 같이 줄어,
 //    3D에 가까워질수록 실제 깊이로 돌아온다. 3D(viewT = 1)에서는 1이라 전과 똑같이 그린다.
 float SpriteRenderer::GetDepthScale(Camera* activeCamera) {
-	float flat = 0.0f;	// 2D인 정도 (1 = 2D, 0 = 3D)
+	float flat = 0.0f;
 
 	ViewTransition* view = activeCamera->gameObject->GetComponent<ViewTransition>();
 	if (view) flat = 1.0f - smoothstep(0.0f, 1.0f, view->GetViewT());
@@ -104,7 +100,7 @@ float SpriteRenderer::GetDepthScale(Camera* activeCamera) {
 }
 
 void SpriteRenderer::Render(Camera* activeCamera) {
-	if (!texture || !activeCamera) return;
+	if (!texture || texture->id == 0 || !activeCamera) return;
 
 	auto it = shaders.find("Sprite");
 	if (it == shaders.end()) return;
@@ -113,18 +109,33 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 	EnsureQuad();
 	glUseProgram(program);
 
-	glUniformMatrix4fv(glGetUniformLocation(program, "model"), 1, GL_FALSE, value_ptr(GetModelMatrix(activeCamera)));
-	glUniformMatrix4fv(glGetUniformLocation(program, "view"), 1, GL_FALSE, value_ptr(activeCamera->GetViewMatrix()));
-	glUniformMatrix4fv(glGetUniformLocation(program, "proj"), 1, GL_FALSE, value_ptr(activeCamera->GetProjectionMatrix()));
-	glUniform1i(glGetUniformLocation(program, "flipX"), flipX ? 1 : 0);
-	glUniform4fv(glGetUniformLocation(program, "tint"), 1, value_ptr(tint));
-	glUniform1f(glGetUniformLocation(program, "alphaCutoff"), alphaCutoff);
-	glUniform1f(glGetUniformLocation(program, "depthScale"), GetDepthScale(activeCamera));
-	glUniform1i(glGetUniformLocation(program, "spriteTex"), 0);
+	static GLuint cachedProgram = 0;
+	static GLint modelLoc = -1, viewLoc = -1, projLoc = -1;
+	static GLint flipXLoc = -1, tintLoc = -1, alphaCutoffLoc = -1, depthScaleLoc = -1, spriteTexLoc = -1;
+
+	if (cachedProgram != program) {
+		cachedProgram = program;
+		modelLoc = glGetUniformLocation(program, "model");
+		viewLoc = glGetUniformLocation(program, "view");
+		projLoc = glGetUniformLocation(program, "proj");
+		flipXLoc = glGetUniformLocation(program, "flipX");
+		tintLoc = glGetUniformLocation(program, "tint");
+		alphaCutoffLoc = glGetUniformLocation(program, "alphaCutoff");
+		depthScaleLoc = glGetUniformLocation(program, "depthScale");
+		spriteTexLoc = glGetUniformLocation(program, "spriteTex");
+	}
+
+	if (modelLoc != -1) glUniformMatrix4fv(modelLoc, 1, GL_FALSE, value_ptr(GetModelMatrix(activeCamera)));
+	if (viewLoc != -1) glUniformMatrix4fv(viewLoc, 1, GL_FALSE, value_ptr(activeCamera->GetViewMatrix()));
+	if (projLoc != -1) glUniformMatrix4fv(projLoc, 1, GL_FALSE, value_ptr(activeCamera->GetProjectionMatrix()));
+	if (flipXLoc != -1) glUniform1i(flipXLoc, flipX ? 1 : 0);
+	if (tintLoc != -1) glUniform4fv(tintLoc, 1, value_ptr(tint));
+	if (alphaCutoffLoc != -1) glUniform1f(alphaCutoffLoc, alphaCutoff);
+	if (depthScaleLoc != -1) glUniform1f(depthScaleLoc, GetDepthScale(activeCamera));
+	if (spriteTexLoc != -1) glUniform1i(spriteTexLoc, 0);
 
 	texture->Bind(0);
 
-	// 뒷면에서 봐도 사라지지 않게 컬링을 끄고, straight alpha 블렌딩을 켠다. 끝나면 원래대로 돌려놓는다.
 	GLboolean cullWasOn = glIsEnabled(GL_CULL_FACE);
 	GLboolean blendWasOn = glIsEnabled(GL_BLEND);
 	glDisable(GL_CULL_FACE);
@@ -144,10 +155,38 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 Component* SpriteRenderer::CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects) {
 	SpriteRenderer* sr = obj->AddComponent<SpriteRenderer>();
 
-	// "texture": 그림 경로 (실행 폴더 기준, 예: "Assets/Characters/PaperChild/paper_child_idle_right.png")
-	if (props.contains("texture")) sr->texture = Texture::Load(props["texture"].get<string>());
+	if (props.contains("texture")) {
+		string texKey = props["texture"].get<string>();
+
+		// 1. main.cpp의 textureChache에 이미 등록된 키가 있으면 재사용
+		auto cacheIt = textureChache.find(texKey);
+		if (cacheIt != textureChache.end()) {
+			sr->texture = cacheIt->second;
+		}
+		else {
+			// 2. 없으면 파일 경로로 로드 (Texture 생성자가 "Assets/"를 붙이므로 중복 제거)
+			string filePath = texKey;
+			if (filePath.rfind("Assets/", 0) == 0 || filePath.rfind("Assets\\", 0) == 0) {
+				filePath = filePath.substr(7);
+			}
+
+			Texture* loadedTex = new Texture(filePath);
+			if (loadedTex->id != 0) {
+				glBindTexture(GL_TEXTURE_2D, loadedTex->id);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+				glBindTexture(GL_TEXTURE_2D, 0);
+
+				textureChache[texKey] = loadedTex;
+				sr->texture = loadedTex;
+			}
+			else {
+				delete loadedTex;
+			}
+		}
+	}
+
 	if (props.contains("pivot")) sr->pivot = vec2(props["pivot"][0], props["pivot"][1]);
-	// "worldSize": [가로, 세로] 또는 "height": 세로만 주고 가로는 그림 비율로
 	if (props.contains("worldSize")) sr->worldSize = vec2(props["worldSize"][0], props["worldSize"][1]);
 	else if (props.contains("height") && sr->texture && sr->texture->height > 0) {
 		float h = props["height"];

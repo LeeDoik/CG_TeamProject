@@ -3,127 +3,124 @@
 void Material::Use() {
 	glUseProgram(shaderProgram);
 
-	//저장된 bool 값들을 셰이더의 uniform으로 일괄 전송
 	for (const auto& pair : boolUniforms) {
-		GLint boolLoc = glGetUniformLocation(shaderProgram, pair.first.c_str());
-		if (boolLoc == -1) continue;
-		glUniform1i(boolLoc, pair.second);
+		if (pair.second.loc != -1) glUniform1i(pair.second.loc, pair.second.value);
 	}
 
-	//저장된 int 값들을 셰이더의 uniform으로 일괄 전송
 	for (const auto& pair : intUniforms) {
-		GLint intLoc = glGetUniformLocation(shaderProgram, pair.first.c_str());
-		if (intLoc == -1) continue;
-		glUniform1i(intLoc, pair.second);
+		if (pair.second.loc != -1) glUniform1i(pair.second.loc, pair.second.value);
 	}
 
-	//저장된 float 값들을 셰이더의 uniform으로 일괄 전송
 	for (const auto& pair : floatUniforms) {
-		GLint floatLoc = glGetUniformLocation(shaderProgram, pair.first.c_str());
-		if (floatLoc == -1) continue;
-		glUniform1f(floatLoc, pair.second);
+		if (pair.second.loc != -1) glUniform1f(pair.second.loc, pair.second.value);
 	}
 
-	//저장된 vec2 값들을 셰이더의 uniform으로 일괄 전송
 	for (const auto& pair : vec2Uniforms) {
-		GLint vec2Loc = glGetUniformLocation(shaderProgram, pair.first.c_str());
-		if (vec2Loc == -1) continue;
-		glUniform2f(vec2Loc, pair.second.x, pair.second.y);
+		if (pair.second.loc != -1) glUniform2f(pair.second.loc, pair.second.value.x, pair.second.value.y);
 	}
 
-	//저장된 vec3 값들을 셰이더의 uniform으로 일괄 전송
 	for (const auto& pair : vec3Uniforms) {
-		GLint vec3Loc = glGetUniformLocation(shaderProgram, pair.first.c_str());
-		if (vec3Loc == -1) continue;
-		glUniform3f(vec3Loc, pair.second.x, pair.second.y, pair.second.z);
+		if (pair.second.loc != -1) glUniform3f(pair.second.loc, pair.second.value.x, pair.second.value.y, pair.second.value.z);
 	}
 
-	//저장된 vec4 값들을 셰이더의 uniform으로 일괄 전송
 	for (const auto& pair : vec4Uniforms) {
-		GLint vec4Loc = glGetUniformLocation(shaderProgram, pair.first.c_str());
-		if (vec4Loc == -1) continue;
-		glUniform4f(vec4Loc, pair.second.x, pair.second.y, pair.second.z, pair.second.w);
+		if (pair.second.loc != -1) glUniform4f(pair.second.loc, pair.second.value.x, pair.second.value.y, pair.second.value.z, pair.second.value.w);
 	}
 
-	//저장된 Texture 값들을 셰이더의 uniform으로 일괄 전송
-	// 7. Texture Uniform 전송 (텍스처 유닛 자동 증가 및 nullptr 방어)
 	GLuint texUnit = 0;
 	bool hasValidTexture = false;
 
 	for (const auto& pair : textureUniforms) {
-		if (pair.second == nullptr) continue;
+		if (pair.second.value == nullptr || pair.second.loc == -1) continue;
 
-		GLint texLoc = glGetUniformLocation(shaderProgram, pair.first.c_str());
-		if (texLoc == -1) continue;
-
-		pair.second->Bind(texUnit);
-		glUniform1i(texLoc, texUnit);
+		pair.second.value->Bind(texUnit);
+		glUniform1i(pair.second.loc, texUnit);
 		texUnit++;
 		hasValidTexture = true;
 	}
 
-	// 텍스처 유무에 따라 셰이더의 useTexture 상태를 항상 명시적으로 갱신
-	GLint useTexLoc = glGetUniformLocation(shaderProgram, "useTexture");
-	if (useTexLoc != -1) {
-		glUniform1i(useTexLoc, hasValidTexture ? 1 : 0);
+	if (useTextureLoc != -1) {
+		glUniform1i(useTextureLoc, hasValidTexture ? 1 : 0);
 	}
 }
 
-//세터 함수
 void Material::SetBool(const string& name, bool value) {
-	boolUniforms[name] = value;
+	auto it = boolUniforms.find(name);
+	if (it != boolUniforms.end()) it->second.value = value;
+	else boolUniforms[name] = { glGetUniformLocation(shaderProgram, name.c_str()), value };
 }
 
 void Material::SetInt(const string& name, int value) {
-	intUniforms[name] = value;
+	auto it = intUniforms.find(name);
+	if (it != intUniforms.end()) it->second.value = value;
+	else intUniforms[name] = { glGetUniformLocation(shaderProgram, name.c_str()), value };
 }
 
 void Material::SetFloat(const string& name, float value) {
-	floatUniforms[name] = value;
+	auto it = floatUniforms.find(name);
+	if (it != floatUniforms.end()) it->second.value = value;
+	else floatUniforms[name] = { glGetUniformLocation(shaderProgram, name.c_str()), value };
 }
 
 void Material::SetVec2(const string& name, const vec2& value) {
-	vec2Uniforms[name] = value;
+	auto it = vec2Uniforms.find(name);
+	if (it != vec2Uniforms.end()) it->second.value = value;
+	else vec2Uniforms[name] = { glGetUniformLocation(shaderProgram, name.c_str()), value };
 }
 
 void Material::SetVec3(const string& name, const vec3& value) {
-	vec3Uniforms[name] = value;
+	auto it = vec3Uniforms.find(name);
+	if (it != vec3Uniforms.end()) it->second.value = value;
+	else vec3Uniforms[name] = { glGetUniformLocation(shaderProgram, name.c_str()), value };
 }
 
 void Material::SetVec4(const string& name, const vec4& value) {
-	vec4Uniforms[name] = value;
+	auto it = vec4Uniforms.find(name);
+	if (it != vec4Uniforms.end()) it->second.value = value;
+	else vec4Uniforms[name] = { glGetUniformLocation(shaderProgram, name.c_str()), value };
 }
 
 void Material::SetTexture(const string& name, Texture* texture) {
-	if (texture == nullptr) textureUniforms.erase(name);
-	else textureUniforms[name] = texture;
+	if (texture == nullptr) {
+		textureUniforms.erase(name);
+		return;
+	}
+	auto it = textureUniforms.find(name);
+	if (it != textureUniforms.end()) it->second.value = texture;
+	else textureUniforms[name] = { glGetUniformLocation(shaderProgram, name.c_str()), texture };
 }
 
-//게터 함수
 bool Material::GetBool(const string& name) {
-	return boolUniforms[name];
+	auto it = boolUniforms.find(name);
+	return (it != boolUniforms.end()) ? it->second.value : false;
 }
 
 int Material::GetInt(const string& name) {
-	return intUniforms[name];
+	auto it = intUniforms.find(name);
+	return (it != intUniforms.end()) ? it->second.value : 0;
 }
 
 float Material::GetFloat(const string& name) {
-	return floatUniforms[name];
+	auto it = floatUniforms.find(name);
+	return (it != floatUniforms.end()) ? it->second.value : 0.0f;
 }
 
 vec2 Material::GetVec2(const string& name) {
-	return vec2Uniforms[name];
+	auto it = vec2Uniforms.find(name);
+	return (it != vec2Uniforms.end()) ? it->second.value : vec2(0.0f);
 }
 
 vec3 Material::GetVec3(const string& name) {
-	return vec3Uniforms[name];
+	auto it = vec3Uniforms.find(name);
+	return (it != vec3Uniforms.end()) ? it->second.value : vec3(0.0f);
 }
 
 vec4 Material::GetVec4(const string& name) {
-	return vec4Uniforms[name];
+	auto it = vec4Uniforms.find(name);
+	return (it != vec4Uniforms.end()) ? it->second.value : vec4(1.0f);
 }
 
 Texture* Material::GetTexture(const string& name) {
-	return textureUniforms[name];
+	auto it = textureUniforms.find(name);
+	return (it != textureUniforms.end()) ? it->second.value : nullptr;
 }

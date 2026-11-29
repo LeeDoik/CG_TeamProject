@@ -103,6 +103,15 @@ int main(int argc, char** argv) {
 	meshChache["SpotLight"] = new Mesh("Default_SpotLight.obj");
 
 	//Texture 데이터
+	textureChache["idle"] = new Texture("Assets/Characters/PaperChild/paper_child_idle_right.png");
+	textureChache["walk_01"] = new Texture("Assets/Characters/PaperChild/paper_child_walk_01_right.png");
+	textureChache["walk_02"] = new Texture("Assets/Characters/PaperChild/paper_child_walk_02_right.png");
+	textureChache["walk_03"] = new Texture("Assets/Characters/PaperChild/paper_child_walk_03_right.png");
+	textureChache["walk_04"] = new Texture("Assets/Characters/PaperChild/paper_child_walk_04_right.png");
+	textureChache["jump_rise"] = new Texture("Assets/Characters/PaperChild/paper_child_jump_rise_right.png");
+	textureChache["jump_fall"] = new Texture("Assets/Characters/PaperChild/paper_child_jump_fall_right.png");
+	textureChache["hurt"] = new Texture("Assets/Characters/PaperChild/paper_child_hurt_right.png");
+	textureChache["clear"] = new Texture("Assets/Characters/PaperChild/paper_child_clear_right.png");
 
 	//Material 데이터
 	Material* darkGreen = new Material(shaders["Standard"]);

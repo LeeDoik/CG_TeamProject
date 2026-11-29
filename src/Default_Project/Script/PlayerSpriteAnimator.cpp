@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <fstream>
 
+extern map<string, Texture*> textureChache;
+
 Texture* PlayerSpriteAnimator::LoadFrame(const string& name) {
-	Texture* tex = Texture::Load(folder + "paper_child_" + name + "_right.png");
+	Texture* tex = textureChache[name];
 	if (!tex) cout << "[PlayerSprite] 그림이 없습니다: " << name << endl;
 	return tex;
 }
