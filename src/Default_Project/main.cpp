@@ -4,6 +4,7 @@ using namespace std;
 /////////////씬 임포트/////////////
 #include "Default_Scene.h"
 #include "Game_Scene.h"
+#include "ArtAssets.h"
 ///////////////////////////////////
 
 void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
@@ -161,6 +162,9 @@ int main(int argc, char** argv) {
 	materialChache["Card"] = card;
 	materialChache["CardDark"] = cardDark;
 	materialChache["Wall"] = wall;
+
+	//[아트] 레벨 재질에 타일 그림(Assets/Textures/Tiles)을 입히고 움직이는 발판 재질(Mover)을 만든다. 위 임시 색은 그림이 없을 때만 쓰인다
+	ArtAssets::SetupTileMaterials();
 
 	//Font 데이터(폰트 기본 크기는 48.0f로 설정)
 	fontChache["Pixeloid"] = new Font("pixeloid/PixeloidSans.ttf", 48.0f);

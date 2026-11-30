@@ -201,6 +201,9 @@
     <ClInclude Include="Utility\LevelLoader.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
+    <ClInclude Include="Utility\ArtAssets.h">
+      <Filter>Utility\Header</Filter>
+    </ClInclude>
     <ClInclude Include="Component\UI\UIButton.h">
       <Filter>Component\Header\UI</Filter>
     </ClInclude>
@@ -336,6 +339,9 @@
       <Filter>Script</Filter>
     </ClCompile>
     <ClCompile Include="Utility\LevelLoader.cpp">
+      <Filter>Utility\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Utility\ArtAssets.cpp">
       <Filter>Utility\Source</Filter>
     </ClCompile>
     <ClCompile Include="Component\UI\UIButton.cpp">

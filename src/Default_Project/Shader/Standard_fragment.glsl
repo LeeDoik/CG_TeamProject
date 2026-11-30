@@ -10,6 +10,52 @@ uniform vec3 viewPos;
 uniform sampler2D mainTex;
 uniform bool useTexture;
 
+//[타일] 레벨 블록 타일 (ArtAssets::SetupTileMaterials가 레벨 재질에만 켠다. 모두 0이면 전과 같다)
+in vec3 BoxPos;
+flat in vec3 BoxSize;
+flat in vec3 BoxNormal;
+uniform float uvWorldTile;			//> 0: mainTex 한 장 = 월드 uvWorldTile칸. 상자 면마다 월드 크기 기준으로 되풀이 (큰 블록에서 늘어나지 않게)
+uniform sampler2D topStripTex;		//옆면 위 가장자리 띠 (잔디). 윗면은 이 띠의 불투명한 윗부분으로 칠한다
+uniform float topStripHeight;		//> 0이면 켠다. 띠 높이(월드 칸). 띠 그림은 가로:세로 4:1 (512×128)
+uniform sampler2D bottomStripTex;	//옆면 아래 가장자리 띠 (골판지 단면)
+uniform float bottomStripHeight;	//> 0이면 켠다
+
+//[타일] 상자 면에 맞춰 그림 색을 고른다. 면은 물체 공간 법선으로 가린다(면 하나 안에서는 같은 값이라 분기가 갈리지 않는다)
+vec4 TileColor()
+{
+	vec3 n = abs(BoxNormal);
+
+	//윗면·아랫면 (x·z 평면)
+	if (n.y > 0.5) {
+		if (BoxNormal.y > 0.0 && topStripHeight > 0.0) {
+			//잔디 윗면: 띠 그림의 불투명한 윗부분(세로 0.55 ~ 0.95)을 앞뒤로 접어 가며 깐다. 접는 곳도 이어지게 삼각파를 쓴다
+			float stripW = 4.0 * topStripHeight;
+			float fold = abs(fract(BoxPos.z / (stripW * 0.4)) * 2.0 - 1.0);
+			return vec4(texture(topStripTex, vec2(BoxPos.x / stripW, 0.55 + 0.4 * fold)).rgb, 1.0);
+		}
+		return vec4(texture(mainTex, BoxPos.xz / uvWorldTile).rgb, 1.0);
+	}
+
+	//옆면: 가로는 앞뒤 면이면 x, 좌우 면이면 z. 세로는 윗면에서 아래로 잰다 → 윗면이 언제나 타일 경계라 블록 높이가 달라도 윗줄이 같다
+	float across = (n.z > 0.5) ? BoxPos.x : BoxPos.z;
+	float fromTop = BoxSize.y - BoxPos.y;
+	vec3 color = texture(mainTex, vec2(across, -fromTop) / uvWorldTile).rgb;
+
+	//아래 띠: 그림 아랫줄이 블록 바닥에 온다. 띠 밖은 섞지 않는다(step)
+	if (bottomStripHeight > 0.0) {
+		float h = bottomStripHeight;
+		vec4 strip = texture(bottomStripTex, vec2(across / (4.0 * h), clamp(BoxPos.y / h, 0.0, 1.0)));
+		color = mix(color, strip.rgb, strip.a * step(BoxPos.y, h));
+	}
+	//위 띠: 그림 윗줄이 블록 윗면 모서리에 온다. 잔디 끝의 투명한 부분은 알파로 섞는다
+	if (topStripHeight > 0.0) {
+		float h = topStripHeight;
+		vec4 strip = texture(topStripTex, vec2(across / (4.0 * h), clamp(1.0 - fromTop / h, 0.0, 1.0)));
+		color = mix(color, strip.rgb, strip.a * step(fromTop, h));
+	}
+	return vec4(color, 1.0);
+}
+
 //다중 광원을 받기 위한 구조체 정의
 struct Light {
     int type; // 0: Directional, 1: Point, 2: Spot
@@ -33,7 +79,8 @@ void main()
 {
 	vec4 baseColor = tColor;
 	if (useTexture) {
-		baseColor *= texture(mainTex, TexCoord);
+		if (uvWorldTile > 0.0) baseColor *= TileColor();	//[타일] 레벨 블록
+		else baseColor *= texture(mainTex, TexCoord);
 	}
 
 	vec3 norm = length(Normal) > 0.0 ? normalize(Normal) : vec3(0.0, 1.0, 0.0);

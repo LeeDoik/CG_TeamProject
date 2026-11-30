@@ -12,6 +12,14 @@ out vec3 FragPos;
 out vec3 Normal;
 out vec2 TexCoord;
 
+//[타일] 레벨 블록에 타일 텍스처를 월드 크기 기준으로 되풀이해 입힐 때 쓴다 (ArtAssets가 레벨 재질에만 켠다)
+//uvWorldTile이 0(기본)이면 쓰지 않고 TexCoord(메시 UV) 그대로 그린다.
+//메시는 Default_Cube.obj처럼 -1 ~ 1인 상자로 보고, model 행렬의 축 길이를 상자 크기의 절반으로 쓴다.
+uniform float uvWorldTile;
+out vec3 BoxPos;			//상자 안 위치(월드 칸): 왼쪽(x)·아래(y)·뒤(z) 모서리에서 잰 거리
+flat out vec3 BoxSize;		//상자 크기(월드 칸)
+flat out vec3 BoxNormal;	//물체 공간 법선. 어느 면인지 고를 때 쓴다
+
 //월드 변환 행렬
 uniform mat4 model;
 
@@ -39,4 +47,10 @@ void main()
 
 	//텍스처 좌표 전달
 	TexCoord = vTexCoord;
+
+	//[타일] 물체 배율 = model 행렬 각 축의 길이. 블록이 움직여도(움직이는 발판) 무늬가 블록에 붙어 있게 물체 기준으로 잰다
+	vec3 halfSize = vec3(length(model[0].xyz), length(model[1].xyz), length(model[2].xyz));
+	BoxSize = 2.0 * halfSize;
+	BoxPos = (vPos + 1.0) * halfSize;
+	BoxNormal = vNormal;
 }

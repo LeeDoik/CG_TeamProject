@@ -71,6 +71,7 @@
     <ClInclude Include="Utility\ColliderManager.h" />
     <ClInclude Include="Utility\InputManager.h" />
     <ClInclude Include="Utility\LevelLoader.h" />
+    <ClInclude Include="Utility\ArtAssets.h" />
     <ClInclude Include="Utility\ObjImporter.h" />
     <ClInclude Include="Utility\SceneLoader.h" />
     <ClInclude Include="Utility\ShaderManager.h" />
@@ -117,6 +118,7 @@
     <ClCompile Include="Script\ViewTransition.cpp" />
     <ClCompile Include="Utility\ColliderManager.cpp" />
     <ClCompile Include="Utility\LevelLoader.cpp" />
+    <ClCompile Include="Utility\ArtAssets.cpp" />
     <ClCompile Include="Utility\ObjImporter.cpp" />
     <ClCompile Include="Utility\SceneLoader.cpp" />
     <ClCompile Include="Utility\ShaderManager.cpp" />
