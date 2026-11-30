@@ -25,6 +25,14 @@
           "properties": {
             "target": "Player"
           }
+        },
+        {
+          "type": "WallFade",
+          "properties": {
+            "target": "Player",
+            "minAlpha": 0.35,
+            "fadeTime": 0.15
+          }
         }
       ]
     },

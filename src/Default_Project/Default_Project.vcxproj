@@ -69,6 +69,7 @@
     <ClInclude Include="Script\LevelArt.h" />
     <ClInclude Include="Script\StageFlow.h" />
     <ClInclude Include="Script\ViewTransition.h" />
+    <ClInclude Include="Script\WallFade.h" />
     <ClInclude Include="Utility\ColliderManager.h" />
     <ClInclude Include="Utility\InputManager.h" />
     <ClInclude Include="Utility\LevelLoader.h" />
@@ -118,6 +119,7 @@
     <ClCompile Include="Script\StageFlow.cpp" />
     <ClCompile Include="Script\LevelArt.cpp" />
     <ClCompile Include="Script\ViewTransition.cpp" />
+    <ClCompile Include="Script\WallFade.cpp" />
     <ClCompile Include="Utility\ColliderManager.cpp" />
     <ClCompile Include="Utility\LevelLoader.cpp" />
     <ClCompile Include="Utility\ArtAssets.cpp" />
