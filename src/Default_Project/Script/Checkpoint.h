@@ -12,6 +12,6 @@ public:
 
 	Checkpoint(vec3 foot) : foot(foot) {}
 
-	// 켜면 노랑, 끄면 처음 색인 초록 (임시 모양. 깃발 그림이 생기면 그림을 바꾼다)
+	// 켜면 노랑, 끄면 처음 색인 초록 (임시 상자 색). 깃발 그림이 있으면 flag_on / flag_off 그림도 바꾼다
 	void SetActive(bool on);
 };

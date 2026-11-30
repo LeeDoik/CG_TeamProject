@@ -17,12 +17,16 @@
 #include "PageFragment.h"
 #include "Spike.h"
 #include "BookWorm.h"
+#include "SpriteRenderer.h"
+#include "LevelArt.h"
+#include "ArtAssets.h"
 #include <fstream>
 #include <sstream>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <algorithm>
 
 // main.cpp에서 만든 메시·재질 캐시 (MeshRenderer3D.cpp와 같은 방식)
 extern map<string, Mesh*> meshChache;
@@ -290,6 +294,164 @@ namespace {
 			cout << "[레벨] 힌트 x " << hint.xStart << "~" << hint.xEnd << ": " << ToConsole(hint.text) << endl;
 		}
 	}
+
+	// ---------------- 그림 (PR #11 아트 연결) ----------------
+	// [AI 작성, 담당자 검토·설명] 2026-11-30  기록: docs/AI_활용_기록.md
+	// 크기·pivot은 Assets/Sprites/manifest.json 값이다. 400px = 1칸이고, world_size_cells는 투명 여백까지 넣은 캔버스 크기다.
+	// pivot은 manifest의 pivot_uv_bottom_left(그림 왼쪽 아래 기준 UV). SpriteRenderer는 이 점을 충돌 상자 바닥 가운데(anchor)에 놓는다.
+	// 그림만 붙이고 충돌 상자·게임 스크립트는 그대로다. 레벨 오브젝트 수도 그대로다(자동 검사가 장면 오브젝트 수를 센다).
+
+	const float kWormArtScale = 0.8f;	// 책벌레 그림 배율. 아래 AddWormArt 설명
+
+	// 소품 그림 한 장을 오브젝트에 붙인다. 그림을 읽지 못하면 붙이지 않고 nullptr
+	SpriteRenderer* AddSprite(Object* obj, const string& file, vec2 worldSize, vec2 pivot) {
+		Texture* tex = ArtAssets::Sprite(file);
+		if (!tex) return nullptr;
+		SpriteRenderer* sr = obj->AddComponent<SpriteRenderer>();
+		sr->texture = tex;
+		sr->worldSize = worldSize;
+		sr->pivot = pivot;
+		return sr;
+	}
+
+	// 임시 상자를 감춘다(그리지만 않는다). MeshRenderer3D는 지우지 않는다:
+	//  BoxCollider가 같은 오브젝트의 메시 크기(-1 ~ 1)로 충돌 범위를 정하므로, 지우면 충돌 상자가 절반으로 줄어든다
+	void HideBox(Object* obj) {
+		MeshRenderer3D* mr = obj->GetComponent<MeshRenderer3D>();
+		if (mr) mr->isValid = false;
+	}
+
+	// 가시: 붉은 종이 가시 띠를 상자 폭만큼 가로로 되풀이한다.
+	//  그림 한 장(512×256)의 가운데 400px(가시 3개, 1칸)만 잇는다(uvRect). 좌우 56px는 투명 여백이라 그대로 되풀이하면 틈이 생긴다.
+	//  3D에서 가시 바닥 전체가 위험해 보이게, 상자 깊이를 약 0.5칸 간격으로 나눠 줄마다 한 장씩 세운다(뒤 → 앞 순서로 그린다).
+	//  2D에서는 줄이 모두 겹쳐 한 줄로 보인다. 충돌 상자(높이 0.5)와 그림 높이(0.45칸)는 거의 같다.
+	void AddSpikeArt(Object* obj, const LevelBox& s) {
+		int rows = std::max(1, static_cast<int>(std::lround(s.size.z / 0.5f)));
+		bool any = false;
+		for (int i = 0; i < rows; ++i) {
+			SpriteRenderer* sr = AddSprite(obj, "spike.png", vec2(s.size.x, 0.64f), vec2(0.5f, 0.0625f));
+			if (!sr) break;
+			sr->uvScale = vec2(s.size.x, 1.0f);
+			sr->uvRect = vec4(56.0f / 512.0f, 0.0f, 400.0f / 512.0f, 1.0f);
+			sr->offset = vec3(0.0f, 0.0f, -0.5f * s.size.z + (i + 0.5f) * s.size.z / rows);
+			any = true;
+		}
+		if (any) HideBox(obj);
+	}
+
+	// 책벌레: 걷기 4장(BookWormArt가 넘긴다), 처치되면 Level 오브젝트의 WormSquashFx가 납작한 그림을 잠깐 보여 준다.
+	//  manifest 캔버스 1.28×0.64칸, 발 pivot (256,240). 그대로 쓰면 몸통 폭 0.88칸·더듬이 끝 0.5칸으로 충돌 상자(0.6×0.4)보다 크다.
+	//  충돌 상자는 그대로 두고 그림을 0.8배로 줄였다: 몸통 폭 0.70칸(상자보다 양쪽 0.05칸 넓음), 더듬이 끝 0.40칸 = 상자 윗면,
+	//  동그란 몸통 윗면 0.29칸. 옆에서 닿는 판정은 그림보다 조금 안쪽이라 억울하게 맞는 일은 없다.
+	SpriteRenderer* AddWormArt(Object* obj) {
+		SpriteRenderer* sr = AddSprite(obj, "bookworm_walk_01.png", vec2(1.28f, 0.64f) * kWormArtScale, vec2(0.5f, 0.0625f));
+		if (!sr) return nullptr;
+		obj->AddComponent<BookWormArt>();
+		HideBox(obj);
+		return sr;
+	}
+
+	// 체크포인트 깃발: 꺼짐 그림. 저장되면 Checkpoint::SetActive가 켜짐 그림으로 바꾼다.
+	//  manifest 캔버스 1.28칸, 발 pivot (256,480). 깃대 높이 400px = 1칸 = 충돌 상자 높이
+	void AddFlagArt(Object* obj) {
+		if (AddSprite(obj, "flag_off.png", vec2(1.28f), vec2(0.5f, 0.0625f))) HideBox(obj);
+	}
+
+	// 페이지 조각: 조각 그림 + 반짝이 4장(10fps). 가운데 pivot이라 FragmentArt가 충돌 상자 가운데(바닥 + 0.2)로 올리고 살짝 흔든다.
+	//  manifest 캔버스 0.64칸이면 보이는 조각이 0.5×0.34칸이라 크림색 배경에서 잘 안 띈다. 목표물이라 1.25배(0.62×0.42칸)로 키웠다.
+	//  충돌 상자(0.4칸)보다 조금 크지만 닿는 판정은 그대로다
+	void AddFragmentArt(Object* obj) {
+		SpriteRenderer* page = AddSprite(obj, "fragment.png", vec2(0.8f), vec2(0.5f));
+		if (!page) return;
+		AddSprite(obj, "fragment_sparkle_01.png", vec2(0.8f), vec2(0.5f));
+		obj->AddComponent<FragmentArt>();
+		HideBox(obj);
+	}
+
+	// 등불: 놋쇠 등불 그림 + 빛무리. 레벨 파일의 y는 바닥(발) 기준이라 등불 아래 끝(pivot)을 그 자리에 둔다.
+	//  manifest: 캔버스 0.64×1.28칸, pivot (128,400). 유리 가운데는 pivot에서 오른쪽 7px·위 112px = (0.02, 0.28)칸.
+	//  빛무리(lamp_glow)는 더해서 섞고(GL_SRC_ALPHA, GL_ONE) 깊이를 쓰지 않는다. 밝기(brightness)는 빛무리의 진하기로 쓴다.
+	//  실제 점광원이 아니다(점광원은 [연결 지점]).
+	bool AddLampArt(Object* obj, float brightness) {
+		if (!AddSprite(obj, "lamp.png", vec2(0.64f, 1.28f), vec2(0.5f, 0.21875f))) return false;
+		SpriteRenderer* glow = AddSprite(obj, "lamp_glow.png", vec2(1.4f), vec2(0.5f));
+		if (glow) {
+			glow->offset = vec3(0.02f, 0.28f, 0.01f);
+			glow->additive = true;
+			glow->depthWrite = false;
+			glow->alphaCutoff = 0.004f;
+			// 더해서 섞으면 가운데가 하얗게 날아가 등불 그림이 묻히므로 진하기를 밝기의 0.6배로 둔다
+			glow->tint = vec4(1.0f, 1.0f, 1.0f, 0.6f * std::clamp(brightness, 0.2f, 1.0f));
+		}
+		return true;
+	}
+
+	// 배경판 3겹 (theme → Assets/Backgrounds/<폴더>/sky·far·near.png). 숫자는 화면을 보며 맞춘 값이다(바닥 윗면 y 0 기준).
+	//  2D(직교, 세로 11.2칸): 바닥 뒤로 덤불, 그 위로 언덕, 화면 위쪽 1/3에 하늘과 해가 오게 했다.
+	//   y -1.6(바닥 블록 아래) 밑은 그리지 않는다 → 구덩이 아래는 카메라 배경색(책장 크림색)이 보인다.
+	//  3D(원근, 40° 내려다봄): 카메라가 바닥에서 9칸 위, 판까지 24 ~ 36칸이다. 화면 위 끝(아래로 16°)이 판의 y 2 ~ -1 근처를 보고
+	//   판이 2D보다 2 ~ 3배 작게 보이므로, 그림을 2 ~ 2.5배로 키우고 내려서 위에서부터 하늘(해) → 언덕 → 덤불이 오고
+	//   덤불이 바닥 뒤 끝(z -5) 높이까지 내려오게 했다. 하늘 그림 폭 60칸 > 3D 화면 폭(약 55칸)이라 해는 한 번만 보인다.
+	//   3D에서는 판마다 그림 아랫변에서 자른다. 그 아래로 늘이면 맨 아랫줄이 세로 줄무늬로 늘어나 보인다.
+	struct BackdropSpec {
+		const char* layer;
+		float depth;			// 판 z
+		float scroll;			// 가로 패럴럭스
+		vec2 imageSize;			// 2D 그림 한 장 크기(칸). 원본 2048×1024 = 2:1
+		float imageBottom;		// 2D 그림 아랫변 y
+		float clipTop;			// 2D 사각형 윗변 y (clipBottom은 -1.6)
+		float imageScale3D;		// 3D 그림 배율
+		float imageBottom3D;	// 3D 그림 아랫변 y
+		float clipBottom3D;		// 3D 사각형 아랫변 y
+		float clipTop3D;		// 3D 사각형 윗변 y
+	};
+	const BackdropSpec kBackdrops[] = {
+		// 하늘: 2D에서도 해가 한 화면에 하나만 보이게 그림 폭(24칸)을 2D 화면 폭(약 20칸)보다 넓게. 위로는 맨 윗줄 하늘색이 이어진다
+		//  3D 아랫변 -11은 언덕·덤불 판 뒤에 숨는 높이다(그 아래로 하늘이 보이지 않게)
+		{ "sky",  -26.0f, 0.05f, vec2(24.0f, 12.0f), -4.8f, 40.0f, 2.5f, -28.1f, -11.0f, 60.0f },
+		{ "far",  -20.0f, 0.2f,  vec2(20.0f, 10.0f), -1.4f, 8.6f,  2.2f, -9.1f,  -9.1f,  12.9f },
+		{ "near", -14.0f, 0.45f, vec2(16.0f, 8.0f),  -1.8f, 6.2f,  2.0f, -6.7f,  -6.7f,  9.3f },
+	};
+	const float kBackdropClipBottom = -1.6f;
+
+	// Level 오브젝트에 붙이는 그림: 배경판(뒤 → 앞), 밟힌 책벌레.
+	//  Level에 SpriteRenderer가 붙으므로 main.cpp DrawScene에서 스프라이트 묶음(불투명 물체 다음)에 들어간다.
+	//  그 묶음은 z가 작은 것부터 그리므로 Level을 z -100에 두어 배경판을 다른 스프라이트(캐릭터 등)보다 먼저 그린다.
+	//  나중에 그리면 캐릭터 가장자리의 반투명 픽셀이 이미 깊이를 써서, 그 뒤 배경이 빠지고 크림색 테두리가 남는다.
+	//  Level의 위치는 이 순서에만 쓰인다(LevelInfo는 위치를 쓰지 않는다).
+	void AddLevelArt(Object* levelObj, const LevelData& level, const vector<pair<BookWorm*, SpriteRenderer*>>& wormArts) {
+		levelObj->GetComponent<Transform>()->SetLocalPosition(vec3(0.0f, 0.0f, -100.0f));
+
+		string folder = ArtAssets::BackdropFolder(level.theme);
+		if (!folder.empty()) {
+			for (const BackdropSpec& spec : kBackdrops) {
+				// 배경은 밉맵(3D에서 멀리 작게 보일 때 지글거리지 않게) + 가로 REPEAT · 세로 CLAMP_TO_EDGE (manifest)
+				Texture* tex = ArtAssets::Load(folder + spec.layer + ".png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);
+				if (!tex) continue;
+				BackdropLayer* layer = levelObj->AddComponent<BackdropLayer>();
+				layer->texture = tex;
+				layer->layer = spec.layer;
+				layer->depth = spec.depth;
+				layer->scroll = spec.scroll;
+				layer->imageSize = spec.imageSize;
+				layer->imageBottom = spec.imageBottom;
+				layer->clipBottom = kBackdropClipBottom;
+				layer->clipTop = spec.clipTop;
+				layer->imageScale3D = spec.imageScale3D;
+				layer->imageBottom3D = spec.imageBottom3D;
+				layer->clipBottom3D = spec.clipBottom3D;
+				layer->clipTop3D = spec.clipTop3D;
+				// 하늘판은 세로로 카메라를 따라간다. 월드에 고정하면 카메라가 높을 때(기둥·선반 위) 그림 위 끝을 넘어
+				// 맨 윗줄이 세로 줄무늬로 늘어나 보인다. 아주 먼 하늘이라 따라가도 어색하지 않다
+				if (string(spec.layer) == "sky") layer->followY = 1.0f;
+				layer->depthPull2D = 0.0f;		// 2D에서도 실제 깊이 → 언제나 발판 뒤
+				layer->depthWrite = false;		// 가장 뒤의 판이라 깊이를 쓸 필요가 없다
+				layer->alphaCutoff = 0.004f;	// 반투명 가장자리를 남긴다
+			}
+		}
+
+		for (const auto& [worm, art] : wormArts) levelObj->AddComponent<WormSquashFx>(worm, art);
+	}
 }
 
 bool LevelLoader::Load(AppContext& ctx, const string& file) {
@@ -342,12 +504,16 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 
 	// 움직이는 발판: 고정 발판 + MovingPlatform(이동만). 위에 탄 플레이어도 같이 옮긴다(PlayerController::RideAlong, 기획서 4.3)
 	for (const LevelMover& m : level.movers) {
-		Object* obj = CreateBox(ctx, "mover:" + to_string(m.line), m.center, m.size, FindMaterial(m.material, level, m.line));
+		// [아트] 재질이 타일 그림이 없는 임시 색(Orange 등)이면 움직이는 발판 종이(mover_paper)로 그린다. 충돌·움직임은 같다
+		Material* moverMat = FindMaterial(m.material, level, m.line);
+		if (!ArtAssets::HasTile(moverMat) && ArtAssets::MoverMaterial()) moverMat = ArtAssets::MoverMaterial();
+		Object* obj = CreateBox(ctx, "mover:" + to_string(m.line), m.center, m.size, moverMat);
 		obj->AddComponent<BoxCollider>();
 		obj->AddComponent<MovingPlatform>(m.center, m.amplitude, m.period);
 	}
 
-	// ---- 아래는 임시 모양이다. 모두 플레이어를 막지 않는다(막는 충돌체가 없거나 트리거) ----
+	// ---- 아래 소품은 모두 플레이어를 막지 않는다(막는 충돌체가 없거나 트리거) ----
+	//  [아트] 상자 모양은 충돌 범위를 정하는 데만 남기고 감춘 뒤 그림(SpriteRenderer)을 붙인다(아래 Add...Art). 그림을 못 읽으면 상자가 그대로 보인다
 
 	// 가시: 빨간 상자 + 트리거 충돌 상자 + Spike 표시. 적힌 재질은 LevelData에만 남긴다
 	//  트리거라서 플레이어를 막지 않는다(PlayerController::GetSolids가 뺀다). 상자는 닿음 판정에 쓸 범위(minPos/maxPos)만 준다.
@@ -357,14 +523,18 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		Object* obj = CreateBox(ctx, "spike:" + to_string(s.line), s.center, s.size, materialChache["Red"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
 		obj->AddComponent<Spike>();
+		AddSpikeArt(obj, s);
 	}
 
 	// 책벌레: 납작한 보라 상자 + 트리거 충돌 상자 + BookWorm(x ± range를 speed로 왕복, 기획서 5.2)
-	//  밟기·피해 판정은 PlayerHealth가 한다(기획서 4.4). 그림은 나중에 이미지 작업으로 바꾼다
+	//  밟기·피해 판정은 PlayerHealth가 한다(기획서 4.4)
+	vector<pair<BookWorm*, SpriteRenderer*>> wormArts;	// 밟힌 그림(WormSquashFx)을 Level 오브젝트에 붙일 때 쓴다
 	for (const LevelWorm& w : level.worms) {
 		Object* obj = CreateOnFloor(ctx, "worm:" + to_string(w.line), w.position, vec3(0.6f, 0.4f, 0.4f), materialChache["Purple"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
-		obj->AddComponent<BookWorm>(w.range, w.speed);
+		BookWorm* worm = obj->AddComponent<BookWorm>(w.range, w.speed);
+		SpriteRenderer* art = AddWormArt(obj);
+		if (art) wormArts.push_back({ worm, art });
 	}
 
 	// 체크포인트: 가는 초록 기둥 (기획서 4.4)
@@ -374,6 +544,7 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		Object* obj = CreateOnFloor(ctx, "checkpoint:" + to_string(c.line), c.position, vec3(0.15f, 1.0f, 0.15f), materialChache["Green"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
 		obj->AddComponent<Checkpoint>(c.position);
+		AddFlagArt(obj);
 	}
 
 	// 페이지 조각: 작은 주황 상자 (기획서 3.3·5.3)
@@ -383,12 +554,19 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		Object* obj = CreateOnFloor(ctx, "fragment:" + to_string(f.line), f.position, vec3(0.4f), materialChache["Orange"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
 		obj->AddComponent<PageFragment>();
+		AddFragmentArt(obj);
 	}
 
-	// 등불: 작은 노란 상자. 빛은 아직 내지 않는다
+	// 등불: 놋쇠 등불 그림 + 빛무리(AddLampArt). 그림을 못 읽으면 작은 노란 상자. 빛은 아직 내지 않는다
 	// [연결 지점] 점광원(Light, Point). 밝기는 Light::intensity 값으로 쓴다 (형식 규칙, 기획서 5.3)
 	for (const LevelLamp& l : level.lamps) {
-		CreateOnFloor(ctx, "lamp:" + to_string(l.line), l.position, vec3(0.3f), materialChache["DarkYellow"]);
+		Object* obj = NewObject(ctx, "lamp:" + to_string(l.line));
+		obj->GetComponent<Transform>()->SetLocalPosition(l.position);
+		if (!AddLampArt(obj, l.brightness)) {
+			obj->GetComponent<Transform>()->SetLocalPosition(l.position + vec3(0.0f, 0.15f, 0.0f));
+			obj->GetComponent<Transform>()->SetLocalScale(0.15f, 0.15f, 0.15f);	// 예전 CreateOnFloor(0.3칸 상자)와 같은 모양
+			obj->AddComponent<MeshRenderer3D>(meshChache["Cube"], materialChache["DarkYellow"]);
+		}
 	}
 
 	// hint, killY, theme, page, next, name, subtitle은 장면에 보이는 것이 없어 LevelInfo에만 둔다
@@ -401,6 +579,7 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 	Object* levelObj = NewObject(ctx, "Level");
 	LevelInfo* info = levelObj->AddComponent<LevelInfo>();
 	info->data = level;
+	AddLevelArt(levelObj, level, wormArts);	// [아트] 배경판 3겹(theme), 밟힌 책벌레 그림
 
 	// 이번 Build가 만든 오브젝트를 적어 둔다. NewObject가 pendingHierarchy 끝에 차례로 넣었으므로 firstNew부터 끝까지가 모두 이번 것이다.
 	// 다음 레벨로 갈 때 StageFlow가 이 목록만 지우고 카메라·조명·플레이어는 남긴다.
