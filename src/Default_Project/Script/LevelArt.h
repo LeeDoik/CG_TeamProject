@@ -23,8 +23,9 @@ class Texture;
 //  - 배치는 2D용과 3D용 두 벌이다. 3D(40° 내려다보는 원근)는 화면 위 끝이 바닥 높이 근처를 보고, 판이 멀어 작게 보이므로
 //    그림을 키우고(imageScale3D) 내려서(imageBottom3D) 화면 위쪽에 하늘·언덕, 바닥 뒤에 덤불이 오게 한다.
 //    전환 중에는 ViewTransition의 viewT(smoothstep)로 두 배치를 섞는다.
-//  - [책 펼침 연출] 판 깊이는 depth 값만 바꾸면 된다(그릴 때마다 읽는다). 이 컴포넌트를 찾으려면
-//    Hierarchy의 오브젝트마다 components를 dynamic_cast<BackdropLayer*>로 보면 된다
+//  - [책 펼침 연출] 그릴 자리는 SpriteRenderer처럼 눌림 행렬(ViewTransition::GetUnfoldMatrix)을 거친다.
+//    2D에서는 판도 플레이어 깊이 쪽으로 납작하게 눌리고(그래도 발판보다 뒤), 3D 전환 때 depth까지 깊이 방향으로 벌어진다.
+//    펼침 순서·배율은 Level 오브젝트의 UnfoldLayer가 정한다(LevelLoader AddLevelArt). 판 깊이를 바꾸려면 depth 값만 바꾸면 된다
 class BackdropLayer : public SpriteRenderer {
 public:
 	string layer;						// "sky", "far", "near"

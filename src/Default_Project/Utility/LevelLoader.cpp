@@ -20,6 +20,7 @@
 #include "SpriteRenderer.h"
 #include "LevelArt.h"
 #include "ArtAssets.h"
+#include "ViewTransition.h"
 #include <fstream>
 #include <sstream>
 #include <charconv>
@@ -407,7 +408,8 @@ namespace {
 	};
 	const BackdropSpec kBackdrops[] = {
 		// 하늘: 2D에서도 해가 한 화면에 하나만 보이게 그림 폭(24칸)을 2D 화면 폭(약 20칸)보다 넓게. 위로는 맨 윗줄 하늘색이 이어진다
-		//  3D 아랫변 -11은 언덕·덤불 판 뒤에 숨는 높이다(그 아래로 하늘이 보이지 않게)
+		//  3D 아랫변 -11은 언덕·덤불 판 뒤에 숨는 높이다(그 아래로 하늘이 보이지 않게).
+	//  하늘판만 세로로 카메라를 따라간다(followY = 1, 아래 AddLevelArt). 위 숫자는 바닥(y 0)에 섰을 때 값이다
 		{ "sky",  -26.0f, 0.05f, vec2(24.0f, 12.0f), -4.8f, 40.0f, 2.5f, -28.1f, -11.0f, 60.0f },
 		{ "far",  -20.0f, 0.2f,  vec2(20.0f, 10.0f), -1.4f, 8.6f,  2.2f, -9.1f,  -9.1f,  12.9f },
 		{ "near", -14.0f, 0.45f, vec2(16.0f, 8.0f),  -1.8f, 6.2f,  2.0f, -6.7f,  -6.7f,  9.3f },
@@ -424,6 +426,14 @@ namespace {
 
 		string folder = ArtAssets::BackdropFolder(level.theme);
 		if (!folder.empty()) {
+			// 책 펼침 연출(UnfoldLayer): 배경판은 가장 먼저 펼치고 가장 늦게 접는다(order 0), 실제 깊이까지 편다(depthScale 1).
+			//  기본 규칙(플레이어와 x로 가까운 것부터)에서는 순서가 판 사각형 위치에 따라 정해지므로 명시한다.
+			//  늦게 펼치면 아직 눌려 있는 판(플레이어 깊이 근처)이 먼저 펼쳐진 안쪽 줄 발판(z -6)을 가리는 순간이 생긴다.
+			//  같은 오브젝트의 밟힌 책벌레 그림(WormSquashFx)도 이 값을 따른다(0.5초짜리라 전환과 거의 겹치지 않고, 2D·3D 끝 모습은 같다)
+			UnfoldLayer* unfold = levelObj->AddComponent<UnfoldLayer>();
+			unfold->order = 0.0f;
+			unfold->depthScale = 1.0f;
+
 			for (const BackdropSpec& spec : kBackdrops) {
 				// 배경은 밉맵(3D에서 멀리 작게 보일 때 지글거리지 않게) + 가로 REPEAT · 세로 CLAMP_TO_EDGE (manifest)
 				Texture* tex = ArtAssets::Load(folder + spec.layer + ".png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);

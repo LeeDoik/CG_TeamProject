@@ -3,6 +3,7 @@
 #include "Material.h"
 #include <map>
 #include <iostream>
+#include <fstream>
 
 // main.cpp에서 만든 셰이더·재질·텍스처 캐시
 extern map<string, GLuint> shaders;
@@ -114,9 +115,19 @@ Material* MoverMaterial() {
 }
 
 string BackdropFolder(const string& theme) {
-	if (theme == "day" || theme == "morning") return "Backgrounds/morning/";
-	if (theme == "afternoon") return "Backgrounds/afternoon/";
-	return "";	// sunset, night: 그림이 아직 없다 → 카메라 배경색(책장 크림색)만
+	// theme마다 쓸 폴더를 앞에서부터 찾는다. 폴더(그 안 sky.png)가 아직 없으면 다음 후보, 다 없으면 ""(배경판 없이 책장 크림색)
+	//  sunset은 그림이 없으면 가장 가까운 afternoon으로, night은 밝은 낮 하늘이 어울리지 않아 배경 없이 둔다
+	vector<string> candidates;
+	if (theme == "day" || theme == "morning") candidates = { "morning" };
+	else if (theme == "afternoon") candidates = { "afternoon" };
+	else if (theme == "sunset") candidates = { "sunset", "afternoon" };
+	else if (theme == "night") candidates = { "night" };
+
+	for (const string& name : candidates) {
+		string folder = "Backgrounds/" + name + "/";
+		if (ifstream("Assets/" + folder + "sky.png").good()) return folder;
+	}
+	return "";
 }
 
 }

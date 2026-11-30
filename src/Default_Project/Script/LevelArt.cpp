@@ -17,10 +17,11 @@ void BackdropLayer::Render(Camera* activeCamera) {
 	Transform* camTr = activeCamera->gameObject->GetComponent<Transform>();
 	if (!camTr) return;
 
-	// 2D 배치와 3D 배치를 섞는다. 카메라 회전·투영을 섞는 곡선(smoothstep(viewT))과 같은 곡선
+	// 2D 배치와 3D 배치를 섞는다. 카메라가 얼마나 3D인지(ViewTransition::GetCameraBlend, 카메라 각도·거리와 같은 값)를 따른다.
+	//  판의 깊이(depth)는 SpriteRenderer::GetModelMatrix가 책 펼침 눌림 행렬로 누른다(2D에서는 플레이어 깊이 쪽으로 납작)
 	float s = 0.0f;
 	ViewTransition* view = activeCamera->gameObject->GetComponent<ViewTransition>();
-	if (view) s = smoothstep(0.0f, 1.0f, view->GetViewT());
+	if (view) s = view->GetCameraBlend();
 	else if (!activeCamera->isOrthographic) s = 1.0f;
 
 	float camX = camTr->worldPosition.x;

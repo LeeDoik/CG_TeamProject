@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <string>
+#include <vector>
 #include <gl/glew.h>
 using namespace std;
 
@@ -30,5 +31,7 @@ namespace ArtAssets {
 	Texture* Load(const string& file, bool sprite, GLint wrapS, GLint wrapT);
 	Texture* Sprite(const string& file);	// Sprites/ 아래 소품 그림 (Texture::Sprite, CLAMP_TO_EDGE)
 
-	string BackdropFolder(const string& theme);	// 레벨 theme → "Backgrounds/morning/" 같은 폴더. 그림이 없는 theme이면 ""
+	// 레벨 theme → "Backgrounds/morning/" 같은 폴더. day·morning → morning, afternoon → afternoon,
+	// sunset → sunset(없으면 afternoon), night → night(없으면 ""). 폴더가 없으면 오류 없이 ""(배경판 없음)
+	string BackdropFolder(const string& theme);
 }
