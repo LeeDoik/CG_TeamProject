@@ -20,10 +20,43 @@ uniform float topStripHeight;		//> 0이면 켠다. 띠 높이(월드 칸). 띠 �
 uniform sampler2D bottomStripTex;	//옆면 아래 가장자리 띠 (골판지 단면)
 uniform float bottomStripHeight;	//> 0이면 켠다
 
+//[물결 잔디] 옆면 위 가장자리 띠를 이 그림(grass_scallop: 윗줄 잔디, 아래로 물결이 늘어짐)으로 바꾼다. 윗면은 그대로 topStripTex. 0이면 전과 같다
+uniform sampler2D grassLipTex;
+uniform float grassLipHeight;		//> 0이면 켠다. 띠 높이(월드 칸)
+
+//[오림 테두리] 옆면 둘레에 흰 오림 여백 + 점선 (paper_cut_border.png, 9-slice). 0이면 전과 같다 (2026-12-01 비주얼 다듬기)
+uniform sampler2D borderTex;
+uniform float borderWidth;			//> 0이면 켠다. 테두리 폭(월드 칸)
+uniform float borderSlice;			//그림 한쪽 테두리 칸이 그림에서 차지하는 비율(UV)
+
+//[오림 테두리] 면 위 거리 p(0 ~ len, 월드 칸) → 9-slice 그림 좌표.
+//양 끝 borderWidth 안은 그림의 가장자리 칸을 그대로, 가운데는 그림 가운데 칸을 같은 배율로 되풀이한다(점선 간격이 블록 크기와 상관없이 같다)
+float SliceCoord(float p, float len)
+{
+	float w = min(borderWidth, 0.5 * len);
+	if (p < w) return p / w * borderSlice;
+	if (p > len - w) return 1.0 - (len - p) / w * borderSlice;
+	float mid = 1.0 - 2.0 * borderSlice;
+	float period = borderWidth * mid / borderSlice;
+	return borderSlice + fract((p - w) / period) * mid;
+}
+
+//[물결 잔디] 띠 그림의 가로세로 비. 다른 띠는 4:1(512×128)로 정해져 있지만 물결 잔디(1024×128)는 8:1이라 그림 크기에서 읽는다
+float StripAspect(sampler2D tex)
+{
+	ivec2 size = textureSize(tex, 0);
+	return (size.y > 0) ? float(size.x) / float(size.y) : 4.0;
+}
+
 //[타일] 상자 면에 맞춰 그림 색을 고른다. 면은 물체 공간 법선으로 가린다(면 하나 안에서는 같은 값이라 분기가 갈리지 않는다)
 vec4 TileColor()
 {
 	vec3 n = abs(BoxNormal);
+
+	//[오림 테두리] 밉맵 단계는 되풀이(fract)로 끊기지 않는 면 좌표의 기울기로 고른다 → 가운데 칸 이음매에 선이 생기지 않는다.
+	//면마다 갈리는 분기 밖(여기)에서 미분해야 면 경계 픽셀에서도 값이 정해진다
+	vec2 faceCoord = vec2((n.z > 0.5) ? BoxPos.x : BoxPos.z, BoxPos.y) * (borderSlice / max(borderWidth, 1e-4));
+	vec2 faceDx = dFdx(faceCoord), faceDy = dFdy(faceCoord);
 
 	//윗면·아랫면 (x·z 평면)
 	if (n.y > 0.5) {
@@ -47,10 +80,21 @@ vec4 TileColor()
 		vec4 strip = texture(bottomStripTex, vec2(across / (4.0 * h), clamp(BoxPos.y / h, 0.0, 1.0)));
 		color = mix(color, strip.rgb, strip.a * step(BoxPos.y, h));
 	}
+	//[오림 테두리] 옆면 둘레(위쪽은 아래 잔디 띠가 덮는다)
+	if (borderWidth > 0.0) {
+		float faceW = (n.z > 0.5) ? BoxSize.x : BoxSize.z;
+		vec2 st = vec2(SliceCoord(across, faceW), SliceCoord(BoxPos.y, BoxSize.y));
+		vec4 cut = textureGrad(borderTex, st, faceDx, faceDy);
+		color = mix(color, cut.rgb, cut.a);
+	}
 	//위 띠: 그림 윗줄이 블록 윗면 모서리에 온다. 잔디 끝의 투명한 부분은 알파로 섞는다
 	if (topStripHeight > 0.0) {
 		float h = topStripHeight;
 		vec4 strip = texture(topStripTex, vec2(across / (4.0 * h), clamp(1.0 - fromTop / h, 0.0, 1.0)));
+		if (grassLipHeight > 0.0) {	//[물결 잔디]
+			h = grassLipHeight;
+			strip = texture(grassLipTex, vec2(across / (StripAspect(grassLipTex) * h), clamp(1.0 - fromTop / h, 0.0, 1.0)));
+		}
 		color = mix(color, strip.rgb, strip.a * step(fromTop, h));
 	}
 	return vec4(color, 1.0);
@@ -72,6 +116,11 @@ struct Light {
 #define MAX_LIGHTS 10
 uniform Light lights[MAX_LIGHTS]; // 빛 정보 배열
 uniform int numLights;            // 현재 씬에 존재하는 활성화된 빛의 개수
+
+//[종이 무광] 지형(레벨 블록) 재질만 켠다(ArtAssets::SetupTileMaterials). 0이면 전과 같다 (2026-12-01 비주얼 다듬기)
+//빛 방향에 따른 밝기 차이를 (1 - paperMatte)만 남기고 나머지는 고른 밝기 paperTone으로 당긴다 → 블록 앞면·옆면이 회색으로 어두워지지 않는다
+uniform float paperMatte;
+uniform float paperTone;
 
 out vec4 FragColor;
 
@@ -148,6 +197,9 @@ void main()
 		finalAmbientDiffuse += (ambient + diffuse);
 		finalSpecular += specular;
 	}
+
+	//[종이 무광]
+	if (paperMatte > 0.0) finalAmbientDiffuse = mix(finalAmbientDiffuse, vec3(paperTone), paperMatte);
 
 	vec3 result = (finalAmbientDiffuse * vec3(baseColor)) + (finalAmbientDiffuse * 0.1) + finalSpecular;
 	FragColor = vec4(result, baseColor.a);
