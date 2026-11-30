@@ -8,12 +8,41 @@
 #include "Texture.h"
 #include <iostream>
 #include <utility>
+#include <vector>
+#include <cstring>
+
+namespace {
+	// 투명 텍셀(알파 0)의 RGB를 가장 가까운 불투명 텍셀 색으로 채운다 (alpha bleeding).
+	//  PNG의 투명 부분 RGB가 검정(0,0,0)이라 GL_LINEAR 보간·밉맵 축소가 가장자리에 검정을 섞어 테두리가 어두워진다.
+	//  알파는 그대로 두므로 투명한 곳은 여전히 안 보인다. 밉맵 단계가 커져도 되게 투명 영역 전체를 채운다(BFS, 한 번만 훑음).
+	void BleedTransparentColor(unsigned char* rgba, int width, int height) {
+		const int n = width * height;
+		std::vector<unsigned char> filled(n, 0);
+		std::vector<int> queue;
+		queue.reserve(n);
+		for (int i = 0; i < n; ++i) if (rgba[i * 4 + 3] > 0) { filled[i] = 1; queue.push_back(i); }
+		const int dx[4] = { 1, -1, 0, 0 }, dy[4] = { 0, 0, 1, -1 };
+		for (size_t q = 0; q < queue.size(); ++q) {
+			int i = queue[q], x = i % width, y = i / width;
+			for (int k = 0; k < 4; ++k) {
+				int nx = x + dx[k], ny = y + dy[k];
+				if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+				int j = ny * width + nx;
+				if (filled[j]) continue;
+				filled[j] = 1;
+				std::memcpy(rgba + j * 4, rgba + i * 4, 3);	// RGB만 복사, 알파는 0 그대로
+				queue.push_back(j);
+			}
+		}
+	}
+}
 
 Texture::Texture(const std::string& filePath) : path(filePath) {
 	stbi_set_flip_vertically_on_load(true); // OpenGL UV 좌표계(좌하단 원점)에 맞춤
 	unsigned char* data = stbi_load(("Assets/" + filePath).c_str(), &width, &height, &channels, 0);
 
 	if (data) {
+		if (channels == 4) BleedTransparentColor(data, width, height);	// 스프라이트·UI 그림 가장자리가 어두워지지 않게 (9bb2092까지 있던 처리)
 		GLenum internalFormat = GL_RGBA8;
 		GLenum dataFormat = GL_RGBA;
 
