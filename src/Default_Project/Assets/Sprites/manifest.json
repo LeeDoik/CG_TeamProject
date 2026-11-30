@@ -659,6 +659,1851 @@
         476,
         476
       ]
+    },
+    {
+      "file": "shadow_blob.png",
+      "size_px": [
+        256,
+        128
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.9,
+        0.45
+      ],
+      "pivot_px_top_left": [
+        128,
+        64
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "decorative soft contact shadow",
+      "notes": "Center alpha approximately 0.45; fade to zero. Render on ground plane with depth write off.",
+      "bytes": 2048,
+      "sha256": "25f3dfff72068797af8f1d18a4857d275ac280e290ee027488182e0fc8a9e0a5",
+      "alpha_bbox_px": [
+        42,
+        58,
+        214,
+        86
+      ]
+    },
+    {
+      "file": "Decor/morning/tree_01.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding tree_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1486621,
+      "sha256": "bd0107b9ed0eaa5c0b0efd3cb7b2e0913a979050cd8fb9d026855f3ca5c2038b",
+      "alpha_bbox_px": [
+        328,
+        582,
+        1720,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/morning/tree_02.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding tree_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1226843,
+      "sha256": "6270880e20aeb2554d5d2a14ca7b5b18b053eefe766e43a76b69ac535cb9486d",
+      "alpha_bbox_px": [
+        510,
+        682,
+        1537,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/morning/bush_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding bush_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 189906,
+      "sha256": "82e6501e58fc8024076d1bcf54345d678e3b6b917fbb3eb4ae7f694727c413ec",
+      "alpha_bbox_px": [
+        16,
+        253,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/morning/bush_02.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding bush_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 214029,
+      "sha256": "02c92da67d918e6861dcc7f57607a306db49eedd5d9e17f98c0e12a65255b2c9",
+      "alpha_bbox_px": [
+        47,
+        176,
+        465,
+        496
+      ]
+    },
+    {
+      "file": "Decor/morning/bush_03.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding bush_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 273393,
+      "sha256": "cef9f1366035bba521d7e1e6d9a8ef0a93104066f0368d2ef0039feb16b28004",
+      "alpha_bbox_px": [
+        16,
+        133,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/morning/flower_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding flower_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 48482,
+      "sha256": "c152f0ff9bac5db3e6cf3a119ffa4804b8c834693d5f3a61612665cffd6fbdb7",
+      "alpha_bbox_px": [
+        46,
+        40,
+        210,
+        240
+      ]
+    },
+    {
+      "file": "Decor/morning/flower_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding flower_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 50493,
+      "sha256": "cc1c3ac854f191c758b494998b2c93212f6a7b1f14b1371457ad0be5e27f8551",
+      "alpha_bbox_px": [
+        59,
+        20,
+        196,
+        240
+      ]
+    },
+    {
+      "file": "Decor/morning/flower_03.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding flower_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 46910,
+      "sha256": "ba4e2ca38c51e79ef9efb4249c2ae536cdc172838451572517c63cc464d99f52",
+      "alpha_bbox_px": [
+        32,
+        90,
+        224,
+        240
+      ]
+    },
+    {
+      "file": "Decor/morning/grass_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding grass_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 44898,
+      "sha256": "c2f364447ac2be2bee998155da79d12bb60604e59e0455bb88cfb6d8a77aeb7c",
+      "alpha_bbox_px": [
+        30,
+        70,
+        225,
+        240
+      ]
+    },
+    {
+      "file": "Decor/morning/grass_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding grass_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 57602,
+      "sha256": "b6082fffeb9050eeb151a90fa10648f5fa9fb33e82a29489d4fefa39c3e1bfd0",
+      "alpha_bbox_px": [
+        27,
+        30,
+        229,
+        240
+      ]
+    },
+    {
+      "file": "Decor/morning/rock_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding rock_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 167656,
+      "sha256": "189cead849d904d7f8b029187a2b57e1a258fde987d3aa2bdf3221d87739d6f1",
+      "alpha_bbox_px": [
+        59,
+        216,
+        452,
+        496
+      ]
+    },
+    {
+      "file": "Decor/afternoon/tree_01.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding tree_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1378926,
+      "sha256": "bea5387b6ebf48ff829c61cc69686ab2dea10a282ddbe7d3886dcb4b2a71b9ba",
+      "alpha_bbox_px": [
+        385,
+        582,
+        1663,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/afternoon/tree_02.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding tree_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1075416,
+      "sha256": "625c8fb7d75d0721e52c9e257f127fc0ab80ae4662eb7a37b4ed3be6de4df9c0",
+      "alpha_bbox_px": [
+        534,
+        682,
+        1513,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/afternoon/bush_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding bush_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 168632,
+      "sha256": "1abaaadc116b69208684c5001355c8660b52aa47661b2bf065fecc22376d3bb9",
+      "alpha_bbox_px": [
+        16,
+        267,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/afternoon/bush_02.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding bush_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 235322,
+      "sha256": "26e754cd964efa9c67fd7a64bf99bd55a8345d46bfaf55bb7b0359665782d8c1",
+      "alpha_bbox_px": [
+        36,
+        176,
+        476,
+        496
+      ]
+    },
+    {
+      "file": "Decor/afternoon/bush_03.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding bush_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 283069,
+      "sha256": "c0a8c9c8b3c2ca7ae8ea972dd579b6c4032ac742e63ef68ad2abc879aa4d4869",
+      "alpha_bbox_px": [
+        16,
+        133,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/afternoon/flower_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding flower_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 51191,
+      "sha256": "cae269fa6d206e52c069cec3c922963a8e52a28c6cc0b34d309cb1484036773d",
+      "alpha_bbox_px": [
+        44,
+        40,
+        212,
+        240
+      ]
+    },
+    {
+      "file": "Decor/afternoon/flower_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding flower_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 58969,
+      "sha256": "d8adc05ca2be06c2485cd1bface47c6023fc2262b6a13f847e3b66a810f6cb26",
+      "alpha_bbox_px": [
+        43,
+        20,
+        212,
+        240
+      ]
+    },
+    {
+      "file": "Decor/afternoon/flower_03.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding flower_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 33951,
+      "sha256": "63fc7abd169c39d32a6ea66a4997636717057ce8ece0397fc278e3b26755e2a6",
+      "alpha_bbox_px": [
+        58,
+        90,
+        198,
+        240
+      ]
+    },
+    {
+      "file": "Decor/afternoon/grass_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding grass_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 51558,
+      "sha256": "586787b884e6eac7c25b69948ef955d51cd04beb4f0465505fce0f395c13ea27",
+      "alpha_bbox_px": [
+        18,
+        70,
+        238,
+        240
+      ]
+    },
+    {
+      "file": "Decor/afternoon/grass_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding grass_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 62131,
+      "sha256": "95575339d26865c8c78d92c2b961004fbbf1d4b21ba6b437da3b328030758409",
+      "alpha_bbox_px": [
+        20,
+        30,
+        236,
+        240
+      ]
+    },
+    {
+      "file": "Decor/afternoon/rock_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding rock_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 140630,
+      "sha256": "478e7f83487ce30e9d0b17125c2d75cad1deb24ea3ba5578c0b7e91c9eda1579",
+      "alpha_bbox_px": [
+        75,
+        216,
+        436,
+        496
+      ]
+    },
+    {
+      "file": "Decor/sunset/tree_01.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding tree_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1431708,
+      "sha256": "08d2ab1807bb0895bb2bd6c088992b69b01438adbeb7a281af323ebd22aa40a9",
+      "alpha_bbox_px": [
+        366,
+        582,
+        1682,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/sunset/tree_02.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding tree_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1356108,
+      "sha256": "517d4d42b924fbdef134b02d0e7e3ea5edcdd470409dccaeb43b56c8231dff26",
+      "alpha_bbox_px": [
+        429,
+        682,
+        1618,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/sunset/bush_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding bush_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 191765,
+      "sha256": "a2c3275c7d88eb27eb3e1d9bfd6158ab4e964126950657aa68daa660a826479f",
+      "alpha_bbox_px": [
+        16,
+        240,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/sunset/bush_02.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding bush_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 204582,
+      "sha256": "e1bfdf726b86da6c89a6b7b1c3d520ab73bc31b048fd1246ef0a67119b057428",
+      "alpha_bbox_px": [
+        59,
+        176,
+        453,
+        496
+      ]
+    },
+    {
+      "file": "Decor/sunset/bush_03.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding bush_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 231508,
+      "sha256": "6113eaa75c1f7d6c17a9038911470e0e49b8d3b99599b57b0799659cf2c7374f",
+      "alpha_bbox_px": [
+        16,
+        173,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/sunset/flower_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding flower_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 48439,
+      "sha256": "613d16c81b3ff4bfd2cbf10c59ff3631fac1c088c925280a63689fd406694b53",
+      "alpha_bbox_px": [
+        50,
+        40,
+        205,
+        240
+      ]
+    },
+    {
+      "file": "Decor/sunset/flower_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding flower_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 58163,
+      "sha256": "26d4269f057ed66b0e3df591d6049af8ebd8efe122deceb930e521a6772c0255",
+      "alpha_bbox_px": [
+        45,
+        20,
+        210,
+        240
+      ]
+    },
+    {
+      "file": "Decor/sunset/flower_03.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding flower_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 44803,
+      "sha256": "cf59b7e31a8a18bdf98b9fd13d6281b872981419f820ddd2ca222a49085b07c8",
+      "alpha_bbox_px": [
+        39,
+        90,
+        217,
+        240
+      ]
+    },
+    {
+      "file": "Decor/sunset/grass_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding grass_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 36553,
+      "sha256": "bda2286fadf8018ae3daa335c1e368b9b5ccf18e39c8100d5115351724054909",
+      "alpha_bbox_px": [
+        40,
+        70,
+        215,
+        240
+      ]
+    },
+    {
+      "file": "Decor/sunset/grass_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding grass_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 62935,
+      "sha256": "1c9299cd637d2aa61bd5210cb6873b7e9311859177600ce1012e7f60245de329",
+      "alpha_bbox_px": [
+        21,
+        30,
+        234,
+        240
+      ]
+    },
+    {
+      "file": "Decor/sunset/rock_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding rock_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 203539,
+      "sha256": "103036e790807fe0bceb9636247994c6bdd72b4c961e28a93e9425720010047e",
+      "alpha_bbox_px": [
+        37,
+        216,
+        474,
+        496
+      ]
+    },
+    {
+      "file": "Decor/night/tree_01.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding tree_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1954958,
+      "sha256": "bc297d9bf454f3e9b098f711a569d82f6622278c632b73ad621f21d5ca8cdc02",
+      "alpha_bbox_px": [
+        439,
+        582,
+        1608,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/night/tree_02.png",
+      "size_px": [
+        2048,
+        2048
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        5.12,
+        5.12
+      ],
+      "pivot_px_top_left": [
+        1024,
+        2032
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0078125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding tree_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 1211100,
+      "sha256": "5ea9fd192bc1d9c635b1646a9eac3b459fdffc6608def7bd78c04ad1f939230b",
+      "alpha_bbox_px": [
+        519,
+        682,
+        1529,
+        2032
+      ]
+    },
+    {
+      "file": "Decor/night/bush_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding bush_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 176634,
+      "sha256": "5244138c08fa31a35bd8be0d1da1e8eae04e39ae861f2dac54d807c1882acf43",
+      "alpha_bbox_px": [
+        16,
+        248,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/night/bush_02.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding bush_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 224749,
+      "sha256": "719c278a77c011499ddff633c06d64375c460bbb7aed863c857100da5ae3b5c1",
+      "alpha_bbox_px": [
+        21,
+        176,
+        491,
+        496
+      ]
+    },
+    {
+      "file": "Decor/night/bush_03.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding bush_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 245850,
+      "sha256": "8e0129fa6fa53c3e3310269a9453db2f04a604d92610f720ec8b3f2050306be2",
+      "alpha_bbox_px": [
+        16,
+        133,
+        496,
+        496
+      ]
+    },
+    {
+      "file": "Decor/night/flower_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding flower_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 51856,
+      "sha256": "425ebe56770b2ac6c23e97340885eedd68c575c890dc5c600bd508278a8e4ece",
+      "alpha_bbox_px": [
+        48,
+        40,
+        208,
+        240
+      ]
+    },
+    {
+      "file": "Decor/night/flower_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding flower_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 54962,
+      "sha256": "1ab18a16aef8a81a2817b7cf6a480f3d4a977838d40221d2cabf194b597577f1",
+      "alpha_bbox_px": [
+        43,
+        20,
+        213,
+        240
+      ]
+    },
+    {
+      "file": "Decor/night/flower_03.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding flower_03",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 46340,
+      "sha256": "4b42e644bb25a77536841da26b3fedc67966f2f9568093c666101d8ce856222c",
+      "alpha_bbox_px": [
+        27,
+        90,
+        229,
+        240
+      ]
+    },
+    {
+      "file": "Decor/night/grass_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding grass_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 38969,
+      "sha256": "aec157998bf1ec5f93b256264b7609d648aa438a8ac15b8d2b43eec5f0eb4098",
+      "alpha_bbox_px": [
+        37,
+        70,
+        219,
+        240
+      ]
+    },
+    {
+      "file": "Decor/night/grass_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding grass_02",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 52763,
+      "sha256": "be080e0fcc43856cc75c21b78d8f30646bb9229b688f87c2e0d6dcbfd8e0994c",
+      "alpha_bbox_px": [
+        16,
+        48,
+        240,
+        240
+      ]
+    },
+    {
+      "file": "Decor/night/rock_01.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        496
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.03125
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding rock_01",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 136844,
+      "sha256": "0fb12806886b8e7f0095e6200f2c9571ad9819d8513ca063356e8274879f3900",
+      "alpha_bbox_px": [
+        83,
+        216,
+        429,
+        496
+      ]
     }
   ],
   "animations": {
