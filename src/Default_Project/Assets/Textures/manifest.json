@@ -254,6 +254,240 @@
         512,
         112
       ]
+    },
+    {
+      "file": "Book/page.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        4,
+        4
+      ],
+      "pivot_px_top_left": [
+        512.0,
+        512.0
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": true
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_REPEAT"
+      },
+      "blend": "opaque",
+      "use": "open book / pagegen",
+      "notes": "Flat texture; paper geometry and lighting supplied by renderer. Reflected repeat period.",
+      "bytes": 1504583,
+      "sha256": "9e28e5b919dbdb8038926cccf15429e317eb2f21ac172ede14b4d5430ea83aea"
+    },
+    {
+      "file": "Book/page_edge.png",
+      "size_px": [
+        1024,
+        256
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        4,
+        1
+      ],
+      "pivot_px_top_left": [
+        512.0,
+        128.0
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "opaque",
+      "use": "open book / page_edge",
+      "notes": "Flat texture; paper geometry and lighting supplied by renderer. Reflected repeat period.",
+      "bytes": 461172,
+      "sha256": "c911b4ff1af8bc2f0a64caa3bbd61f89db1fcbbd5c38498a88c3853c4f3c23ea"
+    },
+    {
+      "file": "Book/cover_edge.png",
+      "size_px": [
+        1024,
+        128
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        4,
+        0.5
+      ],
+      "pivot_px_top_left": [
+        512.0,
+        64.0
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "opaque",
+      "use": "open book / cover_edge",
+      "notes": "Flat texture; paper geometry and lighting supplied by renderer. Reflected repeat period.",
+      "bytes": 253974,
+      "sha256": "e62e39395737ff57ba6fbcd43c69c799e22be622f9e2afa5d5c6feb8770b17ff"
+    },
+    {
+      "file": "Book/stitch.png",
+      "size_px": [
+        512,
+        32
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        4,
+        0.25
+      ],
+      "pivot_px_top_left": [
+        256,
+        16
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "open book / stitched page trim",
+      "notes": "Horizontal repeat; transparent padding above and below.",
+      "bytes": 976,
+      "sha256": "b7fc4b5bdac54574840ae793d6ddcfcb42a4a28b9d287ed67e0d82e3eda85140",
+      "alpha_bbox_px": [
+        7,
+        13,
+        505,
+        19
+      ]
+    },
+    {
+      "file": "Tiles/grass_scallop.png",
+      "size_px": [
+        1024,
+        128
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        2.56,
+        0.32
+      ],
+      "pivot_px_top_left": [
+        512,
+        0
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        1.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "block / hanging paper grass lip",
+      "notes": "Top-aligned overlay, not collision geometry; lower scallops transparent.",
+      "bytes": 211776,
+      "sha256": "6045a5018f5fdd3a961a799acbf637d33a4e4519436bfd3db5d24677827e3f3f",
+      "alpha_bbox_px": [
+        0,
+        0,
+        1024,
+        112
+      ]
+    },
+    {
+      "file": "Tiles/paper_cut_border.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1,
+        1
+      ],
+      "pivot_px_top_left": [
+        128,
+        128
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "block / nine-slice paper frame",
+      "notes": "Center transparent. Preserve 28 px corner regions; stretch only the middle edge regions.",
+      "bytes": 22064,
+      "sha256": "a26406101591f35d7df579a19f89773039bbca3d47de6e33c267de21df6383c1",
+      "alpha_bbox_px": [
+        8,
+        8,
+        248,
+        248
+      ],
+      "nine_slice_insets_px": [
+        28,
+        28,
+        28,
+        28
+      ]
     }
   ]
 }
