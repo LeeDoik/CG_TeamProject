@@ -38,6 +38,12 @@ CG_TeamProject/
 └─ src/    소스 코드, 셰이더, 리소스
 ```
 
+## 빌드·실행
+
+- Visual Studio 2026: `src/Default_Project/Default_Project.slnx`를 열고 **Release / x64**로 빌드한다. GLEW·GLFW·GLM·stb는 `dependencies` 폴더에 들어 있어 따로 설치하지 않는다.
+- Visual Studio 2022: `src/Default_Project/Default_Project.sln`을 열고, 솔루션 대상 변경(Retarget)에서 플랫폼 도구 집합을 **v143**으로 바꾼 뒤 빌드한다.
+- 빌드하면 `x64/Release`에 실행 파일과 셰이더·리소스가 모인다. Release는 콘솔 창 없이 뜨고, Debug는 로그용 콘솔이 같이 뜬다.
+
 ## 협업 규칙
 
 1. `main`은 항상 빌드되는 상태로 유지한다.
