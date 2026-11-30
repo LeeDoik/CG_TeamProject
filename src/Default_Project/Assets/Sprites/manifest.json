@@ -1,0 +1,694 @@
+{
+  "schema_version": 1,
+  "coordinate_system": "pixel origin top-left; UV origin bottom-left after stb vertical flip",
+  "alpha": "straight / unassociated; RGB of zero-alpha texels extended from nearest visible texel",
+  "world_size_semantics": "full canvas/quad dimensions, not opaque bounds",
+  "assets": [
+    {
+      "file": "spike.png",
+      "size_px": [
+        512,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        256,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "spike / Red hazard, one cell visible width",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 99973,
+      "sha256": "99e38d635711aa5108b2bc7571505ef31ffcbe754f9d777be1b0a12db5a4fbf5",
+      "alpha_bbox_px": [
+        56,
+        60,
+        456,
+        240
+      ]
+    },
+    {
+      "file": "flag_off.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        480
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "checkpoint / saved state flag",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 45869,
+      "sha256": "41831e33a47628d182631b4df839bc7736a01e0a361c474f5f027ca6dd5c7387",
+      "alpha_bbox_px": [
+        234,
+        80,
+        362,
+        480
+      ]
+    },
+    {
+      "file": "flag_on.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        480
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "checkpoint / saved state flag",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 41626,
+      "sha256": "18e0b21ba68cb9a959ac852d7164c10f1590a629bfb954a2fc35c6386d9bb547",
+      "alpha_bbox_px": [
+        236,
+        80,
+        379,
+        480
+      ]
+    },
+    {
+      "file": "fragment.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        128
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "fragment / page collectible",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. Centered visual/VFX pivot.",
+      "bytes": 38072,
+      "sha256": "0a089d2b1cf711f487695043eca7f1999ca1e8b3e403abb446d3d54a37563daf",
+      "alpha_bbox_px": [
+        28,
+        61,
+        228,
+        195
+      ]
+    },
+    {
+      "file": "lamp.png",
+      "size_px": [
+        256,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        128,
+        400
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.21875
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "lamp / brass lantern; attach glow near glass center",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 63200,
+      "sha256": "99022a4392856d5fca02e1812ffaf50195c77acecd69306ea6bd776b24af9f41",
+      "alpha_bbox_px": [
+        68,
+        80,
+        187,
+        400
+      ]
+    },
+    {
+      "file": "fragment_sparkle_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        128
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "fragment / twinkle animation, 10 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. Centered visual/VFX pivot.",
+      "bytes": 5763,
+      "sha256": "d2840595452eec40ac3967d257901b7a38952cef61ae5256c51a1d642dab3d9a",
+      "alpha_bbox_px": [
+        107,
+        104,
+        149,
+        151
+      ]
+    },
+    {
+      "file": "fragment_sparkle_02.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        128
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "fragment / twinkle animation, 10 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. Centered visual/VFX pivot.",
+      "bytes": 12455,
+      "sha256": "5c83d61c4cd5c4b0e4b9db38fcce344fb8bf5f87d272018262a4aa89431d76f4",
+      "alpha_bbox_px": [
+        83,
+        80,
+        173,
+        176
+      ]
+    },
+    {
+      "file": "fragment_sparkle_03.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        128
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "fragment / twinkle animation, 10 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. Centered visual/VFX pivot.",
+      "bytes": 20265,
+      "sha256": "a89658377d5009a668dde83ffde97404b525cc31a8698786156d925b2fc4b66b",
+      "alpha_bbox_px": [
+        53,
+        48,
+        203,
+        207
+      ]
+    },
+    {
+      "file": "fragment_sparkle_04.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        128
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "fragment / twinkle animation, 10 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. Centered visual/VFX pivot.",
+      "bytes": 7956,
+      "sha256": "6d530b0712d8bf6dbed24285d56bc20c6be37be3b28dfa09e36ff15360144ad6",
+      "alpha_bbox_px": [
+        93,
+        81,
+        163,
+        175
+      ]
+    },
+    {
+      "file": "bookworm_walk_01.png",
+      "size_px": [
+        512,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        256,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "worm / right-facing walk, 8 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 108282,
+      "sha256": "6d7247504bed5082122fb71ac78e5cc3c898dfa4bdfe9201dcb6d5b1d284d587",
+      "alpha_bbox_px": [
+        56,
+        40,
+        456,
+        240
+      ]
+    },
+    {
+      "file": "bookworm_walk_02.png",
+      "size_px": [
+        512,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        256,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "worm / right-facing walk, 8 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 99793,
+      "sha256": "8cb77e794bfb9b6b9bc4d5706973cc76e8658cc3a53c29010a8e57da7a907c1f",
+      "alpha_bbox_px": [
+        56,
+        40,
+        456,
+        240
+      ]
+    },
+    {
+      "file": "bookworm_walk_03.png",
+      "size_px": [
+        512,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        256,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "worm / right-facing walk, 8 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 101923,
+      "sha256": "9d4c4bf80e7ab42b830f22457e0a652d7aff7e3e5fbcb68c80fce0b2d01ee6b3",
+      "alpha_bbox_px": [
+        56,
+        40,
+        456,
+        240
+      ]
+    },
+    {
+      "file": "bookworm_walk_04.png",
+      "size_px": [
+        512,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        256,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "worm / right-facing walk, 8 fps",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 101513,
+      "sha256": "d622e1ca625356b2bbfd5f0460255c5af2b0de642a0b401f10840786dc40416e",
+      "alpha_bbox_px": [
+        56,
+        40,
+        456,
+        240
+      ]
+    },
+    {
+      "file": "bookworm_squashed.png",
+      "size_px": [
+        512,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        256,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "worm / defeated, same foot pivot",
+      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
+      "bytes": 49221,
+      "sha256": "f373f84bcee28ea4448e548d76a1b30ccb5ac96bbbde774bed246b033ce7f2a2",
+      "alpha_bbox_px": [
+        56,
+        182,
+        456,
+        240
+      ]
+    },
+    {
+      "file": "pit_pages.png",
+      "size_px": [
+        512,
+        128
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        0.32
+      ],
+      "pivot_px_top_left": [
+        256,
+        128
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "pit / decorative page cross section",
+      "notes": "Horizontal repeat exception. Place below lethal fall boundary; not collision geometry.",
+      "bytes": 145644,
+      "sha256": "e1345530936b214f852bf06fbb82349a13abc6de421d17f0c795e51897061951",
+      "alpha_bbox_px": [
+        0,
+        0,
+        512,
+        128
+      ]
+    },
+    {
+      "file": "lamp_glow.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1.28,
+        1.28
+      ],
+      "pivot_px_top_left": [
+        256,
+        256
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "additive_src_alpha_one",
+      "use": "lamp / additive halo",
+      "notes": "Use GL_SRC_ALPHA, GL_ONE for straight alpha additive. Do not use GL_ONE,GL_ONE on RGB-bleeded texels.",
+      "bytes": 244762,
+      "sha256": "6799a8765777d754c5614b4c0fe08d8df7794d0c27e77722f22367ff452ee89c",
+      "alpha_bbox_px": [
+        36,
+        36,
+        476,
+        476
+      ]
+    }
+  ],
+  "animations": {
+    "bookworm_walk": {
+      "frames": [
+        "bookworm_walk_01.png",
+        "bookworm_walk_02.png",
+        "bookworm_walk_03.png",
+        "bookworm_walk_04.png"
+      ],
+      "fps": 8,
+      "loop": true,
+      "pivot_px_top_left": [
+        256,
+        240
+      ]
+    },
+    "fragment_sparkle": {
+      "frames": [
+        "fragment_sparkle_01.png",
+        "fragment_sparkle_02.png",
+        "fragment_sparkle_03.png",
+        "fragment_sparkle_04.png"
+      ],
+      "fps": 10,
+      "loop": true,
+      "pivot_px_top_left": [
+        128,
+        128
+      ]
+    }
+  }
+}
