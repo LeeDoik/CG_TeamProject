@@ -24,6 +24,8 @@ class Camera;
 //  - 반투명 그림이라 불투명 물체를 다 그린 뒤에 그린다 (main.cpp DrawScene이 순서를 맞춘다)
 //  - 2D에서는 항상 앞에 보인다: 깊이 테스트에서만 카메라 쪽으로 당긴다 (GetDepthScale).
 //    그림 위치·크기와 충돌 상자는 그대로다. 3D에서는 실제 깊이대로 가려진다.
+//  - 책 펼침 연출: 서 있는 자리(anchor)의 깊이를 메시와 같은 눌림 행렬로 누른다 (ViewTransition::GetUnfoldMatrix).
+//    그림 모양은 그대로 두고 자리만 옮긴다. 플레이어는 기준면 위라서 움직이지 않는다.
 class SpriteRenderer : public Component {
 public:
 	Texture* texture = nullptr;
