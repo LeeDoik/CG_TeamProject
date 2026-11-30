@@ -237,6 +237,240 @@
         2048,
         1024
       ]
+    },
+    {
+      "file": "sunset/sky.png",
+      "size_px": [
+        2048,
+        1024
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        16,
+        8
+      ],
+      "pivot_px_top_left": [
+        1024,
+        1024
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "opaque",
+      "use": "stage2 / sky",
+      "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
+      "bytes": 1177136,
+      "sha256": "f62fa79d1fd98b5d3b1d1b07c60f36904633457cd88916e7eb050b5b495a0484"
+    },
+    {
+      "file": "sunset/far.png",
+      "size_px": [
+        2048,
+        1024
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        8
+      ],
+      "pivot_px_top_left": [
+        1024,
+        1024
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "stage2 / far",
+      "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
+      "bytes": 1243646,
+      "sha256": "4543aaa863789015abedf50a50ea4399784fde7186dec4f00ba9e0f41db76403",
+      "alpha_bbox_px": [
+        0,
+        553,
+        2048,
+        1024
+      ]
+    },
+    {
+      "file": "sunset/near.png",
+      "size_px": [
+        2048,
+        1024
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        8
+      ],
+      "pivot_px_top_left": [
+        1024,
+        1024
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "stage2 / near",
+      "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
+      "bytes": 927442,
+      "sha256": "b3763fc8e9cd4150a912c9db32198d084dc92cdbfe42ea13e45cd0901cb68889",
+      "alpha_bbox_px": [
+        0,
+        642,
+        2048,
+        1024
+      ]
+    },
+    {
+      "file": "night/sky.png",
+      "size_px": [
+        2048,
+        1024
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        16,
+        8
+      ],
+      "pivot_px_top_left": [
+        1024,
+        1024
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "opaque",
+      "use": "stage3 / sky",
+      "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
+      "bytes": 1303138,
+      "sha256": "e7a73d4987b1b3c6432642edd70ac9f88ccb32f27964e26ef3f783cee4e6d7f9"
+    },
+    {
+      "file": "night/far.png",
+      "size_px": [
+        2048,
+        1024
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        8
+      ],
+      "pivot_px_top_left": [
+        1024,
+        1024
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "stage3 / far",
+      "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
+      "bytes": 1283902,
+      "sha256": "e7543650419354248305a92eb7713d256a40e4e74e32036cb667f16dc628b655",
+      "alpha_bbox_px": [
+        0,
+        576,
+        2048,
+        1024
+      ]
+    },
+    {
+      "file": "night/near.png",
+      "size_px": [
+        2048,
+        1024
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        8
+      ],
+      "pivot_px_top_left": [
+        1024,
+        1024
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "stage3 / near",
+      "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
+      "bytes": 879223,
+      "sha256": "54d7d7f60b93d27ed8890649ce6f8ba8a954a0ca7d55cb781bdea1e53c55c66b",
+      "alpha_bbox_px": [
+        0,
+        548,
+        2048,
+        1024
+      ]
     }
   ]
 }
