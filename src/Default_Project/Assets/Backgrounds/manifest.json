@@ -471,6 +471,170 @@
         2048,
         1024
       ]
+    },
+    {
+      "file": "morning/front.png",
+      "size_px": [
+        2048,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        4
+      ],
+      "pivot_px_top_left": [
+        1024,
+        512
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / foreground foliage band",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
+      "bytes": 1008261,
+      "sha256": "72871fd1b28943cb5f97e8fce5ba9b907e443722fa5e26ef1b59a515140217aa",
+      "alpha_bbox_px": [
+        0,
+        253,
+        2048,
+        512
+      ]
+    },
+    {
+      "file": "afternoon/front.png",
+      "size_px": [
+        2048,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        4
+      ],
+      "pivot_px_top_left": [
+        1024,
+        512
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / foreground foliage band",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
+      "bytes": 1065050,
+      "sha256": "f6472d06435b5c3ad811f0121501f56ff72099ab1a035a2edc762d0269f65f4d",
+      "alpha_bbox_px": [
+        0,
+        243,
+        2048,
+        512
+      ]
+    },
+    {
+      "file": "sunset/front.png",
+      "size_px": [
+        2048,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        4
+      ],
+      "pivot_px_top_left": [
+        1024,
+        512
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / foreground foliage band",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
+      "bytes": 977913,
+      "sha256": "11e14f7a3da6818f60adac6265fe27ab5f49899a105f057940ebef64bb8e39a7",
+      "alpha_bbox_px": [
+        0,
+        260,
+        2048,
+        512
+      ]
+    },
+    {
+      "file": "night/front.png",
+      "size_px": [
+        2048,
+        512
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        16,
+        4
+      ],
+      "pivot_px_top_left": [
+        1024,
+        512
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / foreground foliage band",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
+      "bytes": 969884,
+      "sha256": "4d914f62a855b0e110279cababe14f3fbe831997ca07bad3f011deba85abd27a",
+      "alpha_bbox_px": [
+        0,
+        229,
+        2048,
+        512
+      ]
     }
   ]
 }
