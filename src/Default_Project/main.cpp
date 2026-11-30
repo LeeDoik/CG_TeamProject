@@ -103,15 +103,16 @@ int main(int argc, char** argv) {
 	meshChache["SpotLight"] = new Mesh("Default_SpotLight.obj");
 
 	//Texture 데이터
-	textureChache["idle"] = new Texture("Characters/PaperChild/paper_child_idle_right.png");
-	textureChache["walk_01"] = new Texture("Characters/PaperChild/paper_child_walk_01_right.png");
-	textureChache["walk_02"] = new Texture("Characters/PaperChild/paper_child_walk_02_right.png");
-	textureChache["walk_03"] = new Texture("Characters/PaperChild/paper_child_walk_03_right.png");
-	textureChache["walk_04"] = new Texture("Characters/PaperChild/paper_child_walk_04_right.png");
-	textureChache["jump_rise"] = new Texture("Characters/PaperChild/paper_child_jump_rise_right.png");
-	textureChache["jump_fall"] = new Texture("Characters/PaperChild/paper_child_jump_fall_right.png");
-	textureChache["hurt"] = new Texture("Characters/PaperChild/paper_child_hurt_right.png");
-	textureChache["clear"] = new Texture("Characters/PaperChild/paper_child_clear_right.png");
+	//캐릭터 그림은 Texture::Sprite로 읽는다(밉맵 없는 GL_LINEAR·CLAMP_TO_EDGE). 밉맵을 쓰면 크게 줄여 그릴 때 윤곽이 뭉개진다
+	textureChache["idle"] = new Texture("Characters/PaperChild/paper_child_idle_right.png", Texture::Sprite);
+	textureChache["walk_01"] = new Texture("Characters/PaperChild/paper_child_walk_01_right.png", Texture::Sprite);
+	textureChache["walk_02"] = new Texture("Characters/PaperChild/paper_child_walk_02_right.png", Texture::Sprite);
+	textureChache["walk_03"] = new Texture("Characters/PaperChild/paper_child_walk_03_right.png", Texture::Sprite);
+	textureChache["walk_04"] = new Texture("Characters/PaperChild/paper_child_walk_04_right.png", Texture::Sprite);
+	textureChache["jump_rise"] = new Texture("Characters/PaperChild/paper_child_jump_rise_right.png", Texture::Sprite);
+	textureChache["jump_fall"] = new Texture("Characters/PaperChild/paper_child_jump_fall_right.png", Texture::Sprite);
+	textureChache["hurt"] = new Texture("Characters/PaperChild/paper_child_hurt_right.png", Texture::Sprite);
+	textureChache["clear"] = new Texture("Characters/PaperChild/paper_child_clear_right.png", Texture::Sprite);
 
 	//Material 데이터
 	Material* darkGreen = new Material(shaders["Standard"]);
