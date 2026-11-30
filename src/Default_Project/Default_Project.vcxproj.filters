@@ -204,6 +204,9 @@
     <ClInclude Include="Script\WallFade.h">
       <Filter>Script</Filter>
     </ClInclude>
+    <ClInclude Include="Script\BookStage.h">
+      <Filter>Script</Filter>
+    </ClInclude>
     <ClInclude Include="Utility\LevelLoader.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
@@ -348,6 +351,9 @@
       <Filter>Script</Filter>
     </ClCompile>
     <ClCompile Include="Script\WallFade.cpp">
+      <Filter>Script</Filter>
+    </ClCompile>
+    <ClCompile Include="Script\BookStage.cpp">
       <Filter>Script</Filter>
     </ClCompile>
     <ClCompile Include="Utility\LevelLoader.cpp">

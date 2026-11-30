@@ -21,6 +21,7 @@
 #include "LevelArt.h"
 #include "ArtAssets.h"
 #include "ViewTransition.h"
+#include "BookStage.h"
 #include <fstream>
 #include <sstream>
 #include <charconv>
@@ -389,7 +390,7 @@ namespace {
 
 	// 배경판 3겹 (theme → Assets/Backgrounds/<폴더>/sky·far·near.png). 숫자는 화면을 보며 맞춘 값이다(바닥 윗면 y 0 기준).
 	//  2D(직교, 세로 11.2칸): 바닥 뒤로 덤불, 그 위로 언덕, 화면 위쪽 1/3에 하늘과 해가 오게 했다.
-	//   y -1.6(바닥 블록 아래) 밑은 그리지 않는다 → 구덩이 아래는 카메라 배경색(책장 크림색)이 보인다.
+	//   y -1.6(바닥 블록 아래) 밑은 그리지 않는다 → 그 아래는 책 무대(BookStage)의 둥근 종이 가장자리·책장 단면·표지가 덮는다.
 	//  3D(원근, 40° 내려다봄): 카메라가 바닥에서 9칸 위, 판까지 24 ~ 36칸이다. 화면 위 끝(아래로 16°)이 판의 y 2 ~ -1 근처를 보고
 	//   판이 2D보다 2 ~ 3배 작게 보이므로, 그림을 2 ~ 2.5배로 키우고 내려서 위에서부터 하늘(해) → 언덕 → 덤불이 오고
 	//   덤불이 바닥 뒤 끝(z -5) 높이까지 내려오게 했다. 하늘 그림 폭 60칸 > 3D 화면 폭(약 55칸)이라 해는 한 번만 보인다.
@@ -416,7 +417,7 @@ namespace {
 	};
 	const float kBackdropClipBottom = -1.6f;
 
-	// Level 오브젝트에 붙이는 그림: 배경판(뒤 → 앞), 밟힌 책벌레.
+	// Level 오브젝트에 붙이는 그림: 배경판(뒤 → 앞), 책 무대(책·그림자·장식·앞 수풀), 밟힌 책벌레.
 	//  Level에 SpriteRenderer가 붙으므로 main.cpp DrawScene에서 스프라이트 묶음(불투명 물체 다음)에 들어간다.
 	//  그 묶음은 z가 작은 것부터 그리므로 Level을 z -100에 두어 배경판을 다른 스프라이트(캐릭터 등)보다 먼저 그린다.
 	//  나중에 그리면 캐릭터 가장자리의 반투명 픽셀이 이미 깊이를 써서, 그 뒤 배경이 빠지고 크림색 테두리가 남는다.
@@ -424,16 +425,16 @@ namespace {
 	void AddLevelArt(Object* levelObj, const LevelData& level, const vector<pair<BookWorm*, SpriteRenderer*>>& wormArts) {
 		levelObj->GetComponent<Transform>()->SetLocalPosition(vec3(0.0f, 0.0f, -100.0f));
 
+		// 책 펼침 연출(UnfoldLayer): 배경판과 책 바닥은 가장 먼저 펼치고 가장 늦게 접는다(order 0), 실제 깊이까지 편다(depthScale 1).
+		//  기본 규칙(플레이어와 x로 가까운 것부터)에서는 순서가 판 사각형 위치에 따라 정해지므로 명시한다.
+		//  늦게 펼치면 아직 눌려 있는 판(플레이어 깊이 근처)이 먼저 펼쳐진 안쪽 줄 발판(z -6)을 가리는 순간이 생긴다.
+		//  같은 오브젝트의 밟힌 책벌레 그림(WormSquashFx)도 이 값을 따른다(0.5초짜리라 전환과 거의 겹치지 않고, 2D·3D 끝 모습은 같다)
+		UnfoldLayer* unfold = levelObj->AddComponent<UnfoldLayer>();
+		unfold->order = 0.0f;
+		unfold->depthScale = 1.0f;
+
 		string folder = ArtAssets::BackdropFolder(level.theme);
 		if (!folder.empty()) {
-			// 책 펼침 연출(UnfoldLayer): 배경판은 가장 먼저 펼치고 가장 늦게 접는다(order 0), 실제 깊이까지 편다(depthScale 1).
-			//  기본 규칙(플레이어와 x로 가까운 것부터)에서는 순서가 판 사각형 위치에 따라 정해지므로 명시한다.
-			//  늦게 펼치면 아직 눌려 있는 판(플레이어 깊이 근처)이 먼저 펼쳐진 안쪽 줄 발판(z -6)을 가리는 순간이 생긴다.
-			//  같은 오브젝트의 밟힌 책벌레 그림(WormSquashFx)도 이 값을 따른다(0.5초짜리라 전환과 거의 겹치지 않고, 2D·3D 끝 모습은 같다)
-			UnfoldLayer* unfold = levelObj->AddComponent<UnfoldLayer>();
-			unfold->order = 0.0f;
-			unfold->depthScale = 1.0f;
-
 			for (const BackdropSpec& spec : kBackdrops) {
 				// 가로 REPEAT · 세로 CLAMP_TO_EDGE, 밉맵 없는 GL_LINEAR (manifest). main.cpp 시작 때 미리 읽어 두었다(ArtAssets::PreloadBackdrops)
 				Texture* tex = ArtAssets::Backdrop(folder, spec.layer);
@@ -459,6 +460,16 @@ namespace {
 				layer->alphaCutoff = 0.004f;	// 반투명 가장자리를 남긴다
 			}
 		}
+
+		// [비주얼 다듬기] 책 무대 (Script/BookStage.h). 붙인 순서대로 그린다: 책 → 발밑 그림자 → 장식 → 앞 수풀 띠.
+		//  모두 Level 오브젝트의 컴포넌트라 장면 오브젝트 수는 그대로다. 그림이 없으면 그 부분만 건너뛴다
+		BookBase* book = levelObj->AddComponent<BookBase>();
+		book->Build(level);
+		levelObj->AddComponent<FootShadow>()->book = book;
+		levelObj->AddComponent<StageDecor>()->Build(level, *book, ArtAssets::DecorFolder(level.theme));
+		FrontBushes* front = levelObj->AddComponent<FrontBushes>();
+		front->book = book;
+		front->strip = ArtAssets::FrontStrip(level.theme);
 
 		for (const auto& [worm, art] : wormArts) levelObj->AddComponent<WormSquashFx>(worm, art);
 	}
