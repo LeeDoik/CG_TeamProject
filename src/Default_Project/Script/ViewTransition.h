@@ -27,7 +27,7 @@ public:
 
 // 메인 카메라에 붙이는 컴포넌트
 //  - 플레이어(target)를 따라가는 카메라
-//  - 2D ↔ 3D 시점 전환 (0.5초 동안 투영 행렬 보간, 그동안 게임 멈춤)
+//  - 2D ↔ 3D 시점 전환 (0.5초 동안 돌리 줌: 바라보는 점 고정, 각도·거리·화각을 함께 바꿈, 그동안 게임 멈춤)
 //    E 키 입력과 전환 조건 검사는 DimensionSwitch가 하고, 통과하면 BeginTransition을 부른다
 //  - Camera의 투영 행렬을 덮어써서 전환 중간 행렬을 넘긴다
 //  - 전환이 막히면 화면을 흔든다(Shake)
@@ -55,7 +55,8 @@ public:
 
 	ViewMode GetMode() const { return mode; }
 	bool IsTransitioning() const { return transitioning; }
-	float GetViewT() const { return viewT; }	// 0 = 2D, 1 = 3D
+	float GetViewT() const { return viewT; }	// 0 = 2D, 1 = 3D. 전환 중에는 시간에 정비례
+	float GetCameraBlend() const;				// 카메라가 얼마나 3D인지(0 = 정면 직교, 1 = 3D). 각도·거리·스프라이트 깊이 당기기가 쓴다
 
 	void BeginTransition(ViewMode to);	// to 모드로 0.5초 전환을 시작한다 (조건 검사는 부르는 쪽에서)
 	void Shake(float duration);			// duration초 동안 화면을 흔든다 (전환 막힘)
@@ -83,5 +84,6 @@ private:
 	float shakeDuration = 0.0f;		// 이번 흔들림 전체 시간
 
 	void UpdateCamera(float deltaTime);
+	float DollyDistance(float c) const;			// 돌리 줌: 카메라에서 바라보는 점까지 거리
 	float Progress(float p, float wait) const;	// 전체 진행도 p에서 물체 하나의 진행도 q (wait만큼 늦게 출발)
 };

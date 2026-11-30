@@ -14,8 +14,11 @@
 //  그 두 파일은 AI가 작성하고 담당자가 읽고 설명하기로 했다(2026-11-24, docs/AI_활용_기록.md).
 // ======================================================================
 
-// 투영 행렬 보간
-//  t = 0이면 2D(직교) 행렬, t = 1이면 3D(원근) 행렬이 나와야 한다.
-//  E를 누르면 0.5초 동안 t가 0→1(2D→3D) 또는 1→0(3D→2D)으로 바뀐다.
-//  두 행렬은 바라보는 점이 있는 평면에서 화면 크기가 같도록 만들어서 넘긴다(ViewTransition).
-glm::mat4 BlendProjection(const glm::mat4& ortho2D, const glm::mat4& persp3D, float t);
+// 돌리 줌 원근 행렬 (기획서 4.1)
+//  카메라에서 바라보는 점까지 거리가 d일 때, 바라보는 점이 있는 평면(초점면)에서
+//  화면 세로 높이가 2D 직교 화면과 같도록 화각(fov)을 정한다.
+//      화면 세로 = 2 · d · tan(fov / 2) = 2 · halfHeight (약 11.2칸)   →   fov = 2 · atan(halfHeight / d)
+//  d가 크면 fov가 작아져 직교에 가까워지고, d가 작으면 fov가 커져 원근이 강해진다. 초점면의 크기는 늘 같다.
+//  E를 누르면 ViewTransition이 0.5초 동안 d를 50 → 12.6(2D→3D) 또는 12.6 → 50(3D→2D)으로 바꾸며 부른다.
+//  2D 끝(정면)에서는 이 행렬 대신 직교 행렬을 쓴다. 2D의 세상은 납작하게 눌려 있어 둘의 그림이 거의 같다.
+glm::mat4 DollyZoomProjection(float d, float halfHeight, float aspect, float nearPlane, float farPlane);

@@ -85,16 +85,19 @@ void ViewTransition::UpdateCamera(float deltaTime) {
 	}
 	vec3 look = focus + vec3(0.0f, focusHeight, 0.0f);
 
-	// 2. 카메라 자세: 바라보는 점은 고정하고 방향은 회전 보간(slerp), 거리는 선형 보간한다.
+	// 2. 카메라가 얼마나 3D인지 c (0 = 2D 정면, 1 = 3D). 전환 중에는 smoothstep(viewT)
+	float c = GetCameraBlend();
+
+	// 3. 돌리 줌 (기획서 4.1): 바라보는 점은 고정한 채 각도와 거리만 바꾼다.
+	//    각도는 회전 보간(slerp), 거리는 DollyDistance(c). 카메라는 바라보는 점에서 d만큼 뒤에 둔다.
 	//    위치를 따로 보간하면 전환 도중 화면 중심이 플레이어에서 벗어난다.
-	float s = smoothstep(0.0f, 1.0f, viewT);
 	float pitchRad = radians(pitch3D);
 	vec3 toEye3D = vec3(0.0f, std::sin(pitchRad), std::cos(pitchRad));	// 바라보는 점 → 3D 카메라 방향
 
 	quat rot2D = LookRotation(vec3(0.0f, 0.0f, -1.0f));	// 정면(-z 방향)을 본다
 	quat rot3D = LookRotation(-toEye3D);					// 위·앞쪽에서 내려다본다
-	quat rot = slerp(rot2D, rot3D, s);
-	float dist = mix(distance2D, distance3D, s);
+	quat rot = slerp(rot2D, rot3D, c);
+	float dist = DollyDistance(c);
 	vec3 eye = look - (rot * vec3(0.0f, 0.0f, 1.0f)) * dist;
 
 	// 흔들림(전환 막힘): 카메라를 화면의 좌우·위아래로 조금씩 떨게 한다. 남은 시간에 비례해 약해진다.
@@ -110,16 +113,33 @@ void ViewTransition::UpdateCamera(float deltaTime) {
 	tr->SetLocalRotation(rot);
 	tr->SetLocalPosition(eye);
 
-	// 3. 투영 행렬: 직교·원근 행렬을 만들어 BlendProjection(CoreRules)으로 섞는다.
-	//    원근 화각은 바라보는 점까지의 거리 dist에서 직교 화면과 같은 크기가 되도록 맞춘다(돌리 줌).
+	// 4. 투영 행렬: 2D 정면(c = 0)이면 직교, 조금이라도 3D 쪽이면 돌리 줌 원근(CoreRules)
+	//    원근 화각은 2·d·tan(fov/2) = 화면 세로(2·orthoHalfHeight)가 되게 정해서, 초점면(플레이어)의 크기가 늘 같다.
+	//    직교 → 원근으로 갈아타는 순간에는 세상이 납작하게 눌려 있다(s = 0.02, 앞뒤 폭 6칸 → 0.12칸).
+	//    거리 50에서 0.06칸 앞뒤로 떨어진 물체의 크기 차이는 0.1% 남짓이라 그림이 튀지 않는다.
+	//    그래서 두 행렬을 원소마다 섞을(예전 BlendProjection) 필요가 없다.
 	float aspect = (camera->aspectRatio > 0.0f) ? camera->aspectRatio : 16.0f / 9.0f;	// DrawScene이 매 프레임 갱신
 	float halfH = orthoHalfHeight;
 	float halfW = halfH * aspect;
-	float fov = 2.0f * std::atan(halfH / dist);
 
-	mat4 ortho2D = ortho(-halfW, halfW, -halfH, halfH, camera->nearPlane, camera->farPlane);
-	mat4 persp3D = perspective(fov, aspect, camera->nearPlane, camera->farPlane);
-	camera->projectionOverride = BlendProjection(ortho2D, persp3D, s);
+	if (c > 0.0f) camera->projectionOverride = DollyZoomProjection(dist, halfH, aspect, camera->nearPlane, camera->farPlane);
+	else camera->projectionOverride = ortho(-halfW, halfW, -halfH, halfH, camera->nearPlane, camera->farPlane);
+}
+
+// 카메라가 얼마나 3D인지 c (0 = 2D 정면 직교, 1 = 3D 내려다봄)
+//  viewT(시간에 정비례)를 smoothstep으로 바꿔 천천히 출발하고 천천히 도착한다.
+float ViewTransition::GetCameraBlend() const {
+	float c = smoothstep(0.0f, 1.0f, viewT);
+	return std::clamp(c, 0.0f, 1.0f);
+}
+
+// 돌리 줌 거리: c = 0이면 distance2D(50), c = 1이면 distance3D(12.6). 끝값은 그대로 쓴다.
+//  사이에서는 1/d를 고르게 섞는다. 원근감(가까운 것이 먼 것보다 커 보이는 정도)은 1/d에 비례해서,
+//  d를 고르게 바꾸면 원근감이 끝에서 몰려 생기고 1/d를 고르게 바꾸면 고르게 생긴다.
+float ViewTransition::DollyDistance(float c) const {
+	if (c <= 0.0f) return distance2D;
+	if (c >= 1.0f) return distance3D;
+	return 1.0f / mix(1.0f / distance2D, 1.0f / distance3D, c);
 }
 
 // ======================================================================

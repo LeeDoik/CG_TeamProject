@@ -94,13 +94,14 @@ mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 //    장면 앞뒤 폭은 6칸(z -3 ~ +3)이고 3D에서 안쪽(z -2.75)으로 갔다가 2D로 돌아와도
 //    앞쪽 물체보다 확실히 앞이다. 1(카메라 바로 앞)까지 당기지 않는 것은
 //    스프라이트끼리의 앞뒤 순서를 남기고, near 평면(0.1칸) 밖으로 나가 잘리지 않게 하기 위해서다.
-//  - E 전환 중에는 ViewTransition이 카메라 회전·투영을 섞는 곡선(smoothstep(viewT))과 같이 줄어,
-//    3D에 가까워질수록 실제 깊이로 돌아온다. 3D(viewT = 1)에서는 1이라 전과 똑같이 그린다.
+//  - E 전환 중에는 카메라가 얼마나 3D인지(ViewTransition::GetCameraBlend, 카메라 각도·거리와 같은 값)에 맞춰 줄어,
+//    3D에 가까워질수록 실제 깊이로 돌아온다. 3D(1)에서는 당기지 않아 전과 똑같이 그린다.
+//    "화면이 정면에 가까운 동안은 종이 인형을 앞에 보인다"는 규칙이라 물체별 펼침 배율 s가 아니라 카메라 값을 따른다.
 float SpriteRenderer::GetDepthScale(Camera* activeCamera) {
 	float flat = 0.0f;
 
 	ViewTransition* view = activeCamera->gameObject->GetComponent<ViewTransition>();
-	if (view) flat = 1.0f - smoothstep(0.0f, 1.0f, view->GetViewT());
+	if (view) flat = 1.0f - view->GetCameraBlend();
 	else if (activeCamera->isOrthographic) flat = 1.0f;
 
 	return 1.0f - depthPull2D * flat;
