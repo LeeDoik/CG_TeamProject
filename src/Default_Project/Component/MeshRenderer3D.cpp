@@ -5,6 +5,7 @@
 #include "Transform.h"
 #include "Camera.h"
 #include "Light.h"
+#include "ViewTransition.h"
 #include <unordered_map>
 #include <gl/glew.h>
 #include <gl/glm/gtc/type_ptr.hpp>
@@ -32,6 +33,7 @@ namespace {
 		GLint projLoc = -1;
 		GLint viewPosLoc = -1;
 		GLint numLightsLoc = -1;
+		GLint unfoldLoc = -1;
 		LightUniformLocs lights[10];
 	};
 
@@ -47,6 +49,7 @@ namespace {
 		entry.projLoc = glGetUniformLocation(program, "proj");
 		entry.viewPosLoc = glGetUniformLocation(program, "viewPos");
 		entry.numLightsLoc = glGetUniformLocation(program, "numLights");
+		entry.unfoldLoc = glGetUniformLocation(program, "unfold");
 
 		for (int l = 0; l < 10; ++l) {
 			string base = "lights[" + to_string(l) + "].";
@@ -60,6 +63,16 @@ namespace {
 		}
 
 		return cache.emplace(program, entry).first->second;
+	}
+
+	//[Game] 메시 상자(로컬 minPos~maxPos)가 월드에서 차지하는 x 범위. 책 펼침 순서(플레이어에서 가까운 것부터)에 쓴다
+	//  중심의 x ± 반폭. 반폭은 회전·크기가 들어간 행렬의 x 줄 절댓값과 상자 반 크기를 곱해 더한다(축 정렬 상자 공식)
+	void WorldXRange(const mat4& M, vec3 lo, vec3 hi, float& xMin, float& xMax) {
+		vec3 half = (hi - lo) * 0.5f;
+		float centerX = (M * vec4((lo + hi) * 0.5f, 1.0f)).x;
+		float halfX = std::abs(M[0][0]) * half.x + std::abs(M[1][0]) * half.y + std::abs(M[2][0]) * half.z;
+		xMin = centerX - halfX;
+		xMax = centerX + halfX;
 	}
 }
 
@@ -77,6 +90,11 @@ void MeshRenderer3D::Render(Camera* activeCamera) {
 	const auto& lights = gameObject->ctx.lights;
 	int numLights = std::min(static_cast<int>(lights.size()), 10);
 
+	//[Game] 책 펼침 연출: 그릴 위치에만 곱하는 눌림 행렬(깊이 z만 누른다). Transform·충돌 상자는 그대로다
+	float xMin, xMax;
+	WorldXRange(transform->worldMatrix, mesh->minPos, mesh->maxPos, xMin, xMax);
+	mat4 unfold = ViewTransition::UnfoldMatrixFor(activeCamera, gameObject, xMin, xMax);
+
 	// VAO는 메쉬 단위로 1회만 바인딩
 	mesh->Bind();
 	GLuint lastShaderProgram = 0;
@@ -92,6 +110,7 @@ void MeshRenderer3D::Render(Camera* activeCamera) {
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, subMesh.EBO);
 
 		const ShaderUniformCache& uCache = GetShaderUniformCache(material->shaderProgram);
+		if (uCache.unfoldLoc != -1) glUniformMatrix4fv(uCache.unfoldLoc, 1, GL_FALSE, value_ptr(unfold));
 
 		// 같은 셰이더를 쓰는 서브메쉬끼리는 카메라·광원 유니폼을 한 번만 전송
 		if (material->shaderProgram != lastShaderProgram) {

@@ -5,10 +5,24 @@ using namespace glm;
 
 class Camera;
 class Transform;
+class Object;
 
 enum class ViewMode {
 	View2D,		// 직교투영, 정면에서 따라감
 	View3D		// 원근투영, 위·앞쪽에서 내려다보며 따라감
+};
+
+// 책 펼침 연출에서 특정 물체만 펼침 순서·깊이를 다르게 할 때 붙이는 설정 (ViewTransition::GetUnfoldMatrix가 읽는다)
+//  붙이지 않으면 기본 규칙: 플레이어와 x로 가까운 것부터 펼치고, 실제 깊이(s = 1)까지 편다.
+//  배경판처럼 충돌이 없는 장식에 쓴다. 지금 장면에는 붙인 물체가 없다.
+//  JSON: { "type": "UnfoldLayer", "properties": { "order": 1.0, "depthScale": 1.0 } }
+class UnfoldLayer : public Component {
+public:
+	float order = -1.0f;		// 펼침 순서 0(가장 먼저) ~ 1(가장 나중). -1이면 기본(플레이어와 x로 떨어진 거리로 정함)
+	float depthScale = 1.0f;	// 눌림 배율 s에 곱하는 값. 1이면 실제 깊이, 2면 기준면에서 두 배 멀리 그린다.
+								// 충돌 상자가 있는 물체는 1로 둔다(그림과 충돌이 어긋나므로)
+
+	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 };
 
 // 메인 카메라에 붙이는 컴포넌트
@@ -17,6 +31,8 @@ enum class ViewMode {
 //    E 키 입력과 전환 조건 검사는 DimensionSwitch가 하고, 통과하면 BeginTransition을 부른다
 //  - Camera의 투영 행렬을 덮어써서 전환 중간 행렬을 넘긴다
 //  - 전환이 막히면 화면을 흔든다(Shake)
+//  - 책 펼침 연출(BookUnfold.h): 물체마다 그릴 때 곱할 눌림 행렬을 내준다(GetUnfoldMatrix).
+//    2D는 덮인 책(깊이를 기준면 쪽으로 눌러 납작), 3D는 펼친 책(실제 깊이). 그림만 바꾸고 게임 규칙은 그대로다
 class ViewTransition : public Component {
 public:
 	// 기획서 4.1 수치
@@ -29,6 +45,11 @@ public:
 	float followSharpness = 8.0f;	// 따라가는 빠르기(클수록 바로 붙음)
 	float shakeAmplitude = 0.15f;	// 흔들림 세기(칸). 흔들리는 동안 점점 줄어든다
 
+	// 책 펼침 연출 수치 (그림만 바뀐다)
+	float flatScale = 0.02f;		// 2D(덮인 책)의 눌림 배율 s. 0이 아니라서 앞뒤 순서가 남는다
+	float spreadRange = 10.0f;		// 플레이어에서 x로 이만큼(칸) 떨어진 물체가 가장 늦게 펼쳐진다. 2D 화면 가로 절반쯤
+	float spreadDelay = 0.4f;		// 가장 늦은 물체가 기다리는 시간(전환 시간에 대한 비율). 물체 하나는 남은 60%(0.3초) 동안 움직인다
+
 	void Start() override;
 	void Update(float deltaTime) override;
 
@@ -39,6 +60,11 @@ public:
 	void BeginTransition(ViewMode to);	// to 모드로 0.5초 전환을 시작한다 (조건 검사는 부르는 쪽에서)
 	void Shake(float duration);			// duration초 동안 화면을 흔든다 (전환 막힘)
 	void ResetTo2D();					// 전환 없이 바로 2D, 카메라도 플레이어에 바로 붙인다 (다음 레벨, StageFlow가 부른다)
+
+	// ---- 책 펼침 연출: 렌더러가 그릴 때 부른다 ----
+	float GetUnfoldScale(float order) const;							// 물체 하나의 눌림 배율 s. order = 펼치는 순서(0 가장 먼저 ~ 1 가장 나중)
+	mat4 GetUnfoldMatrix(Object* obj, float xMin, float xMax) const;	// obj를 그릴 때 곱할 눌림 행렬. xMin~xMax = obj가 차지하는 x 범위
+	static mat4 UnfoldMatrixFor(Camera* activeCamera, Object* obj, float xMin, float xMax);	// 카메라에 ViewTransition이 없으면 단위 행렬(그대로)
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 
@@ -57,4 +83,5 @@ private:
 	float shakeDuration = 0.0f;		// 이번 흔들림 전체 시간
 
 	void UpdateCamera(float deltaTime);
+	float Progress(float p, float wait) const;	// 전체 진행도 p에서 물체 하나의 진행도 q (wait만큼 늦게 출발)
 };

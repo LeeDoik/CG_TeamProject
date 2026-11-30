@@ -21,10 +21,14 @@ uniform mat4 view;
 //투영 변환 행렬
 uniform mat4 proj;
 
+//[Game] 책 펼침 연출 눌림 행렬 (ViewTransition::GetUnfoldMatrix). 그릴 위치에만 곱해 깊이(z)를 기준면 쪽으로 누른다.
+//조명(FragPos, Normal)은 원래 model로 계산하므로 눌려 있어도 면의 밝기가 그대로다. 안 넘기면 단위 행렬(그대로).
+uniform mat4 unfold = mat4(1.0);
+
 void main()
-{	
-	//정점 위치에 월드, 뷰, 투영 변환 행렬을 곱하여 최종 위치를 계산
-	gl_Position = proj * view * model * vec4(vPos, 1.0f);
+{
+	//정점 위치에 월드, 눌림, 뷰, 투영 변환 행렬을 곱하여 최종 위치를 계산
+	gl_Position = proj * view * unfold * model * vec4(vPos, 1.0f);
 	out_Color = vColor;
 
 	//월드 좌표계에서의 정점 위치를 계산
