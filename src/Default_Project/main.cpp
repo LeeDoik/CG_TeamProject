@@ -397,6 +397,17 @@ void DrawScene(GLFWwindow* window)
 	stable_partition(renderQueue.begin(), renderQueue.end(),
 		[](Object* obj) { return obj->GetComponent<SpriteRenderer>() == nullptr; });
 
+	//[벽 반투명] 3D에서 카메라를 가리는 블록(MeshRenderer3D::alpha < 1, Script/WallFade가 정한다)은 따로 빼 두었다가
+	//스프라이트까지 다 그린 뒤에 그린다. 반투명 블록은 깊이를 쓰지 않아서, 먼저 그리면 그 뒤에 있는 캐릭터·책벌레가 블록 위에 덮어 그려진다.
+	//가리는 블록이 없으면(2D에서는 언제나) 빼는 것이 없어 그리는 순서가 전과 같다.
+	auto fadedBegin = stable_partition(renderQueue.begin(), renderQueue.end(),
+		[](Object* obj) {
+			MeshRenderer3D* mr = obj->GetComponent<MeshRenderer3D>();
+			return !(mr && mr->alpha < 1.0f);
+		});
+	vector<Object*> fadedQueue(fadedBegin, renderQueue.end());
+	renderQueue.erase(fadedBegin, renderQueue.end());
+
 	//각 카메라 시점별 렌더링
 	for (Camera* cam : activeCameras) {
 		int vpX = static_cast<GLint>(cam->viewportRect.x * screenSize.width);
@@ -428,6 +439,22 @@ void DrawScene(GLFWwindow* window)
 		// 현재 그리려는 카메라 객체를 전달하여 렌더링
 		for (auto& obj : renderQueue) {
 			if (obj->isValid) obj->Render(cam);
+		}
+
+		//[벽 반투명] 반투명 블록은 카메라에서 먼 것부터 그린다(먼 것이 먼저 깔려야 가까운 것이 그 위에 섞인다).
+		//깊이 쓰기 끄기와 섞기는 MeshRenderer3D::Render가 alpha를 보고 한다
+		if (!fadedQueue.empty()) {
+			Transform* camTr = cam->gameObject->GetComponent<Transform>();
+			vec3 eye = camTr ? camTr->worldPosition : vec3(0.0f);
+			auto dist2 = [&eye](Object* obj) {
+				vec3 d = obj->GetComponent<Transform>()->worldPosition - eye;
+				return dot(d, d);
+			};
+			stable_sort(fadedQueue.begin(), fadedQueue.end(),
+				[&dist2](Object* a, Object* b) { return dist2(a) > dist2(b); });
+			for (auto& obj : fadedQueue) {
+				if (obj->isValid) obj->Render(cam);
+			}
 		}
 	}
 
