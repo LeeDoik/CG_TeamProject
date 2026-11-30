@@ -45,15 +45,18 @@ void WallFade::Update(float deltaTime) {
 	// 카메라가 얼마나 3D인지 (0 = 2D 정면, 1 = 3D). 2D(0)에서는 검사하지 않고 모두 돌아온다(알파도 1)
 	float c = view ? view->GetCameraBlend() : 1.0f;
 
-	// 선분의 한쪽 끝 = 카메라 자리, 다른 끝 = 플레이어 몸 세 점(충돌 상자 가운데 세로줄의 발·가운데·머리)
+	// 선분의 한쪽 끝 = 카메라 자리, 다른 끝 = 플레이어 몸 다섯 점(충돌 상자 깊이 가운데 = 그림이 서 있는 면)
+	//  가운데 세로줄의 발·가운데·머리 + 가운데 높이의 왼쪽·오른쪽 끝. 양 끝이 있어야 벽 옆면 뒤로 몸이 반쯤 들어갈 때부터 흐려진다
 	//  ViewTransition이 같은 오브젝트에서 먼저 Update하므로 이번 프레임 카메라 자리다
 	vec3 eye = camTr->worldPosition;
 	vec3 lo = body->minPos, hi = body->maxPos;
-	float cx = 0.5f * (lo.x + hi.x), cz = 0.5f * (lo.z + hi.z);
-	const vec3 points[3] = {
+	float cx = 0.5f * (lo.x + hi.x), cy = 0.5f * (lo.y + hi.y), cz = 0.5f * (lo.z + hi.z);
+	const vec3 points[5] = {
 		vec3(cx, lo.y + 0.1f, cz),
-		vec3(cx, 0.5f * (lo.y + hi.y), cz),
-		vec3(cx, hi.y - 0.1f, cz)
+		vec3(cx, cy, cz),
+		vec3(cx, hi.y - 0.1f, cz),
+		vec3(lo.x, cy, cz),
+		vec3(hi.x, cy, cz)
 	};
 
 	float step = (fadeTime > 0.0f) ? deltaTime / fadeTime : 1.0f;
