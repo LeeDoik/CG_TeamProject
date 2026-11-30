@@ -64,6 +64,36 @@ Texture* Sprite(const string& file) {
 	return Load("Sprites/" + file, true, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
 }
 
+// 배경은 manifest대로 밉맵 없이 GL_LINEAR. 2D·3D 모두 화면에서 1.3배 넘게 줄어드는 곳이 없어(LevelLoader 배경판 배치) 밉맵이 필요 없고,
+// 밉맵을 만들지 않으면 메모리가 1/3 줄고 읽는 시간도 짧다
+Texture* Backdrop(const string& folder, const string& layer) {
+	return Load(folder + layer + ".png", true, GL_REPEAT, GL_CLAMP_TO_EDGE);
+}
+
+void Setup() {
+	SetupTileMaterials();
+	PreloadBackdrops();
+	PreloadSprites();
+}
+
+void PreloadSprites() {
+	const char* files[] = {
+		"spike.png", "flag_off.png", "flag_on.png", "fragment.png",
+		"fragment_sparkle_01.png", "fragment_sparkle_02.png", "fragment_sparkle_03.png", "fragment_sparkle_04.png",
+		"lamp.png", "lamp_glow.png",
+		"bookworm_walk_01.png", "bookworm_walk_02.png", "bookworm_walk_03.png", "bookworm_walk_04.png", "bookworm_squashed.png",
+	};
+	for (const char* file : files) Sprite(file);
+}
+
+void PreloadBackdrops() {
+	for (const char* theme : { "day", "afternoon", "sunset", "night" }) {
+		string folder = BackdropFolder(theme);
+		if (folder.empty()) continue;
+		for (const char* layer : { "sky", "far", "near" }) Backdrop(folder, layer);	// 이미 읽은 폴더는 캐시에서 바로 돌려준다
+	}
+}
+
 void SetupTileMaterials() {
 	auto it = shaders.find("Standard");
 	if (it == shaders.end()) return;

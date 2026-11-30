@@ -435,8 +435,8 @@ namespace {
 			unfold->depthScale = 1.0f;
 
 			for (const BackdropSpec& spec : kBackdrops) {
-				// 배경은 밉맵(3D에서 멀리 작게 보일 때 지글거리지 않게) + 가로 REPEAT · 세로 CLAMP_TO_EDGE (manifest)
-				Texture* tex = ArtAssets::Load(folder + spec.layer + ".png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);
+				// 가로 REPEAT · 세로 CLAMP_TO_EDGE, 밉맵 없는 GL_LINEAR (manifest). main.cpp 시작 때 미리 읽어 두었다(ArtAssets::PreloadBackdrops)
+				Texture* tex = ArtAssets::Backdrop(folder, spec.layer);
 				if (!tex) continue;
 				BackdropLayer* layer = levelObj->AddComponent<BackdropLayer>();
 				layer->texture = tex;
