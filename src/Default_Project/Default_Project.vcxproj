@@ -269,4 +269,13 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <!-- 제출용: Release 빌드가 끝나면 셰이더·리소스·레벨·씬 JSON을 실행 파일 옆(x64\Release)에 복사한다.
+       게임은 이 파일들을 작업 폴더 기준 상대 경로로 읽는다. exe를 더블클릭하면 작업 폴더가 exe 폴더가 되므로
+       x64\Release 폴더만으로 실행된다. VS에서 실행할 때는 작업 폴더가 프로젝트 폴더라 원본을 그대로 읽는다. -->
+  <Target Name="CopyGameResources" AfterTargets="Build" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ItemGroup>
+      <GameResource Include="Shader\**\*;Assets\**\*;Levels\**\*;*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GameResource)" DestinationFiles="@(GameResource->'$(TargetDir)%(RelativeDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>
