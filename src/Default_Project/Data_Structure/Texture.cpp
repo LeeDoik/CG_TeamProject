@@ -37,7 +37,7 @@ namespace {
 	}
 }
 
-Texture::Texture(const std::string& filePath) : path(filePath) {
+Texture::Texture(const std::string& filePath, Usage usage) : path(filePath) {
 	stbi_set_flip_vertically_on_load(true); // OpenGL UV 좌표계(좌하단 원점)에 맞춤
 	unsigned char* data = stbi_load(("Assets/" + filePath).c_str(), &width, &height, &channels, 0);
 
@@ -65,13 +65,17 @@ Texture::Texture(const std::string& filePath) : path(filePath) {
 		// 가로 크기가 4의 배수가 아닌 RGB/단일 채널 이미지도 안전하게 업로드
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		// Sprite는 9bb2092까지처럼 밉맵 없이 GL_LINEAR·CLAMP_TO_EDGE로 올린다.
+		//  384×512 캐릭터 그림을 화면에서 100px 남짓으로 줄여 그리면 밉맵 단계가 섞여 눈·단추·종이 질감이 뭉개진다.
+		const bool sprite = (usage == Sprite);
+		const GLint wrap = sprite ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, sprite ? GL_LINEAR : GL_LINEAR_MIPMAP_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
 		glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, dataFormat, GL_UNSIGNED_BYTE, data);
-		glGenerateMipmap(GL_TEXTURE_2D);
+		if (!sprite) glGenerateMipmap(GL_TEXTURE_2D);	// Sprite는 밉맵을 쓰지 않으므로 만들지 않는다
 
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 		glBindTexture(GL_TEXTURE_2D, 0);

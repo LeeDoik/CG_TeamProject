@@ -170,13 +170,9 @@ Component* SpriteRenderer::CreateFromJson(Object* obj, const json& props, const 
 				filePath = filePath.substr(7);
 			}
 
-			Texture* loadedTex = new Texture(filePath);
+			// 감싸기(CLAMP_TO_EDGE)와 밉맵 없는 GL_LINEAR는 Texture::Sprite가 로드할 때 정한다
+			Texture* loadedTex = new Texture(filePath, Texture::Sprite);
 			if (loadedTex->id != 0) {
-				glBindTexture(GL_TEXTURE_2D, loadedTex->id);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-				glBindTexture(GL_TEXTURE_2D, 0);
-
 				textureChache[texKey] = loadedTex;
 				sr->texture = loadedTex;
 			}
