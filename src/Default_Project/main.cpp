@@ -40,8 +40,8 @@ int main(int argc, char** argv) {
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-	//윈도우 생성
-	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, "OpenGL Window", nullptr, nullptr);
+	//윈도우 생성. 제목 "팝업북"은 UTF-8 바이트로 적는다(이 파일은 CP949라 한글을 그대로 쓰면 제목이 깨진다)
+	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, "\xED\x8C\x9D\xEC\x97\x85\xEB\xB6\x81", nullptr, nullptr);
 	if (!window) {
 		cerr << "윈도우 생성 실패" << endl;
 		glfwTerminate();
