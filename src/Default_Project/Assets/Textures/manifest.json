@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "coordinate_system": "pixel origin top-left; UV origin bottom-left after stb vertical flip",
+  "alpha": "straight / unassociated; RGB of zero-alpha texels extended from nearest visible texel",
+  "world_size_semantics": "full canvas/quad dimensions, not opaque bounds",
+  "assets": [
+    {
+      "file": "Tiles/paper.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        1,
+        1
+      ],
+      "pivot_px_top_left": [
+        256,
+        256
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": true
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_REPEAT"
+      },
+      "blend": "opaque",
+      "use": "block / Paper: cream front face",
+      "notes": "Tile face, not baked geometry. Same grain scale for Card and CardDark.",
+      "bytes": 340715,
+      "sha256": "899b0c86735220896077e1628ec3af399b7e08abaa57da8156ba17e7e93417cb"
+    },
+    {
+      "file": "Tiles/card.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        1,
+        1
+      ],
+      "pivot_px_top_left": [
+        256,
+        256
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": true
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_REPEAT"
+      },
+      "blend": "opaque",
+      "use": "block / Card: front lane cardboard",
+      "notes": "Tile face, not baked geometry. Same grain scale for Card and CardDark.",
+      "bytes": 400764,
+      "sha256": "2262ff74a8f4d9d4689777389f3841e585d7a5798aebd806ad3fbfc71fab3a46"
+    },
+    {
+      "file": "Tiles/card_dark.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        1,
+        1
+      ],
+      "pivot_px_top_left": [
+        256,
+        256
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": true
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_REPEAT"
+      },
+      "blend": "opaque",
+      "use": "block / CardDark: rear lane cardboard",
+      "notes": "Tile face, not baked geometry. Same grain scale for Card and CardDark.",
+      "bytes": 309494,
+      "sha256": "e77b2dcad8544abb9386435e03eb1a683ad58e621ee403e10f944f19c2d159e3"
+    },
+    {
+      "file": "Tiles/wall_wallpaper.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        1,
+        1
+      ],
+      "pivot_px_top_left": [
+        256,
+        256
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": true
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_REPEAT"
+      },
+      "blend": "opaque",
+      "use": "block / Wall: floral wall",
+      "notes": "Tile face, not baked geometry. Same grain scale for Card and CardDark.",
+      "bytes": 415971,
+      "sha256": "b90db0a9abc2760c576f41e704aafcac47097055267c92dd6641e7b0c924bd95"
+    },
+    {
+      "file": "Tiles/mover_paper.png",
+      "size_px": [
+        512,
+        512
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        1,
+        1
+      ],
+      "pivot_px_top_left": [
+        256,
+        256
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.5
+      ],
+      "repeat": {
+        "s": true,
+        "t": true
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_REPEAT"
+      },
+      "blend": "opaque",
+      "use": "mover: blue front face",
+      "notes": "Tile face, not baked geometry. Same grain scale for Card and CardDark.",
+      "bytes": 365942,
+      "sha256": "fe3849b14cd866572bf02954c3380cc0d27590d6145b927a1bbed73111bdd80e"
+    },
+    {
+      "file": "Tiles/card_edge.png",
+      "size_px": [
+        512,
+        128
+      ],
+      "format": "RGB8 PNG",
+      "world_size_cells": [
+        1,
+        0.25
+      ],
+      "pivot_px_top_left": [
+        256,
+        0
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        1.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "opaque",
+      "use": "Card/CardDark: thin corrugated edge overlay",
+      "notes": "Top-left pixel origin; do not repeat vertically. Grass uses straight alpha.",
+      "bytes": 119261,
+      "sha256": "0724074d22057fbcc0957b9243644e814eb5e609c10249f187ee260a578663a4"
+    },
+    {
+      "file": "Tiles/paper_grass_top.png",
+      "size_px": [
+        512,
+        128
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        1,
+        0.25
+      ],
+      "pivot_px_top_left": [
+        256,
+        0
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        1.0
+      ],
+      "repeat": {
+        "s": true,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_REPEAT",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "Paper: grass lip overlay",
+      "notes": "Top-left pixel origin; do not repeat vertically. Grass uses straight alpha.",
+      "bytes": 90017,
+      "sha256": "45ec5c232a15527781b1a12286cc98df0e4ae3dfbf7c0d3ab737e1aac985a5a7",
+      "alpha_bbox_px": [
+        0,
+        0,
+        512,
+        112
+      ]
+    }
+  ]
+}
