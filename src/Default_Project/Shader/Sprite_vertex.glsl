@@ -19,6 +19,11 @@ uniform bool flipX;
 //1이면 실제 깊이(3D). 2D에서는 1보다 작아서, 앞쪽 물체보다 카메라에 가까운 것처럼 깊이를 비교한다.
 uniform float depthScale;
 
+//[아트 연결] 그림 되풀이·밀기 (SpriteRenderer::uvScale, uvOffset). 기본 (1,1), (0,0)이면 전과 같다
+//가시 띠·배경판처럼 사각형 안에 그림을 여러 번 깔 때 쓴다. 되풀이는 텍스처 감싸기(REPEAT) 또는 프래그먼트 셰이더 uvRect가 맡는다
+uniform vec2 uvScale;
+uniform vec2 uvOffset;
+
 void main()
 {
 	vec4 viewPos = view * model * vec4(vPos, 1.0);
@@ -31,5 +36,5 @@ void main()
 		gl_Position.z = pulled.z / pulled.w * gl_Position.w;
 	}
 
-	uv = vec2(flipX ? 1.0 - vUV.x : vUV.x, vUV.y);
+	uv = vec2(flipX ? 1.0 - vUV.x : vUV.x, vUV.y) * uvScale + uvOffset;
 }

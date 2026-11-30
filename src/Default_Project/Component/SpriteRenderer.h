@@ -37,6 +37,14 @@ public:
 	float alphaCutoff = 0.1f;			// 이보다 투명한 픽셀은 버린다 (깊이도 안 씀)
 	float depthPull2D = 0.9f;			// 2D에서 깊이 테스트할 때 카메라까지 거리를 줄이는 비율 (0 = 당기지 않음, 1보다 작게)
 
+	// [아트 연결] 소품·배경판용. 기본값이면 전과 똑같이 그린다
+	vec3 offset = vec3(0.0f);				// anchor에서 더 옮길 위치(월드 칸). 한 오브젝트에 그림을 여러 장 붙일 때(가시 여러 줄, 조각 + 반짝이)
+	vec2 uvScale = vec2(1.0f);				// 사각형 안에 그림을 몇 번 되풀이할지 (가로, 세로). 1이면 한 장
+	vec2 uvOffset = vec2(0.0f);				// 그림을 밀어 읽는 양 (배경판 가로 스크롤)
+	vec4 uvRect = vec4(0.0f, 0.0f, 1.0f, 1.0f);	// 되풀이할 그림 안 영역 (u, v, 폭, 높이). 가로는 이 영역만 되풀이, 세로는 한 번. 기본은 그림 전체
+	bool additive = false;					// true면 더해서 섞는다 (GL_SRC_ALPHA, GL_ONE). 등불 빛무리
+	bool depthWrite = true;					// false면 깊이를 쓰지 않는다 (빛무리, 배경판)
+
 	void Render(Camera* activeCamera) override;
 
 	vec3 GetAnchor();

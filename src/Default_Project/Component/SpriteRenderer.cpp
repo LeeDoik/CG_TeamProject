@@ -60,7 +60,7 @@ vec3 SpriteRenderer::GetAnchor() {
 }
 
 mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
-	vec3 anchor = GetAnchor();
+	vec3 anchor = GetAnchor() + offset;
 	vec2 p = flipX ? vec2(1.0f - pivot.x, pivot.y) : pivot;
 
 	// 책 펼침 연출(ViewTransition::GetUnfoldMatrix): 메시와 같은 규칙으로 서 있는 자리(anchor)의 깊이를 누른다.
@@ -120,6 +120,7 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 	static GLuint cachedProgram = 0;
 	static GLint modelLoc = -1, viewLoc = -1, projLoc = -1;
 	static GLint flipXLoc = -1, tintLoc = -1, alphaCutoffLoc = -1, depthScaleLoc = -1, spriteTexLoc = -1;
+	static GLint uvScaleLoc = -1, uvOffsetLoc = -1, uvRectLoc = -1, useRectLoc = -1;
 
 	if (cachedProgram != program) {
 		cachedProgram = program;
@@ -131,6 +132,10 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 		alphaCutoffLoc = glGetUniformLocation(program, "alphaCutoff");
 		depthScaleLoc = glGetUniformLocation(program, "depthScale");
 		spriteTexLoc = glGetUniformLocation(program, "spriteTex");
+		uvScaleLoc = glGetUniformLocation(program, "uvScale");
+		uvOffsetLoc = glGetUniformLocation(program, "uvOffset");
+		uvRectLoc = glGetUniformLocation(program, "uvRect");
+		useRectLoc = glGetUniformLocation(program, "useRect");
 	}
 
 	if (modelLoc != -1) glUniformMatrix4fv(modelLoc, 1, GL_FALSE, value_ptr(GetModelMatrix(activeCamera)));
@@ -141,6 +146,10 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 	if (alphaCutoffLoc != -1) glUniform1f(alphaCutoffLoc, alphaCutoff);
 	if (depthScaleLoc != -1) glUniform1f(depthScaleLoc, GetDepthScale(activeCamera));
 	if (spriteTexLoc != -1) glUniform1i(spriteTexLoc, 0);
+	if (uvScaleLoc != -1) glUniform2fv(uvScaleLoc, 1, value_ptr(uvScale));
+	if (uvOffsetLoc != -1) glUniform2fv(uvOffsetLoc, 1, value_ptr(uvOffset));
+	if (uvRectLoc != -1) glUniform4fv(uvRectLoc, 1, value_ptr(uvRect));
+	if (useRectLoc != -1) glUniform1i(useRectLoc, (uvRect != vec4(0.0f, 0.0f, 1.0f, 1.0f)) ? 1 : 0);
 
 	texture->Bind(0);
 
@@ -148,13 +157,16 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 	GLboolean blendWasOn = glIsEnabled(GL_BLEND);
 	glDisable(GL_CULL_FACE);
 	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glBlendFunc(GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);	// additive: 빛무리처럼 밝게 더한다 (manifest: SRC_ALPHA / ONE)
+	if (!depthWrite) glDepthMask(GL_FALSE);
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
 	glBindVertexArray(quadVAO);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 	glBindVertexArray(0);
 
+	if (!depthWrite) glDepthMask(GL_TRUE);
+	if (additive) glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	if (cullWasOn) glEnable(GL_CULL_FACE);
 	if (!blendWasOn) glDisable(GL_BLEND);
 	glBindTexture(GL_TEXTURE_2D, 0);

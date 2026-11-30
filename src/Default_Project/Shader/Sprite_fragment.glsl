@@ -8,11 +8,19 @@ uniform sampler2D spriteTex;	//텍스처 유닛 0
 uniform vec4 tint;				//그림 색에 곱하는 색 (기본 흰색 = 그림 그대로)
 uniform float alphaCutoff;		//이보다 투명한 픽셀은 버린다
 
+//[아트 연결] 그림 안 일부 영역만 되풀이 (SpriteRenderer::uvRect = (u, v, 폭, 높이))
+//가로는 그 영역을 되풀이하고(fract), 세로는 한 번만 펼친다. 가시 그림의 좌우 투명 여백을 빼고 이어 붙일 때 쓴다
+//픽셀마다 fract를 해야 이음매에서 보간이 섞이지 않으므로 여기서 한다
+uniform vec4 uvRect;
+uniform bool useRect;
+
 out vec4 FragColor;
 
 void main()
 {
-	vec4 color = texture(spriteTex, uv) * tint;
+	vec2 st = uv;
+	if (useRect) st = vec2(uvRect.x + fract(uv.x) * uvRect.z, uvRect.y + clamp(uv.y, 0.0, 1.0) * uvRect.w);
+	vec4 color = texture(spriteTex, st) * tint;
 
 	//알파 테스트: 거의 투명한 픽셀은 색도 깊이도 쓰지 않는다.
 	//버리지 않으면 투명한 사각형 부분이 깊이 버퍼에 남아 뒤에 그려지는 물체를 가린다.
