@@ -55,6 +55,7 @@
     <ClInclude Include="Game_Scene.h" />
     <ClInclude Include="Script\SceneCamera.h" />
     <ClInclude Include="Script\TestScript.h" />
+    <ClInclude Include="Script\BookUnfold.h" />
     <ClInclude Include="Script\BookWorm.h" />
     <ClInclude Include="Script\Checkpoint.h" />
     <ClInclude Include="Script\CoreRules.h" />
@@ -103,6 +104,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Script\SceneCamera.cpp" />
     <ClCompile Include="Script\TestScript.cpp" />
+    <ClCompile Include="Script\BookUnfold.cpp" />
     <ClCompile Include="Script\BookWorm.cpp" />
     <ClCompile Include="Script\Checkpoint.cpp" />
     <ClCompile Include="Script\CoreRules.cpp" />
