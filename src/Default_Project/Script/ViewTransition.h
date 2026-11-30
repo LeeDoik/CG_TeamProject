@@ -49,6 +49,10 @@ public:
 	float flatScale = 0.02f;		// 2D(덮인 책)의 눌림 배율 s. 0이 아니라서 앞뒤 순서가 남는다
 	float spreadRange = 10.0f;		// 플레이어에서 x로 이만큼(칸) 떨어진 물체가 가장 늦게 펼쳐진다. 2D 화면 가로 절반쯤
 	float spreadDelay = 0.4f;		// 가장 늦은 물체가 기다리는 시간(전환 시간에 대한 비율). 물체 하나는 남은 60%(0.3초) 동안 움직인다
+	float bounceTime = 0.4f;		// 전환이 막혔을 때 튕겨 돌아오는 시간(초)
+	float liftAmount = 0.13f;		// 2D에서 막히면(게이지 부족) 펼침 정도가 이만큼 들썩였다 눌린다 (s 0.02 → 약 0.15)
+	float catchAmount = 0.25f;		// 3D에서 막히면(겹침) 이만큼 접히다 걸려서 돌아온다 (s 1 → 약 0.75)
+	float liftPeek = 0.3f;			// 2D에서 막혔을 때 카메라가 3D 쪽으로 기우는 정도(0~1, 0.3이면 약 12도). 정면 직교에서는 깊이가 보이지 않아서 필요하다
 
 	void Start() override;
 	void Update(float deltaTime) override;
@@ -60,6 +64,7 @@ public:
 
 	void BeginTransition(ViewMode to);	// to 모드로 0.5초 전환을 시작한다 (조건 검사는 부르는 쪽에서)
 	void Shake(float duration);			// duration초 동안 화면을 흔든다 (전환 막힘)
+	void Bounce();						// 전환 막힘: 책이 펼치려다(2D) / 접으려다(3D) 걸려서 튕겨 돌아온다 (그림만)
 	void ResetTo2D();					// 전환 없이 바로 2D, 카메라도 플레이어에 바로 붙인다 (다음 레벨, StageFlow가 부른다)
 
 	// ---- 책 펼침 연출: 렌더러가 그릴 때 부른다 ----
@@ -82,6 +87,8 @@ private:
 	vec3 focus = vec3(0.0f);
 	float shakeTimer = 0.0f;		// 남은 흔들림 시간
 	float shakeDuration = 0.0f;		// 이번 흔들림 전체 시간
+	float bounceTimer = 0.0f;		// 남은 튕김 시간 (책 펼침 연출)
+	bool bounceFrom3D = false;		// 3D에서 막혔는지(접히다 걸림), 2D에서 막혔는지(들썩임)
 
 	void UpdateCamera(float deltaTime);
 	float DollyDistance(float c) const;			// 돌리 줌: 카메라에서 바라보는 점까지 거리

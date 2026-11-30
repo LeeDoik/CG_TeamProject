@@ -44,6 +44,9 @@ void ViewTransition::Update(float deltaTime) {
 		}
 	}
 
+	// 막힘 튕김(책 펼침 연출): 남은 시간만 줄인다. 그림은 GetUnfoldScale·GetCameraBlend가 이 값으로 정한다
+	if (bounceTimer > 0.0f) bounceTimer = std::max(0.0f, bounceTimer - deltaTime);
+
 	UpdateCamera(deltaTime);
 }
 
@@ -60,6 +63,14 @@ void ViewTransition::Shake(float duration) {
 	shakeTimer = duration;
 }
 
+// 전환이 막혔을 때 (DimensionSwitch::Block이 흔들림과 함께 부른다)
+//  2D(게이지 부족): 펼치려고 살짝 들썩였다가 다시 눌린다. 3D(겹침·가시 옆): 접히기 시작하다 걸려서 튕겨 돌아온다.
+//  그림만 바뀐다. 모드·게이지·위치는 그대로이고, 막힘 이벤트(UI·소리용 값)는 DimensionSwitch가 그대로 낸다.
+void ViewTransition::Bounce() {
+	bounceTimer = bounceTime;
+	bounceFrom3D = (mode == ViewMode::View3D);
+}
+
 // 다음 레벨을 시작할 때 (기획서 3.3, StageFlow::LoadNextLevel)
 //  0.5초 전환 없이 바로 2D로 돌린다. 새 스테이지는 언제나 2D에서 시작한다.
 //  바라보는 점도 플레이어 자리로 바로 옮긴다. 천천히 따라가게 두면 지난 레벨 끝에서 새 start까지 화면이 미끄러지기 때문이다.
@@ -70,6 +81,7 @@ void ViewTransition::ResetTo2D() {
 	timer = 0.0f;
 	viewT = 0.0f;
 	shakeTimer = 0.0f;
+	bounceTimer = 0.0f;
 	if (target) focus = target->worldPosition;
 	UpdateCamera(0.0f);
 }
@@ -128,8 +140,12 @@ void ViewTransition::UpdateCamera(float deltaTime) {
 
 // 카메라가 얼마나 3D인지 c (0 = 2D 정면 직교, 1 = 3D 내려다봄)
 //  viewT(시간에 정비례)를 smoothstep으로 바꿔 천천히 출발하고 천천히 도착한다.
+//  2D에서 막혔을 때(들썩임)는 카메라도 3D 쪽으로 liftPeek만큼 기울었다 돌아온다. 정면 직교에서는 깊이가 안 보여서다.
+//  3D에서 막혔을 때는 기울이지 않는다. 비스듬한 3D 화면에서는 접히는 모습이 이미 보이고,
+//  기울이면 스프라이트 깊이 당기기가 켜져 플레이어가 앞의 벽을 뚫고 보이기 때문이다.
 float ViewTransition::GetCameraBlend() const {
 	float c = smoothstep(0.0f, 1.0f, viewT);
+	if (bounceTimer > 0.0f && !bounceFrom3D) c += liftPeek * BookUnfold::CatchAndReturn(1.0f - bounceTimer / bounceTime);
 	return std::clamp(c, 0.0f, 1.0f);
 }
 
@@ -152,6 +168,8 @@ float ViewTransition::DollyDistance(float c) const {
 //  - 2D → 3D: 가까운 것(order 0)부터 출발하고, EaseOutBack으로 펴지며 끝에서 살짝 넘쳤다 돌아온다
 //  - 3D → 2D: 먼 것(order 1)부터 출발하고, EaseFoldShut으로 점점 빨리 접히다 "탁" 닫힌다
 //    → 가까운 것이 가장 늦게, 전환이 끝나는 순간에 닫힌다
+//  - 막혔을 때(Bounce): 위 값에 CatchAndReturn만큼 더한다(2D는 +liftAmount 들썩, 3D는 -catchAmount 접힘).
+//    더하기라서 튕기는 도중에 전환이 시작돼도 그림이 끊기지 않는다
 float ViewTransition::GetUnfoldScale(float order) const {
 	float u = (mode == ViewMode::View3D) ? 1.0f : 0.0f;
 
@@ -162,7 +180,16 @@ float ViewTransition::GetUnfoldScale(float order) const {
 		u = opening ? BookUnfold::EaseOutBack(q) : 1.0f - BookUnfold::EaseFoldShut(q);
 	}
 
-	return mix(flatScale, 1.0f, u);
+	// 막힘은 책 전체가 한 번에 걸리는 것이라 퍼지는 순서 없이 모두 같이 움직인다.
+	// 2D 들썩임은 카메라가 기우는 때(GetCameraBlend)와 같은 곡선이어야 보인다.
+	if (bounceTimer > 0.0f) {
+		float q = 1.0f - bounceTimer / bounceTime;
+		float amount = bounceFrom3D ? -catchAmount : liftAmount;
+		u += amount * BookUnfold::CatchAndReturn(q);
+	}
+
+	// s가 0 이하가 되면 앞뒤가 뒤집혀 깊이 싸움이 나므로 flatScale의 절반 아래로는 내리지 않는다
+	return std::max(mix(flatScale, 1.0f, u), 0.5f * flatScale);
 }
 
 // 전체 진행도 p(0~1)에서 물체 하나의 진행도 q(0~1)
@@ -223,6 +250,10 @@ Component* ViewTransition::CreateFromJson(Object* obj, const json& props, const 
 	if (props.contains("flatScale")) vt->flatScale = props["flatScale"];
 	if (props.contains("spreadRange")) vt->spreadRange = props["spreadRange"];
 	if (props.contains("spreadDelay")) vt->spreadDelay = props["spreadDelay"];
+	if (props.contains("bounceTime")) vt->bounceTime = props["bounceTime"];
+	if (props.contains("liftAmount")) vt->liftAmount = props["liftAmount"];
+	if (props.contains("catchAmount")) vt->catchAmount = props["catchAmount"];
+	if (props.contains("liftPeek")) vt->liftPeek = props["liftPeek"];
 
 	return vt;
 }

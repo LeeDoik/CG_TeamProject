@@ -113,12 +113,13 @@ void DimensionSwitch::ForceReturnTo2D() {
 	view->BeginTransition(ViewMode::View2D);
 }
 
-// 전환 막힘: 화면을 0.3초 흔들고, UI·소리 담당이 쓸 값을 바꾼다
+// 전환 막힘: 화면을 0.3초 흔들고, 책이 걸려서 튕겨 돌아오는 그림을 보이고, UI·소리 담당이 쓸 값을 바꾼다
 void DimensionSwitch::Block(SwitchBlock reason) {
 	++blockedCount;
 	timeSinceBlocked = 0.0f;
 	lastBlock = reason;
 	view->Shake(shakeTime);
+	view->Bounce();		// 책 펼침 연출: 펼치려다(2D) / 접으려다(3D) 걸려서 튕겨 돌아온다. 그림만 바뀐다
 
 	// [연결 지점] 2D/3D 아이콘 0.6초 빨강(UI 담당), blocked 효과음(소리 담당).
 	//  GetBlockedCount()가 바뀐 프레임에 효과음, GetTimeSinceBlocked() < 0.6이면 아이콘을 빨갛게 그린다.
