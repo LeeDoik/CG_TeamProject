@@ -175,6 +175,12 @@ MenuCommand GameScreens::Choose(MenuCommand command) {
 
 MenuCommand GameScreens::HandleInput(InputManager& input) {
 	if (!directLevel && phase != PagePhase::Idle) return MenuCommand::None;
+	if (input.GetKeyDown(GLFW_KEY_R) && phase == PagePhase::Idle &&
+		(IsPlaying() || screen == GameScreen::Pause || screen == GameScreen::GameOver) && stage->RestartCurrentLevel()) {
+		Show(GameScreen::Play);
+		SetPhase(PagePhase::Covered);
+		return MenuCommand::None;
+	}
 	if (input.GetKeyDown(GLFW_KEY_ESCAPE)) {
 		if (IsPlaying() && stage && stage->GetStageStartCount() > 0 && !stage->IsStopped()) Show(GameScreen::Pause);
 		else if (screen == GameScreen::Pause) return Choose(MenuCommand::Resume);

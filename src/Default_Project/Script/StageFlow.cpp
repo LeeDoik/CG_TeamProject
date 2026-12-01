@@ -157,12 +157,21 @@ void StageFlow::ClearStage(BoxCollider* fragment) {
 //  4. 나머지를 새 레벨 처음 상태로: 2D, 게이지 100%, 클리어 그림 끄기.
 //     HP 3·체크포인트 초기화는 새 깃발이 장면에 들어간 뒤에 한다(Update의 Loading).
 void StageFlow::LoadNextLevel() {
-	if (nextFile.empty()) {
+	if (nextFile.empty() || !LoadLevel(SameFolder(levelFile, nextFile))) {
 		BeginEnding();
 		return;
 	}
 
-	string path = SameFolder(levelFile, nextFile);
+	++levelChangeCount;
+	cout << "[스테이지] 다음 레벨로: " << nextFile << endl;
+}
+
+// R은 현재 장의 발판·적까지 처음부터 불러온다. 앞 장의 조각과 누적 플레이 시간은 Stage에 남긴다.
+bool StageFlow::RestartCurrentLevel() {
+	return state == StageState::Playing && level && LoadLevel(levelFile);
+}
+
+bool StageFlow::LoadLevel(const string& path) {
 	vector<Object*> oldObjects;
 	if (level) oldObjects = level->objects;		// 새 레벨을 만들기 전에 받아 둔다
 
@@ -172,9 +181,8 @@ void StageFlow::LoadNextLevel() {
 
 	LevelLoader loader{};
 	if (!loader.Load(gameObject->ctx, path)) {
-		cout << "[스테이지] 다음 레벨을 열지 못해 엔딩으로 갑니다: " << path << endl;
-		BeginEnding();
-		return;
+		cout << "[스테이지] 레벨을 열지 못했습니다: " << path << endl;
+		return false;
 	}
 
 	RemoveLevelObjects(oldObjects);
@@ -185,10 +193,8 @@ void StageFlow::LoadNextLevel() {
 	if (view) view->ResetTo2D();
 	if (animator) animator->ClearOverrideState();
 
-	++levelChangeCount;
 	state = StageState::Loading;
-	cout << "[스테이지] 다음 레벨로: " << path << endl;
-	// [연결 지점] 책장 넘김(UI): GetLevelChangeCount()가 바뀐 프레임에 시작한다
+	return true;
 }
 
 // 지난 레벨 오브젝트를 지운다 (엔진 Object::Destroy)

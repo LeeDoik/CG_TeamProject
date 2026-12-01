@@ -47,6 +47,7 @@ public:
 	float clearWait = 2.0f;		// 조각을 얻은 뒤 다음 레벨까지 기다리는 시간(초, 기획서 3.3)
 	int totalPages = 4;			// 모아야 할 조각 수 (기획서 1.2 "페이지 조각 4개")
 
+	bool RestartCurrentLevel();
 	void Start() override;
 	void Update(float deltaTime) override;
 
@@ -108,6 +109,7 @@ private:
 	bool Touches(BoxCollider* fragment) const;
 	void ClearStage(BoxCollider* fragment);
 	void LoadNextLevel();
+	bool LoadLevel(const string& path);
 	void RemoveLevelObjects(const vector<Object*>& objects);
 	bool IsNewLevelReady() const;
 	void BeginEnding();

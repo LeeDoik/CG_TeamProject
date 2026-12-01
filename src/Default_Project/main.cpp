@@ -5,6 +5,8 @@ using namespace std;
 #include "Default_Scene.h"
 #include "Game_Scene.h"
 #include "GameScreens.h"
+#include "PresentationWindow.h"
+#include <array>
 #include <filesystem>
 #include <optional>
 #include <utility>
@@ -63,6 +65,9 @@ int main(int argc, char** argv) {
 		glfwTerminate();
 		return -1;
 	}
+
+	PresentationWindow presentation;
+	presentation.FitToWorkArea(window);
 
 	//컨텍스트 설정
 	glfwMakeContextCurrent(window);
@@ -236,16 +241,28 @@ int main(int argc, char** argv) {
 		//이벤트 처리
 		glfwPollEvents();
 
-		const MenuCommand command = screens->HandleInput(ctx.inputManager);
+		if (ctx.inputManager.GetKeyDown(GLFW_KEY_F11)) {
+			presentation.ToggleFullscreen(window);
+			glfwGetFramebufferSize(window, &screenSize.width, &screenSize.height);
+		}
+		// 장 바로 가기는 --level과 같은 새 연습 장면으로 연다. 메뉴나 책장 넘김 중에도 쓸 수 있다.
+		constexpr std::array<const char*, 4> chapters = {
+			"Levels/tutorial.txt", "Levels/stage1.txt", "Levels/stage2.txt", "Levels/stage3.txt"
+		};
+		const char* jump = nullptr;
+		for (int key = GLFW_KEY_F1; key <= GLFW_KEY_F4; ++key) {
+			if (ctx.inputManager.GetKeyDown(key)) { jump = chapters[key - GLFW_KEY_F1]; break; }
+		}
+		const MenuCommand command = jump ? MenuCommand::None : screens->HandleInput(ctx.inputManager);
 		if (command == MenuCommand::Quit) break;
-		if (command == MenuCommand::Title) {
+		if (jump || command == MenuCommand::Title) {
 			// 새 책은 첫 장부터 시작한다. 지난 장의 포인터 목록도 함께 비운다.
 			InputManager held = std::move(ctx.inputManager);
 			ctx = AppContext{};
 			ctx.inputManager = std::move(held);
-			gameScene.levelFile = "Levels/tutorial.txt";
+			gameScene.levelFile = jump ? jump : chapters.front();
 			gameScene.LoadScene(ctx);
-			screens = GameScreens::Attach(ctx, false);
+			screens = GameScreens::Attach(ctx, jump != nullptr);
 			if (!screens) break;
 			lastTick = glfwGetTime();
 		}
@@ -527,6 +544,9 @@ void DrawScene(GLFWwindow* window)
 	glDisable(GL_BLEND);
 	glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
+
+	// HUD까지 다 그린 뒤 이번 프레임을 저장한다.
+	if (ctx->inputManager.GetKeyDown(GLFW_KEY_F12)) PresentationWindow::SaveScreenshot(screenSize.width, screenSize.height);
 
 	//버퍼 스왑
 	glfwSwapBuffers(window);
