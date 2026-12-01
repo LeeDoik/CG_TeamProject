@@ -1,4 +1,5 @@
 ﻿#include "ViewTransition.h"
+#include "Audio.h"
 #include "Camera.h"
 #include "Object.h"
 #include "Transform.h"
@@ -52,6 +53,7 @@ void ViewTransition::Update(float deltaTime) {
 
 void ViewTransition::BeginTransition(ViewMode to) {
 	if (transitioning || to == mode) return;
+	Audio::Play(to == ViewMode::View3D ? Audio::Unfold : Audio::Fold);
 	targetMode = to;
 	transitioning = true;
 	timer = 0.0f;

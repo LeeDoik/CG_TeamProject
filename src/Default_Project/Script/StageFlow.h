@@ -40,7 +40,7 @@ enum class StageState {
 //  시점 전환 0.5초에 멈추는 것과 같은 방식으로, 그 스크립트들이 Update 첫머리에서 IsStopped()를 본다.
 //
 //  STAGE CLEAR 띠, PAGE n 리본, 엔딩 화면, 책장 넘김은 여기서 그리지 않는다(화면 흐름·UI, 임성진 담당).
-//  아래 "UI·소리·화면 흐름이 읽는 값"으로 상태와 횟수만 내준다(PlayerHealth와 같은 방식, 기획서 10.3).
+//  소리는 단계가 바뀔 때 Audio에 알린다. 아래 상태와 횟수는 UI와 화면 흐름에서 읽는다.
 // ======================================================================
 class StageFlow : public Component {
 public:
@@ -53,8 +53,8 @@ public:
 	// ---- 다른 스크립트가 보는 값 ----
 	bool IsStopped() const { return state != StageState::Playing; }	// 클리어 대기·레벨 바꾸는 중·엔딩이면 true → 게임을 멈춘다
 
-	// ---- UI·소리·화면 흐름이 읽는 값 ----
-	//  ...Count는 PlayerHealth처럼 매 프레임 읽고, 값이 바뀐 프레임에 연출·효과음을 시작한다.
+	// ---- UI·화면 흐름이 읽는 값 ----
+	//  ...Count는 PlayerHealth처럼 매 프레임 읽고, 값이 바뀐 프레임에 연출을 시작한다.
 	StageState GetState() const { return state; }
 	bool IsEnding() const { return state == StageState::Ending; }			// 엔딩 화면을 띄울 때
 
@@ -64,7 +64,7 @@ public:
 	string GetStageName() const { return stageName; }				// 지금 레벨의 name (UTF-8. 한글이면 HUD 점 글꼴로는 못 그린다)
 	string GetSubtitle() const { return subtitle; }					// 지금 레벨의 subtitle → 리본 영문 부제
 
-	int GetClearCount() const { return clearCount; }				// 조각을 얻을 때마다 +1 → 반짝이, STAGE CLEAR 띠, pickup·clear 효과음
+	int GetClearCount() const { return clearCount; }				// 조각을 얻을 때마다 +1 → 반짝이, STAGE CLEAR 띠
 	float GetClearWaitLeft() const { return clearWaitLeft; }		// Cleared일 때 다음 레벨까지 남은 시간(초)
 	int GetLevelChangeCount() const { return levelChangeCount; }	// 다음 레벨로 넘어갈 때마다 +1 → 책장 넘김
 

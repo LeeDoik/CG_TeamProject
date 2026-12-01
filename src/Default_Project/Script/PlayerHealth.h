@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "Audio.h"
 #include "Component.h"
 #include <vector>
 #include <gl/glm/glm.hpp>
@@ -31,8 +32,7 @@ class BookWorm;
 //  적·가시에 닿은 피해는 TakeDamage로 받고, 그 뒤 1초 무적은 이 피해에만 적용한다(낙사에는 적용하지 않는다).
 //  처치한 책벌레는 체크포인트로 돌아가도 그대로 없고, 게임 오버 뒤 스테이지를 다시 할 때만 되살린다.
 //
-//  HUD(하트)·소리·게임 오버 화면은 여기서 하지 않는다.
-//  담당자가 붙일 수 있게 아래 "UI·소리·화면 흐름이 읽는 값"으로 상태만 내준다(기획서 10.3).
+//  피해·처치·저장 효과음은 이벤트가 성립할 때 Audio에 알린다. HUD와 게임 오버 화면에는 아래 값을 공개한다.
 // ======================================================================
 class PlayerHealth : public Component {
 public:
@@ -50,16 +50,16 @@ public:
 	void RestartStage();				// HP 3, 켜진 깃발을 끄고 처치한 책벌레를 되살려 start로 (게임 오버의 [다시 시작]이 부를 함수)
 	void ResetForNewLevel();			// 다음 레벨을 불러온 뒤: 새 깃발·killY·start를 찾고 HP 3 (StageFlow가 부른다, 기획서 3.3)
 
-	// ---- UI·소리·화면 흐름이 읽는 값 ----
-	//  DimensionSwitch::GetBlockedCount처럼 매 프레임 읽고, 횟수가 바뀐 프레임에 효과음·연출을 낸다.
+	// ---- UI·화면 흐름이 읽는 값 ----
+	//  DimensionSwitch::GetBlockedCount처럼 매 프레임 읽고, 횟수가 바뀐 프레임에 연출을 시작한다.
 	int GetHP() const { return hp; }							// 지금 HP → 하트 개수
 	int GetMaxHP() const { return maxHP; }						// 하트 칸 수
-	int GetHurtCount() const { return hurtCount; }				// HP가 줄 때마다 1씩 늘어난다 → hurt 효과음, 하트 줄어드는 연출
+	int GetHurtCount() const { return hurtCount; }				// HP가 줄 때마다 1씩 늘어난다 → 하트 줄어드는 연출
 	int GetGameOverCount() const { return gameOverCount; }		// HP가 0이 될 때마다 1씩 늘어난다 → 게임 오버 화면
-	int GetCheckpointSaveCount() const { return saveCount; }	// 체크포인트를 저장할 때마다 1씩 늘어난다 → checkpoint 효과음
+	int GetCheckpointSaveCount() const { return saveCount; }	// 체크포인트를 저장할 때마다 1씩 늘어난다
 	vec3 GetCheckpoint() const { return checkpoint; }			// 마지막 체크포인트(발 위치)
 	bool IsInvincible() const { return invincibleTimer > 0.0f; }	// 적·가시에 맞은 뒤 무적 중 → 플레이어 깜빡임
-	int GetStompCount() const { return stompCount; }			// 책벌레를 밟아 처치할 때마다 1씩 늘어난다 → stomp 효과음
+	int GetStompCount() const { return stompCount; }			// 책벌레를 밟아 처치할 때마다 1씩 늘어난다
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 
@@ -91,6 +91,6 @@ private:
 	void TouchWorms();
 	bool Touches(BoxCollider* other) const;
 	void FallIntoPit();
-	bool LoseHP();
+	bool LoseHP(Audio::Effect cue);
 	void GameOver();
 };

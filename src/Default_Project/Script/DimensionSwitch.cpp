@@ -1,4 +1,5 @@
 ﻿#include "DimensionSwitch.h"
+#include "Audio.h"
 #include "Object.h"
 #include "BoxCollider.h"
 #include "PlayerController.h"
@@ -44,6 +45,9 @@ void DimensionSwitch::Update(float deltaTime) {
 	if (in3D) gauge -= deltaTime / drainTime;
 	else gauge += deltaTime / fillTime;
 	gauge = std::clamp(gauge, 0.0f, 1.0f);
+	const bool warning = IsGaugeWarning();
+	if (warning && !warningSoundPlayed) Audio::Play(Audio::Warning);
+	warningSoundPlayed = warning;
 
 	// 2. 3D에서 게이지가 바닥나면 2D로 강제 복귀
 	if (in3D && gauge <= 0.0f) {
@@ -116,6 +120,7 @@ void DimensionSwitch::ForceReturnTo2D() {
 // 전환 막힘: 화면을 0.3초 흔들고, 책이 걸려서 튕겨 돌아오는 그림을 보이고, UI·소리 담당이 쓸 값을 바꾼다
 void DimensionSwitch::Block(SwitchBlock reason) {
 	++blockedCount;
+	Audio::Play(Audio::Blocked);
 	timeSinceBlocked = 0.0f;
 	lastBlock = reason;
 	view->Shake(shakeTime);

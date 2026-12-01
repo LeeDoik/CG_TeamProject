@@ -11,4 +11,3 @@ namespace Audio {
 	void ToggleMute();
 	void Shutdown();
 }
-

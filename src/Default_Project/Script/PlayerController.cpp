@@ -1,4 +1,5 @@
 ﻿#include "PlayerController.h"
+#include "Audio.h"
 #include "Object.h"
 #include "Transform.h"
 #include "BoxCollider.h"
@@ -81,10 +82,12 @@ void PlayerController::Update(float deltaTime) {
 	//    y를 마지막에 하므로 바닥에 선 채 옆으로 걸을 때 바닥 모서리에 걸리지 않는다.
 	if (MoveAxis(0, velocity.x * deltaTime)) velocity.x = 0.0f;
 	if (is3D && MoveAxis(2, velocity.z * deltaTime)) velocity.z = 0.0f;
+	const bool fallingFast = !ground && velocity.y < -4.0f;
 	if (MoveAxis(1, velocity.y * deltaTime)) velocity.y = 0.0f;
 
 	// 5. 발밑 확인: 서 있는 발판을 기억한다 (점프 가능 여부, 움직이는 발판 따라가기, 2D → 3D 깊이 맞추기에 쓴다)
 	ground = FindGround();
+	if (fallingFast && ground) Audio::Play(Audio::Land);
 }
 
 // 2D에서는 충돌 상자를 z축으로 depth2D칸까지 늘리고, 3D에서는 원래 크기로 되돌린다 (제안서 구현 계획)
@@ -191,6 +194,7 @@ void PlayerController::UpdateVelocity(float deltaTime, bool is3D) {
 
 	if (jumpBufferTimer > 0.0f && coyoteTimer > 0.0f) {
 		velocity.y = jumpSpeed;
+		Audio::Play(Audio::Jump);
 		jumpBufferTimer = 0.0f;
 		coyoteTimer = 0.0f;
 	}

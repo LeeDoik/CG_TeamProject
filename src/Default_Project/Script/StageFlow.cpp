@@ -1,4 +1,5 @@
 ﻿#include "StageFlow.h"
+#include "Audio.h"
 #include "Object.h"
 #include "BoxCollider.h"
 #include "Light.h"
@@ -93,6 +94,7 @@ void StageFlow::FindLevel() {
 //  레벨 값을 옮겨 두고 스테이지 시간을 0부터 잰다. LevelInfo는 다음 레벨로 갈 때 지워지므로 값을 복사해 둔다.
 void StageFlow::BeginStage() {
 	if (level) {
+		Audio::SetTheme(level->data.theme);
 		levelFile = level->data.file;
 		nextFile = level->data.next;
 		page = level->data.page;
@@ -136,13 +138,15 @@ void StageFlow::ClearStage(BoxCollider* fragment) {
 	else cout << "[조각] 경고: 이 레벨의 page(" << page << ")가 1~" << totalPages << " 밖이라 모은 조각 수에 넣지 않습니다" << endl;
 
 	++clearCount;
+	Audio::Play(Audio::Pickup);
+	Audio::Play(Audio::Clear);
 	clearWaitLeft = clearWait;
 	state = StageState::Cleared;
 	if (animator) animator->SetOverrideState(PlayerSpriteState::Clear);	// 클리어 그림 (PlayerSpriteAnimator의 [연결 지점])
 
 	cout << "[조각] PAGE " << page << " 획득 → STAGE CLEAR (조각 " << GetCollectedPages() << "/" << totalPages << "), "
 		<< clearWait << "초 뒤 " << (nextFile.empty() ? "엔딩" : nextFile) << endl;
-	// [연결 지점] 반짝이·STAGE CLEAR 띠(UI), pickup·clear 효과음(소리): GetClearCount()가 바뀐 프레임에. 남은 시간은 GetClearWaitLeft()
+	// [연결 지점] 반짝이·STAGE CLEAR 띠(UI): GetClearCount()가 바뀐 프레임에. 남은 시간은 GetClearWaitLeft()
 }
 
 // 다음 레벨로 (기획서 3.3 "2초 뒤 책장이 넘어가며 다음 스테이지로 간다")
@@ -218,6 +222,8 @@ bool StageFlow::IsNewLevelReady() const {
 // 엔딩 (기획서 3.3 "엔딩에서는 모은 조각(4/4)과 클리어 시간을 보여 준다")
 void StageFlow::BeginEnding() {
 	state = StageState::Ending;
+	Audio::StopMusic();
+	Audio::Play(Audio::Ending);
 	int seconds = static_cast<int>(playTime);
 	cout << "[엔딩] 조각 " << GetCollectedPages() << "/" << totalPages << ", 클리어 시간 "
 		<< seconds / 60 << "분 " << seconds % 60 << "초 (" << playTime << "초)" << endl;

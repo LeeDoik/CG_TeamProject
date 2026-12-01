@@ -1,4 +1,5 @@
 #include "UI/UIButton.h"
+#include "Audio.h"
 #include "UI/UIImage.h"
 #include "Object.h"
 #include "AppContext.h"
@@ -96,7 +97,10 @@ void UIButton::Update(float deltaTime)
     if (justReleased) {
         if (isPressed) {
             if (onRelease) onRelease();
-            if (isHovered && onClick) onClick();
+            if (isHovered && onClick) {
+                Audio::Play(Audio::Select);
+                onClick();
+            }
         }
         isPressed = false;
     }

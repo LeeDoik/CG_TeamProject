@@ -5,6 +5,7 @@ using namespace std;
 #include "Default_Scene.h"
 #include "Game_Scene.h"
 #include "ArtAssets.h"
+#include "Audio.h"
 ///////////////////////////////////
 
 void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
@@ -166,6 +167,7 @@ int main(int argc, char** argv) {
 	//[아트] 레벨 재질에 타일 그림(Assets/Textures/Tiles)을 입히고 움직이는 발판 재질(Mover)을 만든다. 위 임시 색은 그림이 없을 때만 쓰인다
 	//배경판 그림(Assets/Backgrounds)도 여기서 미리 읽는다(레벨이 바뀔 때 멈추지 않게)
 	ArtAssets::Setup();
+	Audio::Init();
 
 	//Font 데이터(폰트 기본 크기는 48.0f로 설정)
 	fontChache["Pixeloid"] = new Font("pixeloid/PixeloidSans.ttf", 48.0f);
@@ -297,6 +299,7 @@ int main(int argc, char** argv) {
 
 	/////////////////////////루프 종료/////////////////////////
 	//리소스 해제
+	Audio::Shutdown();
 	glfwDestroyWindow(window);
 	glfwTerminate();
 	return 0;
@@ -307,6 +310,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
 	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
 	if (!ctx) return;
 	
+	if (key == GLFW_KEY_M && action == GLFW_PRESS) Audio::ToggleMute();
 	if (action == GLFW_PRESS) ctx->inputManager.SetKey(key, true);
 	else if (action == GLFW_RELEASE) ctx->inputManager.SetKey(key, false);
 }

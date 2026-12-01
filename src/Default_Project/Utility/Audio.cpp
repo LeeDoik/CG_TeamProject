@@ -120,4 +120,3 @@ void Audio::Shutdown() {
 	ready = false;
 	muted = false;
 }
-

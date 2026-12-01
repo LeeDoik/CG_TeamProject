@@ -24,8 +24,7 @@ enum class SwitchBlock {
 //
 //  플레이어 오브젝트에 PlayerController 다음으로 붙인다. 플레이어가 이번 프레임에 다 움직인 뒤
 //  E 입력을 보고 전환해도 되는지 검사하고, 통과하면 ViewTransition(카메라)에 전환을 시작시킨다.
-//  HUD(하트·게이지 막대·2D/3D 아이콘)와 소리는 여기서 하지 않는다.
-//  담당자가 붙일 수 있게 아래 "UI·소리가 읽는 값"으로 상태만 내준다(기획서 10.3).
+//  게이지 경고·전환 막힘은 Audio에 알리고, HUD에는 아래 상태값을 공개한다.
 // ======================================================================
 class DimensionSwitch : public Component {
 public:
@@ -44,18 +43,19 @@ public:
 	// ---- 다른 스크립트가 부르는 함수 ----
 	void RefillGauge() { gauge = 1.0f; }	// 게이지를 가득 채운다 (체크포인트로 돌아갈 때 PlayerHealth가 부른다)
 
-	// ---- UI·소리가 읽는 값 ----
+	// ---- HUD와 연출이 읽는 값 ----
 	float GetGauge() const { return gauge; }							// 3D 게이지 0~1
 	bool IsGaugeWarning() const;	// 3D에 있고 게이지 20% 이하 → 게이지 막대 깜빡임 (2D에서 충전 중일 때는 끈다)
 	ViewMode GetMode() const;		// 지금 모드(2D/3D 아이콘). 전환 0.5초 동안은 전환 전 모드
 	bool IsTransitioning() const;	// 전환 중(0.5초)인지
-	int GetBlockedCount() const { return blockedCount; }				// 전환이 막힐 때마다 1씩 늘어난다 → 값이 바뀌면 blocked 효과음
+	int GetBlockedCount() const { return blockedCount; }				// 전환이 막힐 때마다 1씩 늘어난다 → 막힘 표시
 	float GetTimeSinceBlocked() const { return timeSinceBlocked; }		// 마지막으로 막힌 뒤 지난 시간 → 0.6초 미만이면 아이콘 빨강
 	SwitchBlock GetLastBlockReason() const { return lastBlock; }		// 마지막으로 막힌 이유
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 
 private:
+	bool warningSoundPlayed = false;	// 경고 구간에 들어갈 때 한 번만 알린다
 	PlayerController* player = nullptr;
 	PlayerHealth* health = nullptr;		// 게이지 0 + 2D 복귀 불가일 때 마지막 체크포인트로 보낸다
 	ViewTransition* view = nullptr;

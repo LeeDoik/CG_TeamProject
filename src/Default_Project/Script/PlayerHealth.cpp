@@ -126,8 +126,8 @@ void PlayerHealth::TouchWorms() {
 			worm->Kill();
 			player->StompBounce();
 			++stompCount;
+			Audio::Play(Audio::Stomp);
 			cout << "[책벌레] " << worm->gameObject->name << " 밟아서 처치" << endl;
-			// [연결 지점] stomp 효과음(소리 담당): GetStompCount()가 바뀐 프레임에 낸다
 			continue;
 		}
 
@@ -158,8 +158,8 @@ void PlayerHealth::TouchCheckpoints() {
 		checkpoint = flag->foot;
 		flag->SetActive(true);
 		++saveCount;
+		Audio::Play(Audio::Checkpoint);
 		cout << "[체크포인트] x " << checkpoint.x << " 저장 (HP " << hp << ")" << endl;
-		// [연결 지점] checkpoint 효과음(소리 담당): GetCheckpointSaveCount()가 바뀐 프레임에 낸다
 	}
 }
 
@@ -167,7 +167,7 @@ void PlayerHealth::TouchCheckpoints() {
 //  무적과 상관없다(팀 결정). 무적은 적·가시에 닿은 피해(TakeDamage)에만 있으므로 여기서는 보지 않는다.
 void PlayerHealth::FallIntoPit() {
 	cout << "[낙사] 발이 killY " << killY << " 아래로 떨어졌습니다" << endl;
-	if (LoseHP()) ReturnToCheckpoint();
+	if (LoseHP(Audio::Fall)) ReturnToCheckpoint();
 }
 
 // 적·가시에 닿은 피해 (기획서 4.4): HP -1, 그 뒤 invincibleTime(1초) 동안 무적.
@@ -179,7 +179,7 @@ void PlayerHealth::TakeDamage(bool toCheckpoint, float knockbackDir) {
 	if (IsInvincible()) return;
 	invincibleTimer = invincibleTime;
 
-	if (!LoseHP()) return;
+	if (!LoseHP(Audio::Hurt)) return;
 	if (toCheckpoint) ReturnToCheckpoint();
 	else if (knockbackDir != 0.0f) player->Knockback(knockbackDir);
 }
@@ -188,15 +188,16 @@ void PlayerHealth::TakeDamage(bool toCheckpoint, float knockbackDir) {
 //  같은 프레임에 두 번 불리면(예: 책벌레에 맞은 프레임에 구덩이 아래로도 내려감) 두 번째는 HP를 깎지 않는다.
 //  ctx.time은 프레임 시작에 한 번 정해지므로, 마지막으로 깎은 시각과 같으면 같은 프레임이다.
 //  부르는 순서(어느 스크립트가 먼저 Update되는지)와 상관없이 막을 수 있어서 이 방법을 썼다.
-bool PlayerHealth::LoseHP() {
+bool PlayerHealth::LoseHP(Audio::Effect cue) {
 	double now = gameObject->ctx.time;
 	if (now == lastHurtTime) return true;	// 이번 프레임에 이미 깎았다
 
 	lastHurtTime = now;
 	hp = std::max(0, hp - 1);
 	++hurtCount;
+	Audio::Play(cue);
 	cout << "[HP] -1 → " << hp << endl;
-	// [연결 지점] hurt 효과음(소리 담당), 하트 줄어드는 연출(UI 담당): GetHurtCount()가 바뀐 프레임에
+	// [연결 지점] 하트 줄어드는 연출(UI 담당): GetHurtCount()가 바뀐 프레임에
 
 	if (hp > 0) return true;
 	GameOver();		// 게임 오버가 start로 보내므로 부르는 쪽은 할 일이 없다
