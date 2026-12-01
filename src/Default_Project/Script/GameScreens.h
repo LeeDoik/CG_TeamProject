@@ -55,6 +55,8 @@ private:
 	int hintStage = 0;
 	std::string hintText;
 	std::vector<std::string> hintLines;
+	struct HintKey { std::string label; int row; float centerX, width; };
+	std::vector<HintKey> hintKeys;
 	float hintWidth = 0.0f;
 	float hintOpacity = 0.0f;
 

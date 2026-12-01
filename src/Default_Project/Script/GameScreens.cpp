@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <span>
+#include <string_view>
 #include <sstream>
 
 extern ScreenSize screenSize;
@@ -368,20 +369,38 @@ void GameScreens::UpdateHint(float deltaTime) {
 
 void GameScreens::LayoutHint() {
 	hintLines.clear();
+	hintKeys.clear();
 	hintWidth = 0.0f;
 	UIText metrics(hintFont.get(), "", {0, 0}, hintSize);
+	const bool wrap = metrics.MeasureLine(hintText) > hintMaxWidth;
 	std::istringstream words(hintText);
 	std::string line, word;
 	while (words >> word) {
 		std::string candidate = line.empty() ? word : line + " " + word;
-		if (!line.empty() && metrics.MeasureLine(candidate) > hintMaxWidth) {
+		if (!line.empty() && wrap && (line.back() == '.' || metrics.MeasureLine(candidate) > hintMaxWidth)) {
 			hintLines.push_back(line);
 			line = word;
 		}
 		else line = std::move(candidate);
 	}
 	if (!line.empty()) hintLines.push_back(line);
-	for (const auto& row : hintLines) hintWidth = std::max(hintWidth, metrics.MeasureLine(row));
+	// 2D·3D의 D와 조작 키 D를 구별한다. 한글 조사는 키캡 바깥에 남긴다.
+	constexpr std::string_view latin = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+	for (int i = 0; i < static_cast<int>(hintLines.size()); ++i) {
+		const auto& row = hintLines[i];
+		const float width = metrics.MeasureLine(row);
+		hintWidth = std::max(hintWidth, width);
+		for (size_t at = row.find_first_of(latin); at != std::string::npos;) {
+			const size_t end = row.find_first_not_of(latin, at);
+			const std::string label = row.substr(at, end - at);
+			if (label == "A" || label == "D" || label == "E" || label == "W" || label == "S" || label == "Space") {
+				const float keyWidth = metrics.MeasureLine(label);
+				const float x = metrics.MeasureLine(row.substr(0, at)) - width * 0.5f + keyWidth * 0.5f;
+				hintKeys.push_back({label, i, x, keyWidth});
+			}
+			at = row.find_first_of(latin, end);
+		}
+	}
 }
 
 void GameScreens::DrawHint(const mat4& proj, float bottom) const {
@@ -393,10 +412,18 @@ void GameScreens::DrawHint(const mat4& proj, float bottom) const {
 	const float y = bottom + 24.0f - (1.0f - alpha) * 10.0f;
 	Picture(proj, ticket, {960, y + height * 0.5f}, {std::min(hintMaxWidth, hintWidth) + 120.0f, height},
 		vec4(1, 1, 1, alpha));
-	float baseline = y + height - 19.0f - size;
+	const float firstBaseline = y + height - 19.0f - size;
+	float baseline = firstBaseline;
 	for (const auto& row : hintLines) {
 		Text(proj, hintFont.get(), row, {960, baseline}, size, vec4(ink.r, ink.g, ink.b, alpha));
 		baseline -= spacing;
+	}
+	const float scale = size / hintSize;
+	for (const auto& key : hintKeys) {
+		const float x = 960 + key.centerX * scale;
+		const float base = firstBaseline - key.row * spacing;
+		Picture(proj, button, {x, base + size * 0.36f}, {key.width * scale + 2, size}, vec4(1, 1, 1, alpha));
+		Text(proj, hintFont.get(), key.label, {x, base + size * 0.07f}, size * 0.76f, vec4(cream.r, cream.g, cream.b, alpha));
 	}
 }
 
