@@ -18,3 +18,5 @@
 *.obj  -text
 *.dll  binary
 *.lib  binary
+*.wav  binary
+*.mp3  binary
