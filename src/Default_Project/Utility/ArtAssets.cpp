@@ -70,7 +70,7 @@ namespace {
 	};
 	const char* kDecorFiles[] = {
 		"tree_01.png", "tree_02.png", "bush_01.png", "bush_02.png", "bush_03.png",
-		"flower_01.png", "flower_02.png", "flower_03.png", "grass_01.png", "grass_02.png", "rock_01.png",
+		"flower_01.png", "flower_02.png", "flower_03.png", "grass_01.png", "grass_02.png", "rock_01.png", "mushroom_01.png",
 	};
 }
 
@@ -146,6 +146,7 @@ void SetupTileMaterials() {
 	//  윗면은 지금처럼 paper_grass_top을 접어 깐다(물결 잔디의 잎 무늬를 윗면에 깔면 줄무늬가 너무 어지럽다)
 	Texture* scallop = Optional("Textures/Tiles/grass_scallop.png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);
 	Texture* edge = Load("Textures/Tiles/card_edge.png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);
+	Texture* layers = Optional("Textures/Tiles/layered_edge.png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);
 	Texture* border = Optional("Textures/Tiles/paper_cut_border.png", false, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);	// 없으면 테두리 없이
 
 	for (const TileSpec& spec : kTiles) {
@@ -166,9 +167,12 @@ void SetupTileMaterials() {
 				m->SetFloat("grassLipHeight", kScallopHeight);
 			}
 		}
-		if (spec.cardEdge && edge) {
-			m->SetTexture("bottomStripTex", edge);
-			m->SetFloat("bottomStripHeight", kStripHeight);
+		Texture* section = spec.cardEdge ? edge : layers;
+		if (section && string(spec.material) != "Mover") {
+			// 골판지는 물결 단면, 종이와 벽지는 겹친 종이 속지. 앞면의 벽지 무늬는 남긴다.
+			m->SetTexture("bottomStripTex", section);
+			m->SetFloat("bottomStripHeight", spec.cardEdge ? 0.34f : kStripHeight);
+			m->SetFloat("cutEndPitch", spec.cardEdge ? 0.44f : 0.58f);
 		}
 		m->SetFloat("paperMatte", kPaperMatte);
 		m->SetFloat("paperTone", kPaperTone);
@@ -188,6 +192,7 @@ void SetupTileMaterials() {
 		if (m->floatUniforms.find("uvWorldTile") == m->floatUniforms.end()) m->SetFloat("uvWorldTile", 0.0f);
 		if (m->floatUniforms.find("topStripHeight") == m->floatUniforms.end()) m->SetFloat("topStripHeight", 0.0f);
 		if (m->floatUniforms.find("bottomStripHeight") == m->floatUniforms.end()) m->SetFloat("bottomStripHeight", 0.0f);
+		if (m->floatUniforms.find("cutEndPitch") == m->floatUniforms.end()) m->SetFloat("cutEndPitch", 0.0f);
 		if (m->floatUniforms.find("borderWidth") == m->floatUniforms.end()) m->SetFloat("borderWidth", 0.0f);
 		if (m->floatUniforms.find("grassLipHeight") == m->floatUniforms.end()) m->SetFloat("grassLipHeight", 0.0f);
 		if (m->floatUniforms.find("paperMatte") == m->floatUniforms.end()) m->SetFloat("paperMatte", 0.0f);

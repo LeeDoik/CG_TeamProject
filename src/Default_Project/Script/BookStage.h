@@ -157,17 +157,20 @@ private:
 
 // 3. 무대 장식 (충돌 없음). 레벨 이름을 씨앗으로 한 정해진 무작위라 같은 레벨은 언제나 같은 자리에 선다.
 //  - 블록 윗면 뒤쪽 가장자리: 깊이 3칸 이상이고 뒤쪽 끝이 기본 줄(z 0)에서 1.5칸 넘게 떨어진 블록만. 플레이어가 서는 곳보다 뒤라 3D에서 가리지 않는다
-//  - 무대 뒤 종이 면(가장 뒤 블록보다 더 뒤): 나무·수풀·돌
+//  - 무대 뒤와 양끝은 나무·수풀, 앞과 발판 뒷단은 꽃·풀·돌·버섯. 추가한 장식은 접을 때 눕힌다
 //  피하는 것: 가시·깃발·조각·등불·책벌레 왕복 구간·시작 위치 근처(x), 블록·움직이는 발판이 지나가는 상자와 겹치는 자리,
 //  3D에서 장식 뒤에 블록·발판·소품이 있어 가릴 수 있는 자리(키 큰 장식만 뺀다)
 class StageDecor : public SpriteRenderer {
 public:
 	struct Item {
-		int kind;			// 0 나무, 1 수풀, 2 꽃, 3 풀, 4 돌
+		int kind;			// 0 나무, 1 수풀, 2 꽃, 3 풀, 4 돌, 5 버섯
 		int group;			// PaperBatch 묶음 (그림)
 		vec3 base;			// 아래 가운데 (월드)
 		vec2 size;			// 가로·세로(칸)
 		bool flip;
+		float footPad;       // 그림 아래 투명 여백의 월드 높이
+		float openY;         // 3D에서 펼친 밑동 높이
+		bool popUp;          // 책을 펼칠 때만 일어서는 장식
 	};
 	vector<Item> items;
 
@@ -176,6 +179,8 @@ public:
 
 private:
 	PaperBatch batch;
+	float cachedBlend = -1.0f;
+	int shadeGroup = -1, tabGroup = -1;
 };
 
 // 4. 책 앞 가장자리 수풀 띠 (Backgrounds/<theme>/front.png, 가로로 되풀이)

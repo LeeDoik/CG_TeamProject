@@ -639,33 +639,43 @@ namespace {
 	//  크기 = 그림 픽셀 / 400 (manifest: 400px = 1칸, world_size_cells는 투명 여백까지 넣은 캔버스) × 배율.
 	//  나무 캔버스 5.12칸(보이는 나무 약 3.6칸)은 플레이어(1.2칸)의 3배라 0.7배(보이는 높이 약 2.5칸)로 줄였다
 	struct DecorKind { const char* prefix; int count; float scale; };
-	const DecorKind kDecorKinds[5] = {
+	const DecorKind kDecorKinds[] = {
 		{ "tree_",   2, 0.70f },	// 0 나무
 		{ "bush_",   3, 1.15f },	// 1 수풀
 		{ "flower_", 3, 1.1f },	// 2 꽃 (캔버스 0.64칸, 보이는 높이 약 0.5칸)
 		{ "grass_",  2, 1.0f },	// 3 풀 (보이는 높이 약 0.45칸)
 		{ "rock_",   1, 0.6f },	// 4 돌 (캔버스 1.28칸 → 보이는 높이 약 0.4칸)
+		{ "mushroom_", 1, 1.12f }, // 5 접힌 종이버섯
 	};
+	constexpr int kKindCount = static_cast<int>(sizeof(kDecorKinds) / sizeof(kDecorKinds[0]));
 	const float kPixelsPerCell = 400.0f;
 	const float kFootPadPixels = 16.0f;	// 그림 아래 투명 여백(manifest notes "16 px bottom padding") → 이만큼 내려 발이 바닥에 닿게
 	const float kSolidWidth = 0.75f;	// 겹침 검사에 쓰는 가로 = 캔버스 가로 × 이 값 (캔버스 양옆은 투명 여백)
 	// 자리마다 종류 비율 (나무, 수풀, 꽃, 풀, 돌)
-	const float kBackEdgeWeights[5] = { 0.16f, 0.30f, 0.24f, 0.22f, 0.08f };	// 블록 윗면 뒤쪽 가장자리
-	const float kBehindNearWeights[5] = { 0.25f, 0.45f, 0.10f, 0.05f, 0.15f };	// 무대 바로 뒤 종이 면
-	const float kBehindFarWeights[5] = { 0.70f, 0.30f, 0.0f, 0.0f, 0.0f };		// 그 뒤
-	const float kHedgeWeights[5] = { 0.15f, 0.85f, 0.0f, 0.0f, 0.0f };			// 맨 뒤 (배경판 바로 앞 수풀 줄)
-	const float kLowWeights[5] = { 0.0f, 0.0f, 0.5f, 0.4f, 0.1f };				// 키 큰 장식이 안 될 때 대신
+	const float kBackEdgeWeights[kKindCount] = { 0.16f, 0.30f, 0.24f, 0.22f, 0.08f };	// 블록 윗면 뒤쪽 가장자리
+	const float kBehindNearWeights[kKindCount] = { 0.25f, 0.45f, 0.10f, 0.05f, 0.15f };	// 무대 바로 뒤 종이 면
+	const float kBehindFarWeights[kKindCount] = { 0.70f, 0.30f, 0.0f, 0.0f, 0.0f };		// 그 뒤
+	const float kHedgeWeights[kKindCount] = { 0.15f, 0.85f, 0.0f, 0.0f, 0.0f };			// 맨 뒤 (배경판 바로 앞 수풀 줄)
+	const float kLowWeights[kKindCount] = { 0.0f, 0.0f, 0.5f, 0.4f, 0.1f };				// 키 큰 장식이 안 될 때 대신
+	// 펼칠 때 일어서는 정원: 먼 곳의 수관, 중간 수풀, 가장자리의 작은 식물
+	const float kCanopy[kKindCount] = { 0.82f, 0.18f };
+	const float kShrubs[kKindCount] = { 0.07f, 0.62f, 0.08f, 0.10f, 0.07f, 0.06f };
+	const float kFlowers[kKindCount] = { 0.0f, 0.12f, 0.29f, 0.26f, 0.10f, 0.23f };
 }
 
 void StageDecor::Build(const LevelData& level, const BookBase& book, const string& folder) {
 	items.clear();
+	cachedBlend = -1.0f;
 	batch.groups.clear();
 	if (folder.empty() || !book.IsBuilt()) return;
 
 	// 그림: 종류마다 있는 파일만 (밉맵 + CLAMP_TO_EDGE. 화면에서 3배쯤 줄어 그려지므로 밉맵이 지글거림을 막는다)
+	shadeGroup = batch.AddGroup(TexId(ArtAssets::ShadowTexture()), vec4(1, 1, 1, 0.82f), 0.003f, false, true);
+	Texture* tab = ArtAssets::Optional("Textures/Tiles/paper.png", false, GL_REPEAT, GL_REPEAT);
+	tabGroup = batch.AddGroup(TexId(tab), vec4(0.80f, 0.69f, 0.51f, 1), 0, true);
 	struct Art { int group; float aspect; float height; float footPad; };
-	vector<Art> arts[5];
-	for (int k = 0; k < 5; ++k) {
+	vector<Art> arts[kKindCount];
+	for (int k = 0; k < kKindCount; ++k) {
 		for (int i = 1; i <= kDecorKinds[k].count; ++i) {
 			string file = folder + kDecorKinds[k].prefix + (i < 10 ? "0" : "") + to_string(i) + ".png";
 			Texture* tex = ArtAssets::Optional(file, false, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
@@ -676,7 +686,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 		}
 	}
 	bool any = false;
-	for (int k = 0; k < 5; ++k) any = any || !arts[k].empty();
+	for (int k = 0; k < kKindCount; ++k) any = any || !arts[k].empty();
 	if (!any) return;
 
 	// ---- 피할 것 ----
@@ -704,9 +714,11 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 	Rng rng{ Fnv1a(level.name.empty() ? level.file : level.name) };
 
 	// 한 자리에 한 장 놓아 본다. 놓으면 그 가로 폭, 못 놓으면 0
+	bool onPage = false, popUp = false;
 	float sizeScale = 1.0f;	// 자리마다 크기 배율 (무대 뒤 먼 줄은 크게)
 	auto tryPlace = [&](const float* weights, float left, float y, float z, float right) -> float {
-		int kind = rng.Pick(weights, 5);
+		if (onPage && (z <= book.BackZ() || z > book.StageFront() + book.flatFront)) return 0.0f;
+		int kind = rng.Pick(weights, kKindCount);
 		for (int attempt = 0; attempt < 2; ++attempt) {
 			if (arts[kind].empty()) return 0.0f;
 			const Art& art = arts[kind][rng.Next() % arts[kind].size()];
@@ -715,26 +727,39 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 			float sw = w * kSolidWidth;		// 보이는 폭쯤
 			float cx = left + 0.5f * sw;
 			if (cx + 0.5f * sw > right) return 0.0f;
-			Box me{ vec3(cx - 0.5f * sw, y + 0.05f, z - 0.1f), vec3(cx + 0.5f * sw, y + 0.9f * h, z + 0.1f) };
+			float openY = onPage ? book.OpenPageY() : y;
+			float checkY = popUp ? openY : y;
+			Box me{ vec3(cx - 0.5f * sw, checkY + 0.05f, z - 0.1f), vec3(cx + 0.5f * sw, checkY + 0.9f * h, z + 0.1f) };
 
 			bool ok = true;
-			for (const Box& s : solids) if (Overlap(me, s)) { ok = false; break; }
+			for (const Box& s : solids) {
+				// 빈 땅에 심는 것은 수직 위치와 무관하게 발판(이동 범위 포함) 바로 아래도 피한다.
+				bool underRoute = popUp && onPage && me.hi.x > s.lo.x - 0.4f && me.lo.x < s.hi.x + 0.4f
+					&& me.hi.z > s.lo.z - 0.4f && me.lo.z < s.hi.z + 0.4f;
+				if (underRoute || Overlap(me, s)) { ok = false; break; }
+			}
 			for (const Box& m : marks) {
 				if (!ok) break;
+				if (popUp && onPage) {
+					// 이 장식은 2D에서 접혀 있다. 3D에서는 소품의 x·z 주변을 비운다.
+					if (me.hi.z + 0.8f < m.lo.z || me.lo.z - 0.8f > m.hi.z) continue;
+					if (me.lo.x < m.hi.x && me.hi.x > m.lo.x) ok = false;
+					continue;
+				}
 				if (me.lo.x < m.hi.x && me.hi.x > m.lo.x && me.lo.y < m.hi.y && me.hi.y > m.lo.y) ok = false;
 			}
 			// 3D에서 이 장식 뒤(더 안쪽)에 블록·발판·소품이 있고 장식 밑동보다 높이 솟아 있으면, 키 큰 장식은 그것을 가린다 → 낮은 것으로 바꿔 본다
 			if (ok && h > 0.9f) {
 				auto behind = [&](const Box& o) {
-					return o.hi.z < z - 0.05f && o.lo.x < me.hi.x + 0.2f && o.hi.x > me.lo.x - 0.2f && o.hi.y > y + 0.3f && o.lo.y < y + h;
+					return o.hi.z < z - 0.05f && o.lo.x < me.hi.x + 0.2f && o.hi.x > me.lo.x - 0.2f && o.hi.y > checkY + 0.3f && o.lo.y < checkY + h;
 				};
 				for (const Box& s : solids) if (behind(s)) { ok = false; break; }
 				for (const Box& m : marks) if (ok && behind(m)) ok = false;
-				if (!ok && attempt == 0) { kind = rng.Pick(kLowWeights, 5); continue; }
+				if (!ok && attempt == 0) { kind = rng.Pick(kLowWeights, kKindCount); continue; }
 			}
 			if (!ok) return 0.0f;
 
-			items.push_back({ kind, art.group, vec3(cx, y - art.footPad * h, z), vec2(w, h), rng.Unit() < 0.5f });
+			items.push_back({ kind, art.group, vec3(cx, y, z), vec2(w, h), rng.Unit() < 0.5f, art.footPad * h, openY, popUp });
 			return sw;
 		}
 		return 0.0f;
@@ -761,6 +786,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 
 	// (2) 무대 뒤 종이 면: 가장 뒤 블록보다 1칸·3.2칸 뒤, 그리고 배경판 바로 앞(수풀 줄) 세 줄.
 	//  2D에서는 발판 뒤로 나무 윗부분만 보이고, 3D에서는 무대와 배경판 사이 빈 종이 면을 채운다(컨셉 03·05). 뒤 줄일수록 크게
+	onPage = true;
 	float bookBack = book.BackZ();
 	fillRow(kBehindNearWeights, book.BookLeft() + 1.0f, book.BookRight() - 1.0f, pageTop, book.StageBack() - 1.0f, 1.2f, 3.5f);
 	sizeScale = 1.2f;
@@ -769,7 +795,47 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 	fillRow(kHedgeWeights, book.BookLeft() + 1.0f, book.BookRight() - 1.0f, pageTop, bookBack + 0.8f, 0.0f, 1.2f);
 	sizeScale = 1.0f;
 
-	// 구덩이 x 구간은 종이 면을 파냈으므로(BookBase 구멍) 거기에는 장식을 세우지 않는다
+	// 3D 정원. 무대 양 끝의 책 여백까지 이어지되, 가까운 블록과 발판의 이동 범위 바깥에만 심는다.
+	// 깊이가 바뀌는 다리 사이도 건너야 할 공간이므로 좌우 5칸 안의 발판을 함께 본다.
+	popUp = true;
+	float left = book.BookLeft() + 0.6f, right = book.BookRight() - 0.6f;
+	auto gardenRow = [&](const float* weights, float depthOffset, bool front, float scale, float gap) {
+		sizeScale = scale;
+		for (float x = left + rng.Range(0.0f, gap); x < right;) {
+			float back = 0.0f, near = 0.0f;
+			for (const Box& s : solids) {
+				if (s.hi.x < x - 5.0f || s.lo.x > x + 5.0f) continue;
+				back = std::min(back, s.lo.z);
+				near = std::max(near, s.hi.z);
+			}
+			float offset = depthOffset + rng.Range(-0.15f, 0.15f);
+			float z = front ? near + offset : back - offset;
+			float w = tryPlace(weights, x, pageTop, z, right);
+			x += std::max(w, 0.35f) + rng.Range(gap * 0.5f, gap);
+		}
+	};
+	sizeScale = 2.15f;
+	fillRow(kCanopy, left, right, pageTop, bookBack + 0.35f, 0.05f, 0.65f);
+	gardenRow(kCanopy, 4.0f, false, 1.7f, 0.9f);
+	gardenRow(kShrubs, 2.15f, false, 1.7f, 0.45f);
+	gardenRow(kFlowers, 0.95f, false, 1.55f, 0.35f);
+	gardenRow(kFlowers, 0.85f, true, 1.15f, 0.75f);
+
+	// 양끝 여백에는 넓은 정원을 두고, 플레이 구간의 앞쪽에는 낮은 풀만 둔다.
+	sizeScale = 1.35f;
+	for (float z : { -4.0f, -1.0f, 1.0f }) {
+		fillRow(kShrubs, left, book.StageLeft() - 1.5f, pageTop, z, 0.25f, 0.8f);
+		fillRow(kShrubs, book.StageRight() + 1.5f, right, pageTop, z, 0.25f, 0.8f);
+	}
+
+	// 바닥 뒷단의 꽃과 풀. 좁은 발판·선반·벽 뒤의 착지점 위에는 세우지 않는다.
+	onPage = false;
+	sizeScale = 1.30f;
+	for (const LevelBox& b : level.blocks) {
+		Box box = CenterBox(b.center, b.size);
+		if (b.material != "Paper" || b.size.z < 4 || b.size.x < 5 || box.lo.y > pageTop + 0.01f || box.hi.y <= pageTop) continue;
+		fillRow(kFlowers, box.lo.x + 0.35f, box.hi.x - 0.35f, box.hi.y, box.lo.z + 0.08f, 0.28f, 0.7f);
+	}
 
 	// 같은 그림끼리 묶어 그린다. 묶음 안에서는 뒤(z 작은 것)부터
 	std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) {
@@ -780,19 +846,52 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 
 void StageDecor::Render(Camera* activeCamera) {
 	if (!activeCamera || items.empty()) return;
-	batch.ClearVertices();
-	for (const Item& it : items) {
-		float hw = 0.5f * it.size.x;
-		// 책 펼침: 기본 규칙(플레이어와 x로 가까운 것부터)으로 자기 x 범위만큼. 서 있는 블록과 같이 눌리고 펼쳐진다
-		mat4 m = ViewTransition::UnfoldMatrixFor(activeCamera, nullptr, it.base.x - hw, it.base.x + hw);
-		float z = (m * vec4(it.base, 1.0f)).z;
-		float u0 = it.flip ? 1.0f : 0.0f, u1 = 1.0f - u0;
-		float x0 = it.base.x - hw, x1 = it.base.x + hw, y0 = it.base.y, y1 = it.base.y + it.size.y;
-		batch.Quad(it.group, vec3(x0, y0, z), vec3(x1, y0, z), vec3(x1, y1, z), vec3(x0, y1, z),
-			vec2(u0, 0.0f), vec2(u1, 0.0f), vec2(u1, 1.0f), vec2(u0, 1.0f));
+	float c = CameraBlend(activeCamera);
+	ViewTransition* view = activeCamera->gameObject->GetComponent<ViewTransition>();
+	bool settled = (c == 0.0f || c == 1.0f) && (!view || !view->IsTransitioning());
+	// 멈춘 시점에서는 모든 장식의 깊이 눌림이 같다. 한 번 올린 정점에 공통 행렬만 곱한다.
+	mat4 common = settled ? ViewTransition::UnfoldMatrixFor(activeCamera, nullptr, 0, 0) : mat4(1.0f);
+	if (!settled || c != cachedBlend) {
+		batch.ClearVertices();
+		for (const Item& it : items) {
+			if (it.popUp && c == 0.0f) continue;
+			float hw = 0.5f * it.size.x;
+			float x0 = it.base.x - hw, x1 = it.base.x + hw;
+			float growth = it.popUp ? c : 1.0f;
+			float ground = mix(it.base.y, it.openY, c);
+			float y0 = ground - it.footPad * growth;
+			float y1 = y0 + it.size.y * growth;
+			float z = it.base.z;
+			if (!settled) {
+				mat4 m = ViewTransition::UnfoldMatrixFor(activeCamera, nullptr, x0, x1);
+				z = (m * vec4(it.base, 1.0f)).z;
+			}
+			if (c > 0.0f && it.kind <= 1 && it.openY < it.base.y) {
+				float x = it.base.x;
+				float spread = hw * c;
+				// 발에 닿는 얕은 그림자와 작은 A자 종이 받침. 큰 나무만 받침을 내밀어 바닥을 가리지 않는다.
+				float depth = std::min(spread, 1.25f);
+				batch.Quad(shadeGroup, vec3(x - spread, ground, z - depth), vec3(x + spread, ground, z - depth),
+					vec3(x + spread, ground, z + depth), vec3(x - spread, ground, z + depth),
+					vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 1));
+				if (it.kind == 0) {
+					float w = std::min(hw * 0.12f, 0.28f) * c, h = 1.35f * w;
+					batch.Quad(tabGroup, vec3(x - w, ground, z + w), vec3(x + w, ground, z + w),
+						vec3(x + 0.65f * w, ground + h, z), vec3(x - 0.65f * w, ground + h, z),
+						vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 1));
+					batch.Quad(tabGroup, vec3(x - w, ground, z - w), vec3(x + w, ground, z - w),
+						vec3(x + 0.65f * w, ground + h, z), vec3(x - 0.65f * w, ground + h, z),
+						vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 1));
+				}
+			}
+			float u0 = it.flip ? 1.0f : 0.0f, u1 = 1.0f - u0;
+			batch.Quad(it.group, vec3(x0,y0,z), vec3(x1,y0,z), vec3(x1,y1,z), vec3(x0,y1,z),
+				vec2(u0,0), vec2(u1,0), vec2(u1,1), vec2(u0,1));
+		}
+		batch.Upload(!settled);
+		cachedBlend = settled ? c : -1.0f;
 	}
-	batch.Upload(true);
-	batch.Draw(activeCamera, mat4(1.0f));
+	batch.Draw(activeCamera, common);
 }
 
 // ======================================================================

@@ -20,6 +20,7 @@ uniform float uvWorldTile;			//> 0: mainTex 한 장 = 월드 uvWorldTile칸. 상
 uniform sampler2D topStripTex;		//옆면 위 가장자리 띠 (잔디). 윗면은 이 띠의 불투명한 윗부분으로 칠한다
 uniform float topStripHeight;		//> 0이면 켠다. 띠 높이(월드 칸). 띠 그림은 가로:세로 4:1 (512×128)
 uniform sampler2D bottomStripTex;	//옆면 아래 가장자리 띠 (골판지 단면)
+uniform float cutEndPitch;       // 잘린 좌우 끝 한 겹의 높이(칸). 지형에만 켠다
 uniform float bottomStripHeight;	//> 0이면 켠다
 
 //[물결 잔디] 옆면 위 가장자리 띠를 이 그림(grass_scallop: 윗줄 잔디, 아래로 물결이 늘어짐)으로 바꾼다. 윗면은 그대로 topStripTex. 0이면 전과 같다
@@ -81,6 +82,18 @@ vec4 TileColor()
 		float h = bottomStripHeight;
 		vec4 strip = texture(bottomStripTex, vec2(across / (4.0 * h), clamp(BoxPos.y / h, 0.0, 1.0)));
 		color = mix(color, strip.rgb, strip.a * step(BoxPos.y, h));
+	}
+	// 잘린 좌우 끝은 단면 전체가 드러난다. 키 큰 기둥의 앞뒤에는 잔디 아래 한 겹만 드러낸다.
+	if (cutEndPitch > 0.0) {
+		float depth = fromTop - grassLipHeight;
+		// 벽지는 옆으로 감싼 무늬를 남기고 끝단 제본과 위·아래 모서리만 드러낸다.
+		float endMargin = min(across, BoxSize.z - across);
+		bool cutEnd = n.x > 0.5 && (topStripHeight > 0.0 || endMargin < 0.28 || fromTop < 0.22);
+		if (cutEnd || (grassLipHeight > 0.0 && BoxSize.y > 1.8 && depth >= 0.0 && depth < cutEndPitch)) {
+			float v = abs(mod(depth / cutEndPitch, 2.0) - 1.0);
+			vec3 cut = texture(bottomStripTex, vec2(across / (4.0 * cutEndPitch), v)).rgb;
+			color = mix(color, cut * mix(vec3(1.0), color, 0.32), 0.88);
+		}
 	}
 	//[오림 테두리] 옆면 둘레(위쪽은 아래 잔디 띠가 덮는다)
 	if (borderWidth > 0.0) {
