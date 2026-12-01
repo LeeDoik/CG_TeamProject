@@ -213,6 +213,12 @@
     <ClInclude Include="Utility\LevelLoader.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
+    <ClInclude Include="Utility\Audio.h">
+      <Filter>Utility\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="dependencies\include\miniaudio\miniaudio.h">
+      <Filter>Utility\Header</Filter>
+    </ClInclude>
     <ClInclude Include="Utility\ArtAssets.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
@@ -360,6 +366,9 @@
       <Filter>Script</Filter>
     </ClCompile>
     <ClCompile Include="Utility\LevelLoader.cpp">
+      <Filter>Utility\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Utility\Audio.cpp">
       <Filter>Utility\Source</Filter>
     </ClCompile>
     <ClCompile Include="Utility\ArtAssets.cpp">
