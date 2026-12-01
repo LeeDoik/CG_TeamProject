@@ -68,6 +68,7 @@
     <ClInclude Include="Script\PlayerSpriteAnimator.h" />
     <ClInclude Include="Script\PageFragment.h" />
     <ClInclude Include="Script\LevelArt.h" />
+    <ClInclude Include="Script\GameScreens.h" />
     <ClInclude Include="Script\StageFlow.h" />
     <ClInclude Include="Script\ViewTransition.h" />
     <ClInclude Include="Script\WallFade.h" />
@@ -120,6 +121,9 @@
     <ClCompile Include="Script\PlayerController.cpp" />
     <ClCompile Include="Script\PlayerHealth.cpp" />
     <ClCompile Include="Script\PlayerSpriteAnimator.cpp" />
+    <ClCompile Include="Script\GameScreens.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="Script\StageFlow.cpp" />
     <ClCompile Include="Script\LevelArt.cpp" />
     <ClCompile Include="Script\ViewTransition.cpp" />

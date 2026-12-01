@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "UIComponent.h"
 #include "Texture.h"
 #include "json.hpp"
@@ -9,6 +9,7 @@ using json = nlohmann::json;
 class UIImage : public UIComponent {
 public:
     Texture* texture = nullptr;
+    vec4 uvRect = vec4(0, 0, 1, 1); // 기본은 그림 전체, 글자판은 한 칸만 선택
     vec4 color = vec4(1.0f, 1.0f, 1.0f, 1.0f);
 
     UIImage() = default;

@@ -26,7 +26,7 @@ class BookWorm;
 //   2. 가시에 닿으면 HP -1, 마지막 체크포인트로 (2D는 x·y, 3D는 x·y·z로 닿음 판단)
 //   3. 책벌레를 위에서 밟으면 처치하고 위로 튀어 오른다. 옆·아래에서 닿으면 HP -1, 반대쪽 위로 넉백 (닿음 판단은 가시와 같다)
 //   4. 발이 레벨의 killY보다 아래로 떨어지면 HP -1, 마지막 체크포인트로 (무적이어도)
-//   5. HP가 0이 되면 게임 오버. 화면 흐름이 아직 없어서 지금은 스테이지를 처음부터 다시 한다(임시)
+//   5. HP가 0이 되면 게임 오버. 현재 스테이지의 시작 상태로 복구하고, 게임 오버 화면에서 선택을 기다린다
 //  체크포인트가 하나도 없으면 레벨의 start(처음 발 위치)가 마지막 체크포인트다.
 //  체크포인트로 돌아가면 3D 게이지를 가득 채운다(팀 결정).
 //  적·가시에 닿은 피해는 TakeDamage로 받고, 그 뒤 1초 무적은 이 피해에만 적용한다(낙사에는 적용하지 않는다).
@@ -47,7 +47,7 @@ public:
 	//  toCheckpoint면 마지막 체크포인트로(가시). 아니면 knockbackDir(+1 오른쪽, -1 왼쪽) 쪽으로 넉백(책벌레)
 	void TakeDamage(bool toCheckpoint, float knockbackDir = 0.0f);
 	void ReturnToCheckpoint();			// HP는 그대로 두고 마지막 체크포인트로, 게이지 가득 (게이지 0 + 2D 복귀 불가, DimensionSwitch가 부른다)
-	void RestartStage();				// HP 3, 켜진 깃발을 끄고 처치한 책벌레를 되살려 start로 (게임 오버의 [다시 시작]이 부를 함수)
+	void RestartStage();				// HP 3, 켜진 깃발을 끄고 처치한 책벌레를 되살려 start로 (게임 오버에서 한 번 호출)
 	void ResetForNewLevel();			// 다음 레벨을 불러온 뒤: 새 깃발·killY·start를 찾고 HP 3 (StageFlow가 부른다, 기획서 3.3)
 
 	// ---- UI·화면 흐름이 읽는 값 ----

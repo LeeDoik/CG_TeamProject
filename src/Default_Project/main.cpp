@@ -4,6 +4,8 @@ using namespace std;
 /////////////씬 임포트/////////////
 #include "Default_Scene.h"
 #include "Game_Scene.h"
+#include "GameScreens.h"
+#include <filesystem>
 #include "ArtAssets.h"
 #include "Audio.h"
 ///////////////////////////////////
@@ -11,7 +13,7 @@ using namespace std;
 void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void CursorPosCallback(GLFWwindow* window, double xpos, double ypos);
-void InputProcess(GLFWwindow* window);
+void StepWorld(AppContext& ctx, ColliderManager& colliderManager);
 void DrawScene(GLFWwindow* window);
 Object* Instantiate(AppContext& ctx, string name);
 Object* FindObject(AppContext& ctx, string name);
@@ -30,6 +32,17 @@ map<string, Texture*> textureChache;
 map<string, Font*> fontChache;
 
 int main(int argc, char** argv) {
+	// --level stage2 / stage2.txt / Levels/stage2.txt 로 원하는 장을 바로 열 수 있다.
+	string requestedLevel;
+	for (int i = 1; i < argc; ++i) {
+		if (string(argv[i]) != "--level") continue;
+		if (++i == argc) { cerr << "Usage: --level <name>" << endl; return 1; }
+		std::filesystem::path path(argv[i]);
+		if (!path.has_extension()) path += ".txt";
+		if (!path.has_parent_path()) path = std::filesystem::path("Levels") / path;
+		if (!std::filesystem::is_regular_file(path)) { cerr << "Level not found: " << path << endl; return 1; }
+		requestedLevel = path.generic_string();
+	}
 	//GLFW 초기화
 	if (!glfwInit()) {
 		cerr << "GLFW 초기화 실패" << endl;
@@ -192,117 +205,69 @@ int main(int argc, char** argv) {
 
 	ColliderManager colliderManager(ctx);
 
-	//시간 초기화
-	ctx.time = glfwGetTime();
+	// 최초 프레임도 실제 출력 픽셀 크기에 맞춘다.
+	glfwGetFramebufferSize(window, &screenSize.width, &screenSize.height);
 
 	/////////////////////////씬 로드/////////////////////////
 
 	//Default_Scene defaultScene{screenSize};
 	//defaultScene.LoadScene(ctx);
 	Game_Scene gameScene{ screenSize };
+	if (!requestedLevel.empty()) gameScene.levelFile = requestedLevel;
 	gameScene.LoadScene(ctx);
+	GameScreens* screens = GameScreens::Attach(ctx, !requestedLevel.empty());
+	if (!screens) glfwSetWindowShouldClose(window, GLFW_TRUE);
+	double lastTick = glfwGetTime();
 
 	////////////////////////메인 루프////////////////////////
 
 	while (!glfwWindowShouldClose(window)) {
 		//시간 계산
 		double currentTime = glfwGetTime();
-		ctx.deltaTime = currentTime - ctx.time;
+		ctx.deltaTime = currentTime - lastTick;
 		ctx.deltaTime = std::min(ctx.deltaTime, 0.05); //델타타임 제한(너무 큰 값 방지)
-		ctx.time = currentTime;
+		lastTick = currentTime;
 
 		//입력 처리
 		ctx.inputManager.Update();
-		InputProcess(window);
 
 		//이벤트 처리
 		glfwPollEvents();
 
-		//Start 처리
-		for (auto& obj : ctx.Hierarchy) {
-			if (obj->isValid && !obj->isStarted) {
-				obj->isStarted = true;
-				obj->Start();
-			}
+		const MenuCommand command = screens->HandleInput(ctx.inputManager);
+		if (command == MenuCommand::Quit) break;
+		if (command == MenuCommand::Title) {
+			// 새 책은 첫 장부터 시작한다. 지난 장의 포인터 목록도 함께 비운다.
+			InputManager held = std::move(ctx.inputManager);
+			ctx = AppContext{};
+			ctx.inputManager = std::move(held);
+			gameScene.levelFile = "Levels/tutorial.txt";
+			gameScene.LoadScene(ctx);
+			screens = GameScreens::Attach(ctx, false);
+			if (!screens) break;
+			lastTick = glfwGetTime();
 		}
-
-		//Update 처리
-		for (auto& obj : ctx.Hierarchy) {
-			if (obj->isValid) obj->Update(ctx.deltaTime);
+		if (screens->IsPlaying()) {
+			ctx.time += ctx.deltaTime;
+			StepWorld(ctx, colliderManager);
+			screens->AfterWorldUpdate();
 		}
-
-		//충돌 감지
-		colliderManager.Update();
-
-		//추가할 오브젝트가 있다면 Hierarchy에 추가
-		if (!ctx.pendingHierarchy.empty()) {
-			for (auto& newObj : ctx.pendingHierarchy) {
-				ctx.Hierarchy.push_back(move(newObj));
-			}
-			ctx.pendingHierarchy.clear();
-		}
-
-		//추가할 충돌 감지 콜리전이 있다면 CollisionObjects에 추가
-		if (!ctx.pendingCollisionObjects.empty()) {
-			for (auto& newCol : ctx.pendingCollisionObjects) {
-				ctx.CollisionObjects.push_back(newCol);
-			}
-			ctx.pendingCollisionObjects.clear();
-		}
-
-		//추가할 카메라가 있다면 cameras에 추가
-		if (!ctx.pendingCameras.empty()) {
-			for (auto& newCam : ctx.pendingCameras) {
-				ctx.cameras.push_back(newCam);
-			}
-			ctx.pendingCameras.clear();
-		}
-
-		//제거할 오브젝트가 있다면 Hierarchy에서 제거
-		if (!ctx.pendingDestroyObjects.empty()) {
-			for (auto& targetObj : ctx.pendingDestroyObjects) {
-				//CollisionObjects에서도 제거
-				auto& collist = ctx.CollisionObjects;
-				collist.erase(remove_if(collist.begin(), collist.end(),
-					[targetObj](Collider* col) {
-						return col->gameObject == targetObj;
-					}),
-					collist.end());
-
-				//cameras에서도 제거
-				auto& camlist = ctx.cameras;
-				camlist.erase(remove_if(camlist.begin(), camlist.end(),
-					[targetObj](Camera* cam) {
-						return cam->gameObject == targetObj;
-					}),
-					camlist.end());
-
-				//부모 자식 관계 정리
-				Transform* targetTr = targetObj->GetComponent<Transform>();
-				if (targetTr && targetTr->parent != nullptr) {
-					auto& siblings = targetTr->parent->children;
-					siblings.erase(remove(siblings.begin(), siblings.end(), targetTr), siblings.end());
-				}
-
-				//Hierarchy에서 제거
-				auto& hierarchy = ctx.Hierarchy;
-				hierarchy.erase(remove_if(hierarchy.begin(), hierarchy.end(),
-					[targetObj](const unique_ptr<Object>& obj) { return obj.get() == targetObj; }),
-					hierarchy.end());
-			}
-			ctx.pendingDestroyObjects.clear();
-		}
+		else ctx.deltaTime = 0.0;
 
 		//화면 렌더링
 		DrawScene(window);
 	}
 
 	/////////////////////////루프 종료/////////////////////////
+	const int exitCode = screens ? 0 : 1;
+	//장면의 GPU 버퍼는 OpenGL 컨텍스트가 살아 있을 때 정리한다.
+	ctx = AppContext{};
+
 	//리소스 해제
 	Audio::Shutdown();
 	glfwDestroyWindow(window);
 	glfwTerminate();
-	return 0;
+	return exitCode;
 }
 
 void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
@@ -332,26 +297,100 @@ void CursorPosCallback(GLFWwindow* window, double xpos, double ypos)
 	//마우스 좌표를 OpenGL 좌표계로 변환
 	int width, height;
 	glfwGetWindowSize(window, &width, &height);
+	if (width <= 0 || height <= 0) return;
 
 	float glX = (xpos / width) * 2.0f - 1.0f;
 	float glY = 1.0f - (ypos / height) * 2.0f; //Y축 반전
 	ctx->inputManager.SetMousePosition(glX, glY);
 }
 
-void InputProcess(GLFWwindow* window)
+void StepWorld(AppContext& ctx, ColliderManager& colliderManager)
 {
-	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
-
-	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-		glfwSetWindowShouldClose(window, GL_TRUE);
+	//Start 처리
+	for (auto& obj : ctx.Hierarchy) {
+		if (obj->isValid && !obj->isStarted) {
+			obj->isStarted = true;
+			obj->Start();
+		}
 	}
-	/*else if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) {
-		glfwSetWindowShouldClose(window, GL_TRUE);
-	}*/
+
+	//Update 처리
+	for (auto& obj : ctx.Hierarchy) {
+		if (obj->isValid) obj->Update(ctx.deltaTime);
+	}
+
+	//충돌 감지
+	colliderManager.Update();
+
+	//추가할 오브젝트가 있다면 Hierarchy에 추가
+	if (!ctx.pendingHierarchy.empty()) {
+		for (auto& newObj : ctx.pendingHierarchy) {
+			ctx.Hierarchy.push_back(move(newObj));
+		}
+		ctx.pendingHierarchy.clear();
+	}
+
+	//추가할 충돌 감지 콜리전이 있다면 CollisionObjects에 추가
+	if (!ctx.pendingCollisionObjects.empty()) {
+		for (auto& newCol : ctx.pendingCollisionObjects) {
+			ctx.CollisionObjects.push_back(newCol);
+		}
+		ctx.pendingCollisionObjects.clear();
+	}
+
+	// UI 부품도 Start에서 등록을 신청하므로 같은 프레임 끝에 그리기 목록으로 옮긴다.
+	ctx.uiComponents.insert(ctx.uiComponents.end(), ctx.pendingUIComponents.begin(), ctx.pendingUIComponents.end());
+	ctx.pendingUIComponents.clear();
+
+	//추가할 카메라가 있다면 cameras에 추가
+	if (!ctx.pendingCameras.empty()) {
+		for (auto& newCam : ctx.pendingCameras) {
+			ctx.cameras.push_back(newCam);
+		}
+		ctx.pendingCameras.clear();
+	}
+
+	//제거할 오브젝트가 있다면 Hierarchy에서 제거
+	if (!ctx.pendingDestroyObjects.empty()) {
+		for (auto& targetObj : ctx.pendingDestroyObjects) {
+			//CollisionObjects에서도 제거
+			auto& collist = ctx.CollisionObjects;
+			collist.erase(remove_if(collist.begin(), collist.end(),
+				[targetObj](Collider* col) {
+					return col->gameObject == targetObj;
+				}),
+				collist.end());
+
+			//cameras에서도 제거
+			auto& camlist = ctx.cameras;
+			camlist.erase(remove_if(camlist.begin(), camlist.end(),
+				[targetObj](Camera* cam) {
+					return cam->gameObject == targetObj;
+				}),
+				camlist.end());
+
+			std::erase_if(ctx.uiComponents, [targetObj](UIComponent* ui) { return ui->gameObject == targetObj; });
+
+			//부모 자식 관계 정리
+			Transform* targetTr = targetObj->GetComponent<Transform>();
+			if (targetTr && targetTr->parent != nullptr) {
+				auto& siblings = targetTr->parent->children;
+				siblings.erase(remove(siblings.begin(), siblings.end(), targetTr), siblings.end());
+			}
+
+			//Hierarchy에서 제거
+			auto& hierarchy = ctx.Hierarchy;
+			hierarchy.erase(remove_if(hierarchy.begin(), hierarchy.end(),
+				[targetObj](const unique_ptr<Object>& obj) { return obj.get() == targetObj; }),
+				hierarchy.end());
+		}
+		ctx.pendingDestroyObjects.clear();
+	}
 }
 
 void DrawScene(GLFWwindow* window)
 {
+	if (screenSize.width <= 0 || screenSize.height <= 0) return;
 	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
 
 	//버퍼 초기화
@@ -364,12 +403,10 @@ void DrawScene(GLFWwindow* window)
 		if (cam && cam->gameObject && cam->gameObject->isValid) activeCameras.push_back(cam);
 	}
 
-	//카메라가 없을때 배경색으로 화면 초기화 후 버퍼 스왑
+	//카메라가 없으면 배경색을 지우고 UI를 그린다
 	if (activeCameras.empty()) {
 		glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		glfwSwapBuffers(window);
-		return;
 	}
 
 	//카메라 우선순위에 따라 정렬

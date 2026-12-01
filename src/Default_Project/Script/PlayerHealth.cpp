@@ -221,9 +221,7 @@ void PlayerHealth::GameOver() {
 	++gameOverCount;
 	cout << "[HP] 0 → 게임 오버" << endl;
 
-	// [연결 지점] 게임 오버 화면(화면 흐름·상태 머신, 임성진 담당, 기획서 3.3·7.1):
-	//  화면이 생기면 아래 RestartStage()를 지우고, GetGameOverCount()가 바뀐 것을 보고 게임을 멈춘 뒤 게임 오버 화면을 띄운다.
-	//  [다시 시작] 버튼이 RestartStage()를 부르면 된다. 지금은 화면이 없어서 바로 스테이지를 처음부터 다시 한다(임시).
+	// 기존 시작점 복구는 여기서 한 번만 한다. UI는 횟수 변화를 보고 다음 프레임부터 다시 하기를 기다린다.
 	RestartStage();
 }
 

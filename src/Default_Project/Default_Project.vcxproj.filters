@@ -198,6 +198,9 @@
     <ClInclude Include="Script\PageFragment.h">
       <Filter>Script</Filter>
     </ClInclude>
+    <ClInclude Include="Script\GameScreens.h">
+      <Filter>Script</Filter>
+    </ClInclude>
     <ClInclude Include="Script\StageFlow.h">
       <Filter>Script</Filter>
     </ClInclude>
@@ -351,6 +354,9 @@
       <Filter>Script</Filter>
     </ClCompile>
     <ClCompile Include="Script\MovingPlatform.cpp">
+      <Filter>Script</Filter>
+    </ClCompile>
+    <ClCompile Include="Script\GameScreens.cpp">
       <Filter>Script</Filter>
     </ClCompile>
     <ClCompile Include="Script\StageFlow.cpp">

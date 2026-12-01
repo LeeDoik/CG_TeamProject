@@ -26,7 +26,7 @@ void UIImage::RenderUI(const mat4& orthoProj)
 
     glUniformMatrix4fv(glGetUniformLocation(shader, "uProjection"), 1, GL_FALSE, &orthoProj[0][0]);
     glUniformMatrix4fv(glGetUniformLocation(shader, "uModel"), 1, GL_FALSE, &model[0][0]);
-    glUniform4f(glGetUniformLocation(shader, "uUVRect"), 0.0f, 0.0f, 1.0f, 1.0f);
+    glUniform4fv(glGetUniformLocation(shader, "uUVRect"), 1, &uvRect[0]);
     glUniform4fv(glGetUniformLocation(shader, "uColor"), 1, &color[0]);
     glUniform1f(glGetUniformLocation(shader, "uFillAmount"), 1.0f);
     glUniform1i(glGetUniformLocation(shader, "uIsFont"), 0);
