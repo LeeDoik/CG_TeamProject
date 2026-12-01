@@ -84,6 +84,10 @@ void ViewTransition::ResetTo2D() {
 	viewT = 0.0f;
 	shakeTimer = 0.0f;
 	bounceTimer = 0.0f;
+	SnapFocusToTarget();
+}
+
+void ViewTransition::SnapFocusToTarget() {
 	if (target) focus = target->worldPosition;
 	UpdateCamera(0.0f);
 }

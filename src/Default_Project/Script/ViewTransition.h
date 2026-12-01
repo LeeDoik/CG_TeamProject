@@ -65,6 +65,7 @@ public:
 	void BeginTransition(ViewMode to);	// to 모드로 0.5초 전환을 시작한다 (조건 검사는 부르는 쪽에서)
 	void Shake(float duration);			// duration초 동안 화면을 흔든다 (전환 막힘)
 	void Bounce();						// 전환 막힘: 책이 펼치려다(2D) / 접으려다(3D) 걸려서 튕겨 돌아온다 (그림만)
+	void SnapFocusToTarget(); // 순간이동 직후 낙하 중의 추적 위치를 버린다.
 	void ResetTo2D();					// 전환 없이 바로 2D, 카메라도 플레이어에 바로 붙인다 (다음 레벨, StageFlow가 부른다)
 
 	// ---- 책 펼침 연출: 렌더러가 그릴 때 부른다 ----
