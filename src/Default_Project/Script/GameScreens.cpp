@@ -529,5 +529,5 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 		}
 	}
 	if (!IsPlaying()) DrawMenu(proj);
-	DrawPageTurn(proj, FramebufferSize() / scale);
+	if (screen != GameScreen::Pause) DrawPageTurn(proj, FramebufferSize() / scale);
 }
