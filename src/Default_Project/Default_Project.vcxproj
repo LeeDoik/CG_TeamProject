@@ -81,7 +81,7 @@
     <ClInclude Include="Utility\ObjImporter.h" />
     <ClInclude Include="Utility\SceneLoader.h" />
     <ClInclude Include="Utility\ShaderManager.h" />
-    <ClInclude Include="Utility\stb_image.h" />
+    <ClInclude Include="dependencies\include\stb\stb_image.h" />
     <ClInclude Include="Utility\stb_truetype.h" />
   </ItemGroup>
   <ItemGroup>

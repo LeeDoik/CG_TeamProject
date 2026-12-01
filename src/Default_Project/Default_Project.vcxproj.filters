@@ -240,7 +240,7 @@
     <ClInclude Include="Data_Structure\UIComponent.h">
       <Filter>Data_Structure\Header</Filter>
     </ClInclude>
-    <ClInclude Include="Utility\stb_image.h">
+    <ClInclude Include="dependencies\include\stb\stb_image.h">
       <Filter>Utility\Header</Filter>
     </ClInclude>
     <ClInclude Include="Utility\stb_truetype.h">
