@@ -433,7 +433,7 @@ namespace {
 	};
 	const float kBackdropClipBottom = -1.6f;
 
-	// Level 오브젝트에 붙이는 그림: 배경판(뒤 → 앞), 책 무대(책·그림자·장식·앞 수풀), 밟힌 책벌레.
+	// Level 오브젝트에 붙이는 그림: 책, 배경판(뒤 → 앞), 그림자·장식·앞 수풀, 밟힌 책벌레.
 	//  Level에 SpriteRenderer가 붙으므로 main.cpp DrawScene에서 스프라이트 묶음(불투명 물체 다음)에 들어간다.
 	//  그 묶음은 z가 작은 것부터 그리므로 Level을 z -100에 두어 배경판을 다른 스프라이트(캐릭터 등)보다 먼저 그린다.
 	//  나중에 그리면 캐릭터 가장자리의 반투명 픽셀이 이미 깊이를 써서, 그 뒤 배경이 빠지고 크림색 테두리가 남는다.
@@ -449,6 +449,9 @@ namespace {
 		unfold->order = 0.0f;
 		unfold->depthScale = 1.0f;
 
+		// 책의 불투명한 면이 깊이를 먼저 기록한다. 뒤 이음새만 깊이를 쓰지 않아 그 위에 배경 그림이 이어진다.
+		BookBase* book = levelObj->AddComponent<BookBase>();
+		book->Build(level);
 		string folder = ArtAssets::BackdropFolder(level.theme);
 		if (!folder.empty()) {
 			for (const BackdropSpec& spec : kBackdrops) {
@@ -477,11 +480,7 @@ namespace {
 			}
 		}
 
-		// [비주얼 다듬기] 책 무대 (Script/BookStage.h). 붙인 순서대로 그린다: 책 → 발밑 그림자 → 장식 → 앞 수풀 띠.
-		//  모두 Level 오브젝트의 컴포넌트라 장면 오브젝트 수는 그대로다. 그림이 없으면 그 부분만 건너뛴다
-		BookBase* book = levelObj->AddComponent<BookBase>();
-		book->Build(level);
-		levelObj->AddComponent<FootShadow>()->book = book;
+		levelObj->AddComponent<FootShadow>();
 		levelObj->AddComponent<StageDecor>()->Build(level, *book, ArtAssets::DecorFolder(level.theme));
 		FrontBushes* front = levelObj->AddComponent<FrontBushes>();
 		front->book = book;

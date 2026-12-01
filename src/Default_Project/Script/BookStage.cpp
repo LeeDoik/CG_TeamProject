@@ -122,6 +122,79 @@ namespace {
 		return a.lo.x < b.hi.x && a.hi.x > b.lo.x && a.lo.y < b.hi.y && a.hi.y > b.lo.y && a.lo.z < b.hi.z && a.hi.z > b.lo.z;
 	}
 	Box CenterBox(vec3 c, vec3 size) { return { c - 0.5f * size, c + 0.5f * size }; }
+	// 종이 밑받침은 실제 바닥의 바깥 둘레에만 보인다. 이웃 발판이 더 낮으면 높이 차만 보인다.
+	void BuildFootings(PaperBatch& mesh, const LevelData& level, float pageTop, float bed, GLuint texture, vec3 light) {
+		vector<Box> blocks;
+		vector<float> xs, zs;
+		for (const LevelBox& block : level.blocks) {
+			Box b = CenterBox(block.center, block.size);
+			if (b.lo.y > pageTop + 0.01f || b.hi.y <= bed) continue; // 떠 있는 선반 아래는 비워 둔다
+			blocks.push_back(b);
+			xs.insert(xs.end(), { b.lo.x, b.hi.x });
+			zs.insert(zs.end(), { b.lo.z, b.hi.z });
+		}
+		if (blocks.empty()) return;
+		auto sortEdges = [](vector<float>& edges) {
+			std::sort(edges.begin(), edges.end());
+			edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+		};
+		sortEdges(xs);
+		sortEdges(zs);
+		// 모든 블록 경계에서 잘랐으므로 칸의 중앙 한 점으로 전체 칸의 지지 여부를 알 수 있다.
+		struct Column { float underside, top; };
+		int nx = static_cast<int>(xs.size()) - 1, nz = static_cast<int>(zs.size()) - 1;
+		int stride = nx + 2; // 빈 테두리 한 칸을 두어 무대 바깥도 같은 방법으로 비교한다
+		vector<Column> columns(stride * (nz + 2), { bed, bed });
+		for (int z = 0; z < nz; ++z) for (int x = 0; x < nx; ++x) {
+			float cx = (xs[x] + xs[x + 1]) * 0.5f, cz = (zs[z] + zs[z + 1]) * 0.5f;
+			Column& c = columns[(z + 1) * stride + x + 1];
+			for (const Box& b : blocks) {
+				if (cx < b.lo.x || cx >= b.hi.x || cz < b.lo.z || cz >= b.hi.z) continue;
+				float bottom = std::max(b.lo.y, bed);
+				c.underside = c.top == bed ? bottom : std::min(c.underside, bottom);
+				c.top = std::max(c.top, b.hi.y);
+			}
+		}
+		int front = mesh.AddGroup(texture, vec4(light * vec3(0.76f, 0.67f, 0.55f), 1.0f), 0, true);
+		int side = mesh.AddGroup(texture, vec4(light * vec3(0.63f, 0.54f, 0.43f), 1.0f), 0, true);
+		auto face = [&](vec2 a, vec2 b, float bottom, float top, bool acrossX) {
+			if (top <= bottom) return;
+			// 단면 무늬 한 장은 높이 0.94칸. 긴 벽에서도 종이 한 겹의 두께가 같다.
+			const float band = 0.94f;
+			float u = (acrossX ? a.x : a.y) / (4.0f * band), v = (acrossX ? b.x : b.y) / (4.0f * band);
+			int first = static_cast<int>(std::floor((bottom - bed) / band));
+			int end = static_cast<int>(std::ceil((top - bed) / band));
+			for (int k = first; k < end; ++k) {
+				float origin = bed + band * k;
+				float lo = std::max(bottom, origin), hi = std::min(top, origin + band);
+				if (hi <= lo) continue;
+				float lowV = (lo - origin) / band, highV = (hi - origin) / band;
+				if (k % 2) { lowV = 1.0f - lowV; highV = 1.0f - highV; }
+				mesh.Quad(acrossX ? front : side, vec3(a.x, lo, a.y), vec3(b.x, lo, b.y),
+					vec3(b.x, hi, b.y), vec3(a.x, hi, a.y), vec2(u, lowV), vec2(v, lowV), vec2(v, highV), vec2(u, highV));
+			}
+		};
+		// 그림자 그림 중앙에서 가장자리까지를 좁은 띠로 써서, 밑종이에 닿는 단면 아래만 부드럽게 어둡힌다.
+		int shade = mesh.AddGroup(TexId(ArtAssets::ShadowTexture()), vec4(1, 1, 1, 0.78f), 0.003f, false, true);
+		auto edge = [&](const Column& c, const Column& neighbor, vec2 a, vec2 b, vec2 outward) {
+			face(a, b, neighbor.top, c.underside, outward.y != 0.0f);
+			if (neighbor.top != bed) return;
+			vec2 offset = outward * 0.62f;
+			mesh.Quad(shade, vec3(a.x, bed, a.y), vec3(b.x, bed, b.y), vec3(b.x + offset.x, bed, b.y + offset.y),
+				vec3(a.x + offset.x, bed, a.y + offset.y), vec2(0.5f), vec2(0.5f), vec2(0.5f, 0.64f), vec2(0.5f, 0.64f));
+		};
+		for (int z = 0; z < nz; ++z) for (int x = 0; x < nx; ++x) {
+			int i = (z + 1) * stride + x + 1;
+			const Column& c = columns[i];
+			if (c.top == bed) continue;
+			float left = xs[x], right = xs[x + 1], back = zs[z], ahead = zs[z + 1];
+			edge(c, columns[i - stride], {left, back}, {right, back}, {0, -1});
+			edge(c, columns[i + stride], {left, ahead}, {right, ahead}, {0, 1});
+			edge(c, columns[i - 1], {left, back}, {left, ahead}, {-1, 0});
+			edge(c, columns[i + 1], {right, back}, {right, ahead}, {1, 0});
+		}
+	}
+
 }
 
 // ======================================================================
@@ -241,7 +314,10 @@ void PaperBatch::Draw(Camera* camera, const mat4& model) {
 void BookBase::Build(const LevelData& level) {
 	built = false;
 	batch.groups.clear();
-	holes.clear();
+	lowPage.groups.clear();
+	lowBackdrop.groups.clear();
+	footings.groups.clear();
+	lowSpans.clear();
 	profile.clear();
 	if (level.blocks.empty()) return;
 
@@ -290,69 +366,22 @@ void BookBase::Build(const LevelData& level) {
 	vector<float> arc(profile.size(), 0.0f);	// 단면을 따라 잰 길이 (종이 그림 세로 좌표)
 	for (size_t i = 1; i < profile.size(); ++i) arc[i] = arc[i - 1] + length(profile[i] - profile[i - 1]);
 
-	// ---- 파낸 곳(구멍) 1: 윗면이 종이 면 높이 이하인 블록(낮은 바닥, 스테이지 2 가시 구덩이)이 있는 x 구간 ----
-	//  그 블록 뒤 0.5칸부터 책 앞 끝까지(앞 가장자리도 끊는다), 그 블록 아랫면(표지 위까지만) 높이로 판다
-	vector<Hole> lows;
+	// 접힌 책은 정면에서 낮은 가시밭을 가리지 않아야 한다. 이 x 구간은 2D 앞 띠에만 쓴다.
+	openPageY = level.hasKillY ? pageTop - recess : pageTop;
+	vector<LowSpan> lows;
 	for (const LevelBox& b : level.blocks) {
-		float top = b.center.y + 0.5f * b.size.y;
-		if (top > pageTop + 0.01f) continue;
-		Hole r;
-		r.xMin = std::max(b.center.x - 0.5f * b.size.x - holeSkin, x0 + 1.0f);
-		r.xMax = std::min(b.center.x + 0.5f * b.size.x + holeSkin, x1 - 1.0f);
-		r.floorY = std::max(b.center.y - 0.5f * b.size.y, pageBottom);
-		r.backZ = std::clamp(b.center.z - 0.5f * b.size.z - 0.5f, backZ, flatEnd);
-		r.frontZ = frontZ;
-		r.throughFront = true;
-		if (r.xMax > r.xMin) lows.push_back(r);
+		Box box = CenterBox(b.center, b.size);
+		if (box.hi.y > pageTop + 0.01f) continue;
+		lows.push_back({ box.lo.x - 0.02f, box.hi.x + 0.02f, box.lo.z - 0.5f });
+		openPageY = std::min(openPageY, box.lo.y - 0.15f);
 	}
-	std::sort(lows.begin(), lows.end(), [](const Hole& a, const Hole& b) { return a.xMin < b.xMin; });
-	for (const Hole& r : lows) {
-		if (!holes.empty() && r.xMin <= holes.back().xMax) {
-			Hole& m = holes.back();
-			m.xMax = std::max(m.xMax, r.xMax);
-			m.floorY = std::min(m.floorY, r.floorY);
-			m.backZ = std::min(m.backZ, r.backZ);
+	std::sort(lows.begin(), lows.end(), [](LowSpan a, LowSpan b) { return a.left < b.left; });
+	for (LowSpan r : lows) {
+		if (!lowSpans.empty() && r.left <= lowSpans.back().right) {
+			lowSpans.back().right = std::max(lowSpans.back().right, r.right);
+			lowSpans.back().back = std::min(lowSpans.back().back, r.back);
 		}
-		else holes.push_back(r);
-	}
-
-	// ---- 파낸 곳(구멍) 2: 구덩이 = 종이 면 높이에 블록이 없는 x 구간 (떨어지면 killY까지 떨어지는 곳) ----
-	//  종이 면 높이에 닿는 블록(아랫면이 종이 면 + 0.5칸 이하: 바닥 발판·기둥·낮은 바닥)이 하나도 없는 x 구간이다.
-	//  선반처럼 떠 있는 블록 아래도 구덩이다(레벨 주석 "선반 아래는 구덩이"). killY가 없는 레벨은 떨어져도 죽지 않으므로 파지 않는다.
-	//  무대 뒤 끝 0.5칸 뒤부터 무대 앞 끝 0.2칸 앞까지 책장·표지를 뚫어 책상까지 판다(바닥은 어둡게).
-	//  책 앞 가장자리(둥근 종이·책장 단면·표지)는 남긴다 → 2D(정면)에서는 앞 가장자리가 구멍을 가려 화면 아래 띠가 끊기지 않는다
-	if (level.hasKillY) {
-		vector<pair<float, float>> ground;
-		for (const LevelBox& b : level.blocks) {
-			if (b.center.y - 0.5f * b.size.y > pageTop + 0.5f) continue;
-			ground.push_back({ b.center.x - 0.5f * b.size.x, b.center.x + 0.5f * b.size.x });
-		}
-		std::sort(ground.begin(), ground.end());
-		vector<pair<float, float>> covered;
-		for (auto& g : ground) {
-			if (!covered.empty() && g.first <= covered.back().second + 1e-3f) covered.back().second = std::max(covered.back().second, g.second);
-			else covered.push_back(g);
-		}
-		for (size_t i = 0; i + 1 < covered.size(); ++i) {
-			float a = covered[i].second, b = covered[i + 1].first;
-			if (b - a < 0.3f) continue;
-			Hole p;
-			p.xMin = a - holeSkin;
-			p.xMax = b + holeSkin;
-			p.floorY = std::clamp(level.killY, coverBottom, pageTop - 0.5f);
-			p.backZ = std::max(backZ + 0.5f, stageBack - 0.5f);
-			p.frontZ = std::min(flatEnd - 0.3f, stageFront + 0.2f);
-			p.throughFront = false;
-			holes.push_back(p);
-		}
-	}
-	// x 순서로 놓고, 맞닿은 두 구멍(얇게 넓힌 만큼 겹친다)은 가운데에서 나눈다
-	std::sort(holes.begin(), holes.end(), [](const Hole& a, const Hole& b) { return a.xMin < b.xMin; });
-	for (size_t i = 0; i + 1 < holes.size(); ++i) {
-		if (holes[i + 1].xMin < holes[i].xMax) {
-			float m = 0.5f * (holes[i + 1].xMin + holes[i].xMax);
-			holes[i].xMax = holes[i + 1].xMin = m;
-		}
+		else lowSpans.push_back(r);
 	}
 
 	// ---- 그림 ----
@@ -377,17 +406,10 @@ void BookBase::Build(const LevelData& level) {
 	tableTint *= vec4(themeLight, 1.0f);
 
 	auto shade = [](vec4 c, float k) { return vec4(vec3(c) * k, c.a); };
-	const int gTop = batch.AddGroup(TexId(pageTex), pageTint, 0.0f, true);
+	const int gTop = batch.AddGroup(TexId(pageTex), pageTint * vec4(0.75f, 0.68f, 0.59f, 1.0f), 0.0f, true);
 	const int gCurve = batch.AddGroup(TexId(pageTex), shade(pageTint, 0.96f), 0.0f, true);
 	const int gEdge = batch.AddGroup(TexId(edgeTex), shade(edgeTint, 0.94f), 0.0f, true);
 	const int gCap = batch.AddGroup(TexId(edgeTex), shade(edgeTint, 0.84f), 0.0f, true);
-	const int gHoleFloor = batch.AddGroup(TexId(pageTex), shade(pageTint, 0.80f), 0.0f, true);
-	const int gHoleWall = batch.AddGroup(TexId(edgeTex), shade(edgeTint, 0.70f), 0.0f, true);
-	// 구덩이: 벽은 낮은 바닥보다 어둡게, 바닥(책상 높이)은 아주 어둡게 해서 깊어 보이게. 바닥은 책상 윗면과 같은 높이라 overlay(깊이를 조금 당김)
-	const int gPitWall = batch.AddGroup(TexId(edgeTex), shade(edgeTint, 0.58f), 0.0f, true);
-	const int gPitCover = batch.AddGroup(TexId(coverTex), shade(coverTint, 0.55f), 0.0f, true);
-	const int gPitFloor = tableTex ? batch.AddGroup(TexId(tableTex), shade(tableTint, 0.40f), 0.0f, true, true)
-		: batch.AddGroup(TexId(coverTex), shade(coverTint, 0.40f), 0.0f, true, true);
 	const int gCoverTop = batch.AddGroup(TexId(coverTex), coverTint, 0.0f, true);
 	const int gCoverFront = batch.AddGroup(TexId(coverTex), shade(coverTint, 0.92f), 0.0f, true);
 	const int gCoverSide = batch.AddGroup(TexId(coverTex), shade(coverTint, 0.80f), 0.0f, true);
@@ -395,116 +417,65 @@ void BookBase::Build(const LevelData& level) {
 	const int gTableFront = tableTex ? batch.AddGroup(TexId(tableTex), shade(tableTint, 0.80f), 0.0f, true) : -1;
 	const int gStitch = stitchTex ? batch.AddGroup(TexId(stitchTex), vec4(1.0f), 0.05f, false, true) : -1;
 
-	const float yEdgeTop = profile.back().y;	// 둥근 가장자리 끝 = 책장 단면 윗변
-	const float T = pageTile;
+	lowPage.groups = batch.groups; // 정점이 들어가기 전, 같은 그림 묶음 번호를 쓴다
+	if (openPageY < pageTop) {
+		Texture* layers = ArtAssets::Optional("Textures/Tiles/layered_edge.png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);
+		BuildFootings(footings, level, pageTop, openPageY, TexId(layers ? layers : edgeTex), themeLight);
+		// 뒤쪽 접힌 종이가 배경판 아랫선까지 닿아, 책이 내려가도 그 사이로 배경색이 새지 않는다.
+		int hinge = footings.AddGroup(TexId(pageTex), pageTint * vec4(0.61f, 0.57f, 0.41f, 1), 0, false);
+		float lip = (pageTop - openPageY) / pageTile;
+		footings.Quad(hinge, vec3(x0, openPageY, backZ), vec3(x1, openPageY, backZ),
+			vec3(x1, pageTop, backZ - 0.8f), vec3(x0, pageTop, backZ - 0.8f),
+			vec2(x0 / pageTile, 0), vec2(x1 / pageTile, 0), vec2(x1 / pageTile, lip), vec2(x0 / pageTile, lip));
+		footings.Upload(false);
+	}
 
-	// 종이 면(평평한 곳 + 둥근 곳) 한 x 구간을 단면의 z가 zLo ~ zHi인 부분만 그린다(구멍 앞뒤에서 자른다)
-	auto pageSurface = [&](float a, float b, float zLo, float zHi) {
+	const float yEdgeTop = profile.back().y;
+	const float T = pageTile;
+	// 한 x 구간의 종이 면과 둥근 테두리. 열린 책의 밑판은 모든 구간에서 한 높이다.
+	auto pageSurface = [&](PaperBatch& dest, float a, float b) {
 		for (size_t k = 0; k + 1 < profile.size(); ++k) {
 			vec2 p = profile[k], q = profile[k + 1];
-			float sp = arc[k], sq = arc[k + 1];
-			if (q.x <= zLo || p.x >= zHi) continue;
-			if (p.x < zLo) { float t = (zLo - p.x) / (q.x - p.x); p = mix(p, q, t); sp = mix(sp, sq, t); }
-			if (q.x > zHi) { float t = (zHi - p.x) / (q.x - p.x); q = mix(p, q, t); sq = mix(sp, sq, t); }
-			int g = (k == 0) ? gTop : gCurve;
-			batch.Quad(g, vec3(a, p.y, p.x), vec3(b, p.y, p.x), vec3(b, q.y, q.x), vec3(a, q.y, q.x),
-				vec2(a / T, sp / T), vec2(b / T, sp / T), vec2(b / T, sq / T), vec2(a / T, sq / T));
+			dest.Quad(k == 0 ? gTop : gCurve, vec3(a, p.y, p.x), vec3(b, p.y, p.x), vec3(b, q.y, q.x), vec3(a, q.y, q.x),
+				vec2(a / T, arc[k] / T), vec2(b / T, arc[k] / T), vec2(b / T, arc[k + 1] / T), vec2(a / T, arc[k + 1] / T));
 		}
 	};
 	// 수직 면 (z 고정) x a~b, y lo~hi. 단면 그림은 가로로 되풀이, 세로는 면 높이에 한 장
-	auto frontFace = [&](int g, float z, float a, float b, float ylo, float yhi, float tile) {
+	auto frontFace = [&](PaperBatch& dest, int g, float z, float a, float b, float ylo, float yhi, float tile) {
 		if (yhi <= ylo + 1e-4f || b <= a) return;
-		batch.Quad(g, vec3(a, ylo, z), vec3(b, ylo, z), vec3(b, yhi, z), vec3(a, yhi, z),
+		dest.Quad(g, vec3(a, ylo, z), vec3(b, ylo, z), vec3(b, yhi, z), vec3(a, yhi, z),
 			vec2(a / tile, 0.0f), vec2(b / tile, 0.0f), vec2(b / tile, 1.0f), vec2(a / tile, 1.0f));
 	};
-	// 옆면 (x 고정): 위 끝은 단면을 따라, 아래 끝은 yFloor. 단면의 z가 zFrom ~ zTo인 부분만
-	auto sideWall = [&](int g, float x, float yFloor, float zFrom, float zTo) {
-		float hTotal = pageTop - yFloor;
+	// 책 양 끝과 낮은 구간 안쪽의 책장 단면
+	auto sideWall = [&](float x) {
 		for (size_t k = 0; k + 1 < profile.size(); ++k) {
 			vec2 p = profile[k], q = profile[k + 1];
-			if (q.x <= zFrom || p.x >= zTo) continue;
-			if (p.x < zFrom) p = mix(p, q, (zFrom - p.x) / (q.x - p.x));
-			if (q.x > zTo) q = mix(p, q, (zTo - p.x) / (q.x - p.x));
-			batch.Quad(g, vec3(x, yFloor, p.x), vec3(x, yFloor, q.x), vec3(x, q.y, q.x), vec3(x, p.y, p.x),
-				vec2(p.x / edgeTile, 0.0f), vec2(q.x / edgeTile, 0.0f),
-				vec2(q.x / edgeTile, (q.y - yFloor) / hTotal), vec2(p.x / edgeTile, (p.y - yFloor) / hTotal));
+			batch.Quad(gCap, vec3(x, pageBottom, p.x), vec3(x, pageBottom, q.x), vec3(x, q.y, q.x), vec3(x, p.y, p.x),
+				vec2(p.x / edgeTile, 0), vec2(q.x / edgeTile, 0),
+				vec2(q.x / edgeTile, (q.y - pageBottom) / (pageTop - pageBottom)), vec2(p.x / edgeTile, (p.y - pageBottom) / (pageTop - pageBottom)));
 		}
 	};
 
-	// 구멍 벽: 책장 높이(표지 윗면 위)는 책장 단면, 그 아래(구덩이가 표지를 뚫은 곳)는 표지 단면. 구덩이 벽은 낮은 바닥 벽보다 어둡다
-	auto wallGroup = [&](const Hole& h) { return h.throughFront ? gHoleWall : gPitWall; };
-	auto zFrontOf = [&](const Hole& h) { return h.throughFront ? frontZ : h.frontZ; };
-	// 앞뒤 벽 (z 고정) y lo ~ hi
-	auto holeWallZ = [&](const Hole& h, float z, float ylo, float yhi) {
-		frontFace(wallGroup(h), z, h.xMin, h.xMax, std::max(ylo, pageBottom), yhi, edgeTile);
-		frontFace(gPitCover, z, h.xMin, h.xMax, ylo, std::min(yhi, pageBottom), coverTile);
-	};
-	// 옆벽 (x 고정) z zFrom ~ zTo, 바닥 yFloor에서 종이 면(단면)까지
-	auto holeWallX = [&](const Hole& h, float x, float zFrom, float zTo) {
-		if (zTo <= zFrom + 1e-4f) return;
-		sideWall(wallGroup(h), x, std::max(h.floorY, pageBottom), zFrom, zTo);
-		if (h.floorY < pageBottom) {
-			batch.Quad(gPitCover, vec3(x, h.floorY, zFrom), vec3(x, h.floorY, zTo), vec3(x, pageBottom, zTo), vec3(x, pageBottom, zFrom),
-				vec2(zFrom / coverTile, 0.0f), vec2(zTo / coverTile, 0.0f), vec2(zTo / coverTile, 1.0f), vec2(zFrom / coverTile, 1.0f));
-		}
-	};
-	// 옆벽: 이웃이 막힌 종이면 구멍 깊이 전체. 이웃도 구멍이면 겹치지 않는 z 구간만 전체, 겹치는 구간은 이웃 바닥이 더 높을 때 그 턱만
-	auto holeSide = [&](const Hole& h, float x, const Hole* n) {
-		float zb = h.backZ, zf = zFrontOf(h);
-		if (!n) { holeWallX(h, x, zb, zf); return; }
-		float ob = std::max(zb, n->backZ), of = std::min(zf, zFrontOf(*n));
-		if (of <= ob) { holeWallX(h, x, zb, zf); return; }
-		holeWallX(h, x, zb, ob);
-		holeWallX(h, x, of, zf);
-		if (n->floorY > h.floorY + 1e-4f) {
-			float y0 = h.floorY, y1 = n->floorY;
-			auto piece = [&](int g, float ylo, float yhi, float tile) {
-				if (yhi <= ylo + 1e-4f) return;
-				batch.Quad(g, vec3(x, ylo, ob), vec3(x, ylo, of), vec3(x, yhi, of), vec3(x, yhi, ob),
-					vec2(ob / tile, 0.0f), vec2(of / tile, 0.0f), vec2(of / tile, 1.0f), vec2(ob / tile, 1.0f));
-			};
-			piece(wallGroup(h), std::max(y0, pageBottom), y1, edgeTile);
-			piece(gPitCover, y0, std::min(y1, pageBottom), coverTile);
-		}
-	};
-
-	// x 구간: 보통 구간과 구멍 구간이 번갈아 온다
-	auto normalSpan = [&](float a, float b) {
+	auto leaf = [&](PaperBatch& dest, float a, float b) {
 		if (b <= a) return;
-		pageSurface(a, b, -1e9f, 1e9f);
-		frontFace(gEdge, frontZ, a, b, pageBottom, yEdgeTop, edgeTile);
+		pageSurface(dest, a, b);
+		frontFace(dest, gEdge, frontZ, a, b, pageBottom, yEdgeTop, edgeTile);
 	};
-	auto holeSpan = [&](const Hole& h, const Hole* left, const Hole* right) {
-		float zf = zFrontOf(h);
-		// 남은 종이 면: 구멍 뒤, (구덩이면) 구멍 앞 가장자리
-		pageSurface(h.xMin, h.xMax, -1e9f, h.backZ);
-		if (!h.throughFront) pageSurface(h.xMin, h.xMax, h.frontZ, 1e9f);
-		// 책 앞면(책장 단면): 낮은 바닥은 그 바닥 아래만, 구덩이는 그대로
-		frontFace(gEdge, frontZ, h.xMin, h.xMax, pageBottom, h.throughFront ? h.floorY : yEdgeTop, edgeTile);
-		// 바닥: 낮은 바닥은 종이, 구덩이는 어두운 책상(책상 윗면과 같은 높이라 overlay로 그린다)
-		int gFloor = h.throughFront ? gHoleFloor : gPitFloor;
-		batch.Quad(gFloor, vec3(h.xMin, h.floorY, h.backZ), vec3(h.xMax, h.floorY, h.backZ), vec3(h.xMax, h.floorY, zf), vec3(h.xMin, h.floorY, zf),
-			vec2(h.xMin / T, h.backZ / T), vec2(h.xMax / T, h.backZ / T), vec2(h.xMax / T, zf / T), vec2(h.xMin / T, zf / T));
-		// 뒷벽, (구덩이면) 앞벽, 양 옆벽
-		holeWallZ(h, h.backZ, h.floorY, pageTop);
-		if (!h.throughFront) holeWallZ(h, h.frontZ, h.floorY, pageTop);
-		holeSide(h, h.xMin, left);
-		holeSide(h, h.xMax, right);
-	};
+	int wellWall = lowBackdrop.AddGroup(TexId(edgeTex), shade(edgeTint, 0.70f), 0, true);
 	float cur = x0;
-	for (size_t i = 0; i < holes.size(); ++i) {
-		const Hole& h = holes[i];
-		normalSpan(cur, h.xMin);
-		const Hole* left = (i > 0 && std::abs(holes[i - 1].xMax - h.xMin) < 1e-4f) ? &holes[i - 1] : nullptr;
-		const Hole* right = (i + 1 < holes.size() && std::abs(holes[i + 1].xMin - h.xMax) < 1e-4f) ? &holes[i + 1] : nullptr;
-		holeSpan(h, left, right);
-		cur = h.xMax;
+	for (LowSpan r : lowSpans) {
+		leaf(batch, cur, r.left);
+		leaf(lowPage, r.left, r.right);
+		frontFace(lowBackdrop, wellWall, r.back, r.left, r.right, pageBottom, pageTop, edgeTile);
+		sideWall(r.left);
+		sideWall(r.right);
+		cur = r.right;
 	}
-	normalSpan(cur, x1);
+	leaf(batch, cur, x1);
 
 	// 책 양 끝 (책장 단면)
-	sideWall(gCap, x0, pageBottom, backZ, frontZ);
-	sideWall(gCap, x1, pageBottom, backZ, frontZ);
+	sideWall(x0);
+	sideWall(x1);
 
 	// 표지: 책장보다 coverLip만큼 넓은 판. 윗면 테두리(앞·양옆), 앞면, 양 옆면
 	const float cx0 = x0 - coverLip, cx1 = x1 + coverLip, cz1 = frontZ + coverLip;
@@ -515,7 +486,7 @@ void BookBase::Build(const LevelData& level) {
 	coverTop(cx0, cx1, frontZ, cz1);
 	coverTop(cx0, x0, backZ, frontZ);
 	coverTop(x1, cx1, backZ, frontZ);
-	frontFace(gCoverFront, cz1, cx0, cx1, coverBottom, pageBottom, coverTile);
+	frontFace(batch, gCoverFront, cz1, cx0, cx1, coverBottom, pageBottom, coverTile);
 	for (float x : { cx0, cx1 }) {
 		batch.Quad(gCoverSide, vec3(x, coverBottom, backZ), vec3(x, coverBottom, cz1), vec3(x, pageBottom, cz1), vec3(x, pageBottom, backZ),
 			vec2(backZ / coverTile, 0.0f), vec2(cz1 / coverTile, 0.0f), vec2(cz1 / coverTile, 1.0f), vec2(backZ / coverTile, 1.0f));
@@ -540,41 +511,44 @@ void BookBase::Build(const LevelData& level) {
 		auto at = [&](float ang) { return vec2(flatEnd + curveDepth * std::sin(ang), pageTop - curveDrop * (1.0f - std::cos(ang))); };
 		vec2 p = at(a - da), q = at(a + da);
 		float sx = x0 + 1.0f;
-		auto strip = [&](float a0, float b0) {
+		auto strip = [&](PaperBatch& dest, float a0, float b0) {
 			if (b0 - a0 < 0.3f) return;
-			batch.Quad(gStitch, vec3(a0, q.y, q.x), vec3(b0, q.y, q.x), vec3(b0, p.y, p.x), vec3(a0, p.y, p.x),
+			dest.Quad(gStitch, vec3(a0, q.y, q.x), vec3(b0, q.y, q.x), vec3(b0, p.y, p.x), vec3(a0, p.y, p.x),
 				vec2(a0 / stitchTile, 0.0f), vec2(b0 / stitchTile, 0.0f), vec2(b0 / stitchTile, 1.0f), vec2(a0 / stitchTile, 1.0f));
 		};
-		for (const Hole& r : holes) {
-			if (!r.throughFront) continue;	// 구덩이는 앞 가장자리를 남기므로 실밥도 이어진다
-			strip(sx, r.xMin - 0.3f);
-			sx = r.xMax + 0.3f;
+		for (LowSpan r : lowSpans) {
+			strip(batch, sx, r.left - 0.3f);
+			strip(lowPage, r.left - 0.3f, r.right + 0.3f);
+			sx = r.right + 0.3f;
 		}
-		strip(sx, x1 - 1.0f);
+		strip(batch, sx, x1 - 1.0f);
 	}
 
 	batch.Upload(false);
+	if (!lowSpans.empty()) {
+		lowPage.Upload(false);
+		lowBackdrop.Upload(false);
+	}
 	built = true;
-}
-
-float BookBase::PageHeightAt(float x, float z, bool& inside) const {
-	inside = built && x >= x0 && x <= x1 && z >= backZ && z <= frontZ;
-	if (!inside) return -1e9f;
-	for (const Hole& r : holes) {
-		if (x >= r.xMin && x <= r.xMax && z >= r.backZ && z <= r.frontZ) return r.floorY;
-	}
-	for (size_t k = 0; k + 1 < profile.size(); ++k) {
-		vec2 p = profile[k], q = profile[k + 1];
-		if (z <= q.x) return (q.x > p.x) ? mix(p.y, q.y, (z - p.x) / (q.x - p.x)) : q.y;
-	}
-	return profile.back().y;
 }
 
 void BookBase::Render(Camera* activeCamera) {
 	if (!built || !activeCamera) return;
-	// 책 펼침: Level의 UnfoldLayer(order 0)를 따른다 → 가장 먼저 펴지고 가장 늦게 접힌다. 2D에서는 블록과 같이 납작하다
+	float c = CameraBlend(activeCamera);
 	mat4 unfold = ViewTransition::UnfoldMatrixFor(activeCamera, gameObject, x0, x1);
-	batch.Draw(activeCamera, unfold);
+	mat4 bed = translate(unfold, vec3(0, c * (openPageY - pageTop), 0));
+	batch.Draw(activeCamera, bed);
+	if (!lowSpans.empty() && c > 0.0f) {
+		// 접힌 상태에서는 낮은 구간의 종이가 표지 높이까지 내려가고, 3D에서는 나머지 책과 같은 면이 된다.
+		mat4 low = translate(bed, vec3(0, pageBottom, 0));
+		low = scale(low, vec3(1, c, 1));
+		lowPage.Draw(activeCamera, translate(low, vec3(0, -pageBottom, 0)));
+	}
+	if (!lowSpans.empty() && c < 1.0f) {
+		mat4 backdrop = translate(unfold, vec3(0, c * openPageY, 0));
+		lowBackdrop.Draw(activeCamera, scale(backdrop, vec3(1, 1.0f - c, 1)));
+	}
+	if (c > 0.0f && openPageY < pageTop) footings.Draw(activeCamera, unfold);
 }
 
 // ======================================================================
@@ -582,7 +556,7 @@ void BookBase::Render(Camera* activeCamera) {
 // ======================================================================
 
 void FootShadow::Render(Camera* activeCamera) {
-	if (!activeCamera || !book) return;
+	if (!activeCamera) return;
 	float c = CameraBlend(activeCamera);
 	if (c <= 0.001f) return;	// 2D에서는 그리지 않는다
 
@@ -630,15 +604,7 @@ void FootShadow::Render(Camera* activeCamera) {
 			floorY = s.hi.y;
 			rect = vec4(s.lo.x, s.lo.z, s.hi.x, s.hi.z);
 		}
-		bool inside = false;
-		float pageY = book->PageHeightAt(f.x, f.z, inside);
-		if (inside && pageY > floorY && pageY <= f.y + 0.05f) {
-			floorY = pageY;
-			rect = vec4(book->BookLeft(), -1e9f, book->BookRight(), 1e9f);
-			for (const BookBase::Hole& r : book->Holes()) {
-				if (f.x >= r.xMin && f.x <= r.xMax && f.z >= r.backZ && f.z <= r.frontZ) rect = vec4(r.xMin, r.backZ, r.xMax, r.frontZ);
-			}
-		}
+		// 장식용 책 위에는 착지할 수 없으므로 실제 지지면을 벗어나면 그림자도 사라진다.
 		if (floorY < -1e8f) continue;
 
 		float t = std::clamp((f.y - floorY) / fadeHeight, 0.0f, 1.0f);
@@ -839,23 +805,25 @@ void FrontBushes::Render(Camera* activeCamera) {
 
 	// 2D 배치와 3D 배치를 카메라가 3D인 정도로 섞는다
 	float c = CameraBlend(activeCamera);
-	float bottom = mix(book->PageTop() - drop2D, book->PageTop(), c);
+	float bottom = mix(book->PageTop() - drop2D, book->OpenPageY(), c);
 	float z = mix(book->FrontZ() + front2D, book->StageFront() + inset3D, c);
 	float tileW = height * strip->width / strip->height;
 
 	batch.ClearVertices();
-	auto span = [&](float a, float b) {
-		if (b - a < 0.3f) return;
-		batch.Quad(group, vec3(a, bottom, z), vec3(b, bottom, z), vec3(b, bottom + height, z), vec3(a, bottom + height, z),
-			vec2(a / tileW, 0.0f), vec2(b / tileW, 0.0f), vec2(b / tileW, 1.0f), vec2(a / tileW, 1.0f));
+	auto span = [&](float a, float b, float y, float h) {
+		if (b - a < 0.3f || h <= 0.0f) return;
+		batch.Quad(group, vec3(a, y, z), vec3(b, y, z), vec3(b, y + h, z), vec3(a, y + h, z),
+			vec2(a / tileW, 0), vec2(b / tileW, 0), vec2(b / tileW, 1), vec2(a / tileW, 1));
 	};
 	float cur = book->BookLeft();
-	for (const BookBase::Hole& r : book->Holes()) {
-		if (!r.throughFront) continue;	// 구덩이는 앞 가장자리를 남기므로 수풀 띠도 이어진다
-		span(cur, r.xMin - 0.15f);
-		cur = r.xMax + 0.15f;
+	for (BookBase::LowSpan r : book->LowSpans()) {
+		span(cur, r.left - 0.15f, bottom, height);
+		// 낮은 구간도 앞쪽 책장과 함께 펴져 3D에서는 같은 높이로 이어진다.
+		float folded = book->PageTop() - book->curveDrop - book->pageThickness;
+		span(r.left - 0.15f, r.right + 0.15f, mix(folded, book->OpenPageY(), c), c * height);
+		cur = r.right + 0.15f;
 	}
-	span(cur, book->BookRight());
+	span(cur, book->BookRight(), bottom, height);
 	batch.Upload(true);
 
 	// 책과 같은 눌림 (Level의 UnfoldLayer, order 0)
