@@ -48,6 +48,9 @@ void PresentationWindow::FitToWorkArea(GLFWwindow* window) {
 void PresentationWindow::ToggleFullscreen(GLFWwindow* window) {
 	if (glfwGetWindowMonitor(window)) {
 		glfwSetWindowMonitor(window, nullptr, windowX, windowY, windowWidth, windowHeight, GLFW_DONT_CARE);
+		// 모니터 모드가 복구된 뒤의 DPI로 원래 클라이언트 위치와 크기를 맞춘다.
+		glfwSetWindowPos(window, windowX, windowY);
+		glfwSetWindowSize(window, windowWidth, windowHeight);
 		if (wasMaximized) glfwMaximizeWindow(window);
 		return;
 	}
