@@ -65,18 +65,6 @@ CG_TeamProject/
 
 ## 협업 규칙
 
-1. `main`은 항상 빌드되는 상태로 유지한다.
-2. 작업은 브랜치에서 한다: `feature/기능이름`, `fix/버그이름`
-3. 작업 끝나면 Pull Request → 팀원이 확인 후 merge
-4. 작업 시작 전에 항상 `git pull` 로 최신 상태 받기
-5. 커밋 메시지 예: `feat: 플레이어 이동 구현`, `fix: 텍스처 로딩 오류 수정`, `docs: 제안서 수정`
-
-```bash
-git clone https://github.com/LeeDoik/CG_TeamProject.git
-git checkout -b feature/player-move
-# ... 작업 ...
-git add .
-git commit -m "feat: 플레이어 이동 구현"
-git push -u origin feature/player-move
-# GitHub에서 Pull Request 생성
-```
+1. 작업을 시작할 때 `git fetch origin`으로 최신 `main`을 확인한다.
+2. 변경을 작은 단위로 커밋하고 `git rebase origin/main`으로 최신 변경을 반영한다. 게임 로직이 충돌하면 팀원과 내용을 확인한다.
+3. Release x64 빌드와 회귀 검사를 확인한 뒤 `git push origin HEAD:main`으로 반영한다. 원격이 앞서면 다시 가져와 리베이스하고 빌드와 회귀 검사를 반복한다.
