@@ -10,6 +10,8 @@ layout(location = 3) in vec2 vTexCoord;
 out vec3 out_Color;
 out vec3 FragPos;
 out vec3 Normal;
+out vec3 drawnPos;
+out vec3 drawnNormal;
 out vec2 TexCoord;
 
 //[타일] 레벨 블록에 타일 텍스처를 월드 크기 기준으로 되풀이해 입힐 때 쓴다 (ArtAssets가 레벨 재질에만 켠다)
@@ -30,7 +32,7 @@ uniform mat4 view;
 uniform mat4 proj;
 
 //[Game] 책 펼침 연출 눌림 행렬 (ViewTransition::GetUnfoldMatrix). 그릴 위치에만 곱해 깊이(z)를 기준면 쪽으로 누른다.
-//조명(FragPos, Normal)은 원래 model로 계산하므로 눌려 있어도 면의 밝기가 그대로다. 안 넘기면 단위 행렬(그대로).
+//방향광은 원래 model의 면 밝기를 유지하고, 점광원은 그려진 표면과 등불 사이의 거리를 쓴다.
 uniform mat4 unfold = mat4(1.0);
 
 void main()
@@ -44,6 +46,9 @@ void main()
 
 	//부등스케일(non-uniform scale) 시 노말 찌그러짐 방지를 위해 역전치 행렬 사용
 	Normal = mat3(transpose(inverse(model))) * vNormal;
+	drawnPos = vec3(unfold * vec4(FragPos, 1.0));
+	// unfold는 z 스케일과 이동뿐이다. 법선의 역전치에서는 z 성분만 그 배율로 나눈다.
+	drawnNormal = vec3(Normal.xy, Normal.z / max(unfold[2][2], 0.0001));
 
 	//텍스처 좌표 전달
 	TexCoord = vTexCoord;

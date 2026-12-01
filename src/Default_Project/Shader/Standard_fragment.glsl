@@ -2,6 +2,8 @@
 in vec3 out_Color;
 in vec3 FragPos;
 in vec3 Normal;
+in vec3 drawnPos;
+in vec3 drawnNormal;
 in vec2 TexCoord;
 
 uniform vec4 tColor;				
@@ -124,6 +126,28 @@ uniform float paperTone;
 
 out vec4 FragColor;
 
+vec3 PointLighting(Light light, vec3 paper)
+{
+	vec3 toLight = light.position - drawnPos;
+	float d2 = dot(toLight, toLight);
+	float r2 = light.radius * light.radius;
+	if (d2 >= r2) return vec3(0.0);
+
+	float d = sqrt(d2);
+	vec3 L = toLight / max(d, 0.0001);
+	vec3 N = length(drawnNormal) > 0.0 ? normalize(drawnNormal) : vec3(0.0, 1.0, 0.0);
+	vec3 V = normalize(viewPos - drawnPos);
+	float diffuse = max(dot(N, L), 0.0);
+	float specular = diffuse > 0.0 ? pow(max(dot(V, reflect(-L, N)), 0.0), 32.0) : 0.0;
+
+	// 상수·1차·2차 거리 감쇠에 반경 끝에서 0이 되는 곡선을 곱한다.
+	float q = d2 / r2;
+	float edge = 1.0 - q * q;
+	float attenuation = edge * edge / (1.0 + 0.28 * d + 0.14 * d2);
+	// 정면에서 본 종이에도 등불색이 남도록 근처의 산란광을 더하고, 종이의 반사광은 약하게 둔다.
+	return light.color * attenuation * ((paper + 0.1) * (0.44 + 0.70 * diffuse) + 0.08 * specular);
+}
+
 void main()
 {
 	vec4 baseColor = tColor;
@@ -137,10 +161,15 @@ void main()
 	
 	vec3 finalAmbientDiffuse = vec3(0.0); // 누적할 최종 조명 색상
 	vec3 finalSpecular = vec3(0.0); // 누적할 최종 정반사광 색상
+	vec3 pointColor = vec3(0.0);
 
 	// 씬에 존재하는 모든 빛을 순회하며 조명 값 합산
 	int count = min(numLights, MAX_LIGHTS);
 	for(int i = 0; i < count; i++) {
+		if (lights[i].type == 1) {
+			pointColor += PointLighting(lights[i], baseColor.rgb);
+			continue;
+		}
 		
 		// 1. Ambient (환경광)
 		float ambientStrength = 0.2f;
@@ -202,5 +231,5 @@ void main()
 	if (paperMatte > 0.0) finalAmbientDiffuse = mix(finalAmbientDiffuse, vec3(paperTone), paperMatte);
 
 	vec3 result = (finalAmbientDiffuse * vec3(baseColor)) + (finalAmbientDiffuse * 0.1) + finalSpecular;
-	FragColor = vec4(result, baseColor.a);
+	FragColor = vec4(result + pointColor, baseColor.a);
 }

@@ -10,6 +10,7 @@
 #include "Mesh.h"
 #include "Material.h"
 #include "MeshRenderer3D.h"
+#include "Light.h"
 #include "BoxCollider.h"
 #include "PlayerController.h"
 #include "MovingPlatform.h"
@@ -370,22 +371,37 @@ namespace {
 		HideBox(obj);
 	}
 
-	// 등불: 놋쇠 등불 그림 + 빛무리. 레벨 파일의 y는 바닥(발) 기준이라 등불 아래 끝(pivot)을 그 자리에 둔다.
-	//  manifest: 캔버스 0.64×1.28칸, pivot (128,400). 유리 가운데는 pivot에서 오른쪽 7px·위 112px = (0.02, 0.28)칸.
-	//  빛무리(lamp_glow)는 더해서 섞고(GL_SRC_ALPHA, GL_ONE) 깊이를 쓰지 않는다. 밝기(brightness)는 빛무리의 진하기로 쓴다.
-	//  실제 점광원이 아니다(점광원은 [연결 지점]).
-	bool AddLampArt(Object* obj, float brightness) {
-		if (!AddSprite(obj, "lamp.png", vec2(0.64f, 1.28f), vec2(0.5f, 0.21875f))) return false;
+	// 레벨 좌표는 등불 아래 끝이다. 그림의 유리 중심을 오브젝트 원점으로 삼아 점광원과 그림이 함께 펼쳐지게 한다.
+	void AddLamp(AppContext& ctx, const LevelLamp& lamp) {
+		Object* obj = NewObject(ctx, "lamp:" + to_string(lamp.line));
+		const vec2 size(0.64f, 1.28f);
+		const vec2 glassOffset(0.02f, 0.28f); // manifest의 발 pivot에서 유리 가운데까지
+		Transform* tr = obj->GetComponent<Transform>();
+		tr->SetLocalPosition(lamp.position + vec3(glassOffset, 0.0f));
+
+		Light* light = obj->AddComponent<Light>();
+		light->lightType = LightType::Point;
+		light->lightColor = vec4(1.0f, 0.60f, 0.24f, 1.0f);
+		light->intensity = std::max(lamp.brightness, 0.0f);
+		light->radius = 5.0f;
+		light->unfoldHalfWidth = 0.5f * size.x;
+
+		vec2 glassPivot = vec2(0.5f, 0.21875f) + glassOffset / size;
+		if (!AddSprite(obj, "lamp.png", size, glassPivot)) {
+			tr->SetLocalScale(0.15f, 0.15f, 0.15f);
+			obj->AddComponent<MeshRenderer3D>(meshChache["Cube"], materialChache["DarkYellow"]);
+			light->unfoldHalfWidth = 0.15f;
+			return;
+		}
 		SpriteRenderer* glow = AddSprite(obj, "lamp_glow.png", vec2(1.4f), vec2(0.5f));
 		if (glow) {
-			glow->offset = vec3(0.02f, 0.28f, 0.01f);
+			glow->offset.z = 0.01f;
 			glow->additive = true;
 			glow->depthWrite = false;
 			glow->alphaCutoff = 0.004f;
 			// 더해서 섞으면 가운데가 하얗게 날아가 등불 그림이 묻히므로 진하기를 밝기의 0.6배로 둔다
-			glow->tint = vec4(1.0f, 1.0f, 1.0f, 0.6f * std::clamp(brightness, 0.2f, 1.0f));
+			glow->tint = vec4(1.0f, 1.0f, 1.0f, 0.6f * std::clamp(lamp.brightness, 0.0f, 1.0f));
 		}
-		return true;
 	}
 
 	// 배경판 3겹 (theme → Assets/Backgrounds/<폴더>/sky·far·near.png). 숫자는 화면을 보며 맞춘 값이다(바닥 윗면 y 0 기준).
@@ -578,17 +594,9 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		AddFragmentArt(obj);
 	}
 
-	// 등불: 놋쇠 등불 그림 + 빛무리(AddLampArt). 그림을 못 읽으면 작은 노란 상자. 빛은 아직 내지 않는다
-	// [연결 지점] 점광원(Light, Point). 밝기는 Light::intensity 값으로 쓴다 (형식 규칙, 기획서 5.3)
-	for (const LevelLamp& l : level.lamps) {
-		Object* obj = NewObject(ctx, "lamp:" + to_string(l.line));
-		obj->GetComponent<Transform>()->SetLocalPosition(l.position);
-		if (!AddLampArt(obj, l.brightness)) {
-			obj->GetComponent<Transform>()->SetLocalPosition(l.position + vec3(0.0f, 0.15f, 0.0f));
-			obj->GetComponent<Transform>()->SetLocalScale(0.15f, 0.15f, 0.15f);	// 예전 CreateOnFloor(0.3칸 상자)와 같은 모양
-			obj->AddComponent<MeshRenderer3D>(meshChache["Cube"], materialChache["DarkYellow"]);
-		}
-	}
+	for (const LevelLamp& lamp : level.lamps) AddLamp(ctx, lamp);
+	bool hasLitLamp = std::any_of(level.lamps.begin(), level.lamps.end(), [](const LevelLamp& lamp) { return lamp.brightness > 0.0f; });
+	ArtAssets::SetLevelPaperTone(level.theme, hasLitLamp);
 
 	// hint, killY, theme, page, next, name, subtitle은 장면에 보이는 것이 없어 LevelInfo에만 둔다
 	// killY는 PlayerHealth가, page·next·name·subtitle은 StageFlow가 읽는다(기획서 3.3·4.4)

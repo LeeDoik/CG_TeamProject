@@ -117,6 +117,6 @@ block 71 1.75 -6 2 0.5 2 CardDark
 block 74.5 2.25 -3 2 0.5 2 Card
 block 84.5 -0.5 -2.5 15 1 9 Paper
 checkpoint 65.3 0 0
-lamp 86 3 1.5 0.8
+lamp 86 1.85 2.55 0.8
 fragment 88 0.5 0
 hint 62 66 벽 뒤에서는 2D로 못 돌아와요. 게이지 한 번으로 끝까지!

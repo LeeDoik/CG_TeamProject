@@ -28,6 +28,7 @@ namespace ArtAssets {
 
 	// 레벨 재질에 타일 그림을 입힌다. "Mover" 재질도 여기서 만든다
 	void SetupTileMaterials();
+	void SetLevelPaperTone(const string& theme, bool hasLitLamp);
 
 	void PreloadBackdrops();	// 있는 theme 폴더의 배경판(2048×1024 세 장씩)
 	void PreloadSprites();		// Assets/Sprites의 소품 그림 전부

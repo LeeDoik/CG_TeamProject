@@ -16,6 +16,8 @@ extern map<string, Mesh*> meshChache;
 extern map<string, Material*> materialChache;
 
 namespace {
+	constexpr int kMaxLights = 10; // Standard_fragment.glsl의 MAX_LIGHTS와 같은 배열 크기
+
 	struct LightUniformLocs {
 		GLint type = -1;
 		GLint color = -1;
@@ -34,7 +36,7 @@ namespace {
 		GLint viewPosLoc = -1;
 		GLint numLightsLoc = -1;
 		GLint unfoldLoc = -1;
-		LightUniformLocs lights[10];
+		LightUniformLocs lights[kMaxLights];
 	};
 
 	const ShaderUniformCache& GetShaderUniformCache(GLuint program) {
@@ -51,7 +53,7 @@ namespace {
 		entry.numLightsLoc = glGetUniformLocation(program, "numLights");
 		entry.unfoldLoc = glGetUniformLocation(program, "unfold");
 
-		for (int l = 0; l < 10; ++l) {
+		for (int l = 0; l < kMaxLights; ++l) {
 			string base = "lights[" + to_string(l) + "].";
 			entry.lights[l].type = glGetUniformLocation(program, (base + "type").c_str());
 			entry.lights[l].color = glGetUniformLocation(program, (base + "color").c_str());
@@ -88,7 +90,6 @@ void MeshRenderer3D::Render(Camera* activeCamera) {
 
 	Transform* transform = gameObject->GetComponent<Transform>();
 	const auto& lights = gameObject->ctx.lights;
-	int numLights = std::min(static_cast<int>(lights.size()), 10);
 
 	//[Game] 책 펼침 연출: 그릴 위치에만 곱하는 눌림 행렬(깊이 z만 누른다). Transform·충돌 상자는 그대로다
 	float xMin, xMax;
@@ -138,25 +139,34 @@ void MeshRenderer3D::Render(Camera* activeCamera) {
 					glUniform3fv(uCache.viewPosLoc, 1, value_ptr(camTr->worldPosition));
 			}
 
-			if (uCache.numLightsLoc != -1)
-				glUniform1i(uCache.numLightsLoc, numLights);
-
-			for (int l = 0; l < numLights; ++l) {
-				Light* sceneLight = lights[l];
+			int numLights = 0;
+			for (Light* sceneLight : lights) {
+				if (numLights == kMaxLights) break;
 				Transform* lightTr = sceneLight->gameObject->GetComponent<Transform>();
 				if (lightTr == nullptr) continue;
 
-				const LightUniformLocs& lLoc = uCache.lights[l];
+				vec3 lightPos = vec3(lightTr->worldMatrix[3]);
+				if (sceneLight->lightType == LightType::Point) {
+					// 책을 눌러도 x는 그대로다. 반경이 메시의 x 범위에 닿지 않으면 배열 한 칸도 쓰지 않는다.
+					float r = sceneLight->radius;
+					if (r <= 0.0f || sceneLight->intensity <= 0.0f || lightPos.x + r < xMin || lightPos.x - r > xMax) continue;
+					float half = sceneLight->unfoldHalfWidth;
+					mat4 lightUnfold = ViewTransition::UnfoldMatrixFor(activeCamera, sceneLight->gameObject, lightPos.x - half, lightPos.x + half);
+					lightPos = vec3(lightUnfold * vec4(lightPos, 1.0f));
+				}
+
+				const LightUniformLocs& lLoc = uCache.lights[numLights++];
 				int typeInt = static_cast<int>(sceneLight->lightType);
 				vec3 finalLightColor = vec3(sceneLight->lightColor) * sceneLight->intensity;
-				vec3 lightDir = normalize(vec3(lightTr->worldMatrix * vec4(0.0f, 0.0f, -1.0f, 0.0f)));
 
 				if (lLoc.type != -1) glUniform1i(lLoc.type, typeInt);
 				if (lLoc.color != -1) glUniform3fv(lLoc.color, 1, value_ptr(finalLightColor));
-				if (lLoc.direction != -1) glUniform3fv(lLoc.direction, 1, value_ptr(lightDir));
+				if (sceneLight->lightType != LightType::Point && lLoc.direction != -1) {
+					vec3 lightDir = normalize(vec3(lightTr->worldMatrix * vec4(0.0f, 0.0f, -1.0f, 0.0f)));
+					glUniform3fv(lLoc.direction, 1, value_ptr(lightDir));
+				}
 
 				if (sceneLight->lightType == LightType::Spot || sceneLight->lightType == LightType::Point) {
-					vec3 lightPos = vec3(lightTr->worldMatrix[3]);
 					if (lLoc.position != -1) glUniform3fv(lLoc.position, 1, value_ptr(lightPos));
 					if (lLoc.radius != -1) glUniform1f(lLoc.radius, sceneLight->radius);
 
@@ -166,6 +176,7 @@ void MeshRenderer3D::Render(Camera* activeCamera) {
 					}
 				}
 			}
+			if (uCache.numLightsLoc != -1) glUniform1i(uCache.numLightsLoc, numLights);
 		}
 
 		// Pass1 : 외곽선 렌더링 처리

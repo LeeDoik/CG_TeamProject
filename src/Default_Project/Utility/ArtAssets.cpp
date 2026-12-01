@@ -198,6 +198,17 @@ bool HasTile(Material* material) {
 	return material != nullptr && material->GetFloat("uvWorldTile") > 0.0f;
 }
 
+// 공용 재질이라 레벨을 열 때마다 낮의 기본값 또는 그 장의 종이 밝기를 다시 지정한다.
+void SetLevelPaperTone(const string& theme, bool hasLitLamp) {
+	float tone = kPaperTone;
+	if (hasLitLamp && theme == "sunset") tone = 0.82f;
+	if (hasLitLamp && theme == "night") tone = 0.69f;
+	for (const TileSpec& spec : kTiles) {
+		auto it = materialChache.find(spec.material);
+		if (it != materialChache.end() && HasTile(it->second)) it->second->SetFloat("paperTone", tone);
+	}
+}
+
 Material* MoverMaterial() {
 	return moverMaterial;
 }
