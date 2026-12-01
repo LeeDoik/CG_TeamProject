@@ -2504,6 +2504,170 @@
         429,
         496
       ]
+    },
+    {
+      "file": "Decor/morning/mushroom_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "morning / non-colliding folded mushroom cluster",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 82969,
+      "sha256": "a205a6cc4618cb62b55a628b81b3511280ce2ad7339ca9bb2175e4a1176e8370",
+      "alpha_bbox_px": [
+        24,
+        32,
+        232,
+        240
+      ]
+    },
+    {
+      "file": "Decor/afternoon/mushroom_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "afternoon / non-colliding folded mushroom cluster",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 78547,
+      "sha256": "23f8aab95bd475edc26a149862877f6856c4f7ae0eb13c3176e14efa7a937b3c",
+      "alpha_bbox_px": [
+        17,
+        45,
+        239,
+        240
+      ]
+    },
+    {
+      "file": "Decor/sunset/mushroom_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "sunset / non-colliding folded mushroom cluster",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 83394,
+      "sha256": "15c3a0cc738fc78222f95f268f169d013ea2468729778fa0b88110ec936f0290",
+      "alpha_bbox_px": [
+        25,
+        32,
+        230,
+        240
+      ]
+    },
+    {
+      "file": "Decor/night/mushroom_01.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "format": "RGBA8 PNG",
+      "world_size_cells": [
+        0.64,
+        0.64
+      ],
+      "pivot_px_top_left": [
+        128,
+        240
+      ],
+      "pivot_uv_bottom_left": [
+        0.5,
+        0.0625
+      ],
+      "repeat": {
+        "s": false,
+        "t": false
+      },
+      "sampler": {
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
+        "mag": "GL_LINEAR",
+        "wrap_s": "GL_CLAMP_TO_EDGE",
+        "wrap_t": "GL_CLAMP_TO_EDGE"
+      },
+      "blend": "straight_alpha",
+      "use": "night / non-colliding folded mushroom cluster",
+      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
+      "bytes": 84306,
+      "sha256": "be9eb68486d1f9ce9f7cd814e78c75941c8cea3ad695d0994a7f8702c4b14b3b",
+      "alpha_bbox_px": [
+        17,
+        40,
+        239,
+        240
+      ]
     }
   ],
   "animations": {
