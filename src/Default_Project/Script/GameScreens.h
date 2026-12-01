@@ -18,6 +18,9 @@ class GameScreens : public UIComponent {
 public:
 	static GameScreens* Attach(AppContext& ctx, bool directPlay);
 	MenuCommand HandleInput(InputManager& input);
+	void AdvancePage(float deltaTime);
+	bool RunsWorld() const;
+	bool IsPrimingPage() const;
 	void AfterWorldUpdate();
 	void RenderUI(const glm::mat4& orthoProj) override;
 	GameScreen GetScreen() const { return screen; }
@@ -29,7 +32,11 @@ private:
 	int mouseDownRow = -1;
 	glm::vec2 lastMouse = glm::vec2(-10.0f);
 	int gameOvers = 0;
-	bool openingCover = false;
+	// 표지를 닫듯 화면을 덮은 뒤 장을 교체하고, 반대쪽으로 종이를 걷는다.
+	enum class PagePhase { Idle, Covering, Covered, Revealing, Chapter };
+	PagePhase phase = PagePhase::Idle;
+	float phaseTime = 0.0f;
+	bool directLevel = false;
 	StageFlow* stage = nullptr;
 	PlayerHealth* health = nullptr;
 	DimensionSwitch* dimension = nullptr;
@@ -37,10 +44,15 @@ private:
 
 	Texture *cover = nullptr, *lastPage = nullptr, *card = nullptr, *ticket = nullptr;
 	Texture *button = nullptr, *heart = nullptr, *ribbon = nullptr, *letters = nullptr, *fragment = nullptr;
+	Texture *leaf = nullptr, *fold = nullptr;
 	Font* numbers = nullptr;
 
 	void Show(GameScreen next);
 	MenuCommand Choose(MenuCommand command);
 	void DrawMenu(const glm::mat4& projection) const;
+	void SetPhase(PagePhase next);
+	void DrawClear(const glm::mat4& projection) const;
+	void DrawChapter(const glm::mat4& projection, float top, float elapsed) const;
+	void DrawPageTurn(const glm::mat4& projection, glm::vec2 viewport) const;
 	void DrawHUD(const glm::mat4& projection, float left, float top) const;
 };

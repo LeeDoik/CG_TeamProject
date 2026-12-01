@@ -6,6 +6,8 @@ using namespace std;
 #include "Game_Scene.h"
 #include "GameScreens.h"
 #include <filesystem>
+#include <optional>
+#include <utility>
 #include "ArtAssets.h"
 #include "Audio.h"
 ///////////////////////////////////
@@ -247,9 +249,14 @@ int main(int argc, char** argv) {
 			if (!screens) break;
 			lastTick = glfwGetTime();
 		}
-		if (screens->IsPlaying()) {
+		screens->AdvancePage(static_cast<float>(ctx.deltaTime));
+		if (screens->RunsWorld()) {
+			// 새 장을 초기화하는 틱에는 메뉴에서 누르고 있던 이동·점프가 전달되지 않는다.
+			std::optional<InputManager> heldInput;
+			if (screens->IsPrimingPage()) heldInput.emplace(std::exchange(ctx.inputManager, InputManager{}));
 			ctx.time += ctx.deltaTime;
 			StepWorld(ctx, colliderManager);
+			if (heldInput) ctx.inputManager = std::move(*heldInput);
 			screens->AfterWorldUpdate();
 		}
 		else ctx.deltaTime = 0.0;
