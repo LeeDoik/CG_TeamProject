@@ -21,7 +21,7 @@ enum class PlayerSpriteState {
 
 // 플레이어 상태에 맞춰 PaperChild 그림을 고르는 컴포넌트
 //  - 가만히: idle / 걷기: walk 4장을 8fps로 반복 / 공중: 올라가면 jump_rise, 내려가면 jump_fall
-//  - 왼쪽으로 움직이면 좌우 반전(SpriteRenderer::flipX), 멈추면 마지막 방향을 유지한다
+//  - 좌우 방향이 바뀌면 발을 지나는 세로축으로 뒤집고, 멈추면 마지막 방향을 유지한다
 //  - 책벌레에 맞아 넉백 중이면 hurt, 적·가시에 맞은 뒤 무적 1초 동안은 반투명으로 깜빡인다(기획서 4.4)
 //  - manifest.json의 공통 pivot을 발 기준점으로 쓰고, 그림 크기는 충돌 상자 높이에 맞춘다
 //  - 이동·충돌은 건드리지 않고 PlayerController 값(속도, 땅 위인지)을 읽기만 한다

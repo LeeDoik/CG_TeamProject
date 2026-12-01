@@ -27,7 +27,7 @@ void PlayerSpriteAnimator::Start() {
 	if (!sprite) cout << "[PlayerSprite] " << gameObject->name << " 오브젝트에 SpriteRenderer가 없습니다." << endl;
 	if (!controller) cout << "[PlayerSprite] " << gameObject->name << " 오브젝트에 PlayerController가 없습니다." << endl;
 
-	// 시점 전환 컴포넌트: 전환 중에는 PlayerController가 멈추므로 그림도 그대로 둔다
+	// 책을 펼치는 동안에는 몸의 동작 프레임을 잠깐 멈춘다.
 	for (auto& obj : gameObject->ctx.Hierarchy) {
 		view = obj->GetComponent<ViewTransition>();
 		if (view) break;
@@ -97,8 +97,22 @@ void PlayerSpriteAnimator::FitToManifest() {
 void PlayerSpriteAnimator::Update(float deltaTime) {
 	if (!sprite) return;
 
-	// 시점 전환 중에는 플레이어가 멈춰 있다. 전환 직전 그림을 그대로 둔다.
-	if (view && view->IsTransitioning()) return;
+	// 벽에 막히면 x 속도가 0이다. 멈추거나 넉백으로 밀릴 때는 보던 방향을 지킨다.
+	vec3 v = controller ? controller->GetVelocity() : vec3(0.0f);
+	bool knockedBack = controller && controller->IsControlLocked();
+	bool changingView = view && view->IsTransitioning();
+	if (!knockedBack && !hasOverride) {
+		if (changingView) {
+			// 책을 펼치는 동안 속도는 멈춰 있으므로 새 좌우 입력은 그림의 방향에만 반영한다.
+			auto& input = gameObject->ctx.inputManager;
+			bool left = input.GetKeyDown(GLFW_KEY_A);
+			bool right = input.GetKeyDown(GLFW_KEY_D);
+			if (left != right) facingLeft = left;
+		}
+		else if (std::abs(v.x) > walkSpeedThreshold) facingLeft = v.x < 0.0f;
+	}
+	sprite->TurnPaper(facingLeft, deltaTime);
+	if (changingView) return;	// 시점 전환 직전의 발동작은 유지한다
 
 	// 무적 중 깜빡임 (기획서 4.4 "1초 동안 무적"이 눈에 보이게): blinkInterval(0.1초)마다 반투명 ↔ 보통
 	//  그림 색에 곱하는 tint의 알파만 바꾼다. 무적이 끝나면 바로 보통(알파 1)으로 돌아온다.
@@ -113,17 +127,8 @@ void PlayerSpriteAnimator::Update(float deltaTime) {
 		return;
 	}
 
-	// PlayerController가 이번 프레임에 움직인 속도 (벽·바닥에 부딪힌 축은 0)
-	vec3 v = controller ? controller->GetVelocity() : vec3(0.0f);
 	bool grounded = controller ? controller->IsGrounded() : true;
 	airTimer = grounded ? 0.0f : airTimer + deltaTime;
-
-	// 넉백 중(조작 불가 0.25초)이면 hurt 그림. 뒤로 밀려나는 것이므로 보던 방향(책벌레 쪽)은 바꾸지 않는다.
-	bool knockedBack = controller && controller->IsControlLocked();
-
-	// 방향: 왼쪽(-x)으로 가면 뒤집고, 오른쪽으로 가면 원래대로. 멈추면 그대로.
-	if (!knockedBack && v.x < -walkSpeedThreshold) facingLeft = true;
-	else if (!knockedBack && v.x > walkSpeedThreshold) facingLeft = false;
 
 	// 점프는 바로(위로 속도가 생기는 순간), 발판에서 떨어질 때는 airborneDelay 뒤에 공중으로 본다
 	bool airborne = !grounded && (v.y > 0.0f || airTimer >= airborneDelay);
@@ -161,7 +166,6 @@ void PlayerSpriteAnimator::ApplyFrame() {
 	if (!tex) tex = idleTex;	// 빠진 그림은 기본 그림으로
 
 	sprite->texture = tex;
-	sprite->flipX = facingLeft;
 }
 
 void PlayerSpriteAnimator::SetOverrideState(PlayerSpriteState s) {

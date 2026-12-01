@@ -59,9 +59,15 @@ vec3 SpriteRenderer::GetAnchor() {
 	return tr ? tr->worldPosition : vec3(0.0f);
 }
 
+void SpriteRenderer::TurnPaper(bool faceLeft, float deltaTime) {
+	flipX = faceLeft;
+	if (!paperFlip) paperFlip.emplace();
+	paperFlip->Update(faceLeft, deltaTime);
+}
+
 mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 	vec3 anchor = GetAnchor() + offset;
-	vec2 p = flipX ? vec2(1.0f - pivot.x, pivot.y) : pivot;
+	vec2 p = MirrorUV() ? vec2(1.0f - pivot.x, pivot.y) : pivot;
 
 	// 책 펼침 연출(ViewTransition::GetUnfoldMatrix): 메시와 같은 규칙으로 서 있는 자리(anchor)의 깊이를 누른다.
 	//  그림은 종이 한 장이라 모양은 그대로 두고 자리만 옮긴다. 플레이어는 기준면 위에 있어서 움직이지 않는다.
@@ -82,6 +88,8 @@ mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 		}
 	}
 
+	// 정점에는 오른쪽부터 적용된다. 발 기준으로 옮기고 크기를 맞춘 뒤 그 발을 지나는 y축으로 돌린다.
+	if (paperFlip) model = rotate(model, paperFlip->Angle(), vec3(0.0f, 1.0f, 0.0f));
 	model = scale(model, vec3(worldSize, 1.0f));
 	model = translate(model, vec3(-p, 0.0f));
 	return model;
@@ -121,6 +129,7 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 	static GLint modelLoc = -1, viewLoc = -1, projLoc = -1;
 	static GLint flipXLoc = -1, tintLoc = -1, alphaCutoffLoc = -1, depthScaleLoc = -1, spriteTexLoc = -1;
 	static GLint uvScaleLoc = -1, uvOffsetLoc = -1, uvRectLoc = -1, useRectLoc = -1;
+	static GLint paperEdgeLoc = -1;
 
 	if (cachedProgram != program) {
 		cachedProgram = program;
@@ -136,12 +145,14 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 		uvOffsetLoc = glGetUniformLocation(program, "uvOffset");
 		uvRectLoc = glGetUniformLocation(program, "uvRect");
 		useRectLoc = glGetUniformLocation(program, "useRect");
+		paperEdgeLoc = glGetUniformLocation(program, "paperEdge");
 	}
 
-	if (modelLoc != -1) glUniformMatrix4fv(modelLoc, 1, GL_FALSE, value_ptr(GetModelMatrix(activeCamera)));
+	mat4 model = GetModelMatrix(activeCamera);
+	if (modelLoc != -1) glUniformMatrix4fv(modelLoc, 1, GL_FALSE, value_ptr(model));
 	if (viewLoc != -1) glUniformMatrix4fv(viewLoc, 1, GL_FALSE, value_ptr(activeCamera->GetViewMatrix()));
 	if (projLoc != -1) glUniformMatrix4fv(projLoc, 1, GL_FALSE, value_ptr(activeCamera->GetProjectionMatrix()));
-	if (flipXLoc != -1) glUniform1i(flipXLoc, flipX ? 1 : 0);
+	if (flipXLoc != -1) glUniform1i(flipXLoc, MirrorUV() ? 1 : 0);
 	if (tintLoc != -1) glUniform4fv(tintLoc, 1, value_ptr(tint));
 	if (alphaCutoffLoc != -1) glUniform1f(alphaCutoffLoc, alphaCutoff);
 	if (depthScaleLoc != -1) glUniform1f(depthScaleLoc, GetDepthScale(activeCamera));
@@ -163,6 +174,18 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 
 	glBindVertexArray(quadVAO);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+	if (paperFlip && std::abs(paperFlip->Angle() - radians(90.0f)) < radians(12.0f)) {
+		// 정면 그림이 선으로 줄어드는 순간에는 중앙을 가로지르는 얇은 종이 단면도 보인다.
+		// 같은 사각형을 발의 세로축에 세워 깊이 방향 두께 0.025칸을 준다.
+		mat4 edge = translate(model, vec3(pivot.x, 0.0f, 0.0f));
+		edge = rotate(edge, radians(90.0f), vec3(0.0f, 1.0f, 0.0f));
+		edge = scale(edge, vec3(0.025f, 1.0f, 1.0f));
+		edge = translate(edge, vec3(-0.5f, 0.0f, 0.0f));
+		glUniformMatrix4fv(modelLoc, 1, GL_FALSE, value_ptr(edge));
+		glUniform1i(paperEdgeLoc, GL_TRUE);
+		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+		glUniform1i(paperEdgeLoc, GL_FALSE);	// 같은 셰이더를 쓰는 다음 그림은 원래 색으로
+	}
 	glBindVertexArray(0);
 
 	if (!depthWrite) glDepthMask(GL_TRUE);

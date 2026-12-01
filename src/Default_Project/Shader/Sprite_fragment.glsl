@@ -13,6 +13,7 @@ uniform float alphaCutoff;		//이보다 투명한 픽셀은 버린다
 //픽셀마다 fract를 해야 이음매에서 보간이 섞이지 않으므로 여기서 한다
 uniform vec4 uvRect;
 uniform bool useRect;
+uniform bool paperEdge;		// 종이를 옆에서 볼 때 그리는 단면
 
 out vec4 FragColor;
 
@@ -20,7 +21,18 @@ void main()
 {
 	vec2 st = uv;
 	if (useRect) st = vec2(uvRect.x + fract(uv.x) * uvRect.z, uvRect.y + clamp(uv.y, 0.0, 1.0) * uvRect.w);
-	vec4 color = texture(spriteTex, st) * tint;
+	vec4 color;
+	if (paperEdge) {
+		// 옆에서 보면 같은 높이의 종이가 한 줄로 겹친다. 벌어진 두 발도 남도록 가로로 알파를 훑는다.
+		float alpha = 0.0;
+		for (int i = 0; i < 12; ++i) {
+			float u = (float(i) + 0.5) / 12.0;
+			alpha = max(alpha, texture(spriteTex, vec2(u, st.y)).a);
+		}
+		color = vec4(1.0, 0.98, 0.92, alpha);
+	}
+	else color = texture(spriteTex, st);
+	color *= tint;
 
 	//알파 테스트: 거의 투명한 픽셀은 색도 깊이도 쓰지 않는다.
 	//버리지 않으면 투명한 사각형 부분이 깊이 버퍼에 남아 뒤에 그려지는 물체를 가린다.

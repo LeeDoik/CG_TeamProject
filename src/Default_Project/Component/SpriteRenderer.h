@@ -1,10 +1,12 @@
 ﻿#pragma once
 #include "Component.h"
+#include "PaperFlip.h"
 #include "json.hpp"
 #include <gl/glew.h>
 #include <gl/glm/glm.hpp>
 #include <string>
 #include <map>
+#include <optional>
 
 using namespace glm;
 using json = nlohmann::json;
@@ -31,7 +33,7 @@ public:
 	Texture* texture = nullptr;
 	vec2 pivot = vec2(0.5f, 0.0f);		// 그림 안 기준점, UV 좌표 ((0,0) = 그림 왼쪽 아래)
 	vec2 worldSize = vec2(0.75f, 1.0f);	// 그림(캔버스) 전체의 월드 크기 (가로, 세로)
-	bool flipX = false;					// true면 좌우 반전 (UV만 뒤집는다)
+	bool flipX = false;					// 왼쪽을 봄. 보통은 UV를 뒤집고, TurnPaper를 쓰면 그림판이 돈다
 	bool billboardY = false;			// true면 세로축으로 돌아 카메라를 본다
 	vec4 tint = vec4(1.0f);				// 그림 색에 곱하는 색
 	float alphaCutoff = 0.1f;			// 이보다 투명한 픽셀은 버린다 (깊이도 안 씀)
@@ -46,6 +48,7 @@ public:
 	bool depthWrite = true;					// false면 깊이를 쓰지 않는다 (빛무리, 배경판)
 
 	void Render(Camera* activeCamera) override;
+	void TurnPaper(bool faceLeft, float deltaTime);
 
 	vec3 GetAnchor();
 	mat4 GetModelMatrix(Camera* activeCamera);
@@ -54,6 +57,9 @@ public:
 	static Component* CreateFromJson(Object* obj, const json& props, const std::map<std::string, Object*>& spawnedObjects);
 
 private:
+	std::optional<PaperFlip> paperFlip;	// 방향을 바꾸며 도는 캐릭터만 사용한다
+	bool MirrorUV() const { return flipX && !paperFlip; }
+
 	static GLuint quadVAO;
 	static GLuint quadVBO;
 	static GLuint quadEBO;

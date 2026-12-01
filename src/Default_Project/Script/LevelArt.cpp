@@ -70,7 +70,7 @@ void BookWormArt::Update(float deltaTime) {
 	if (moved) timer += deltaTime;
 	int frame = static_cast<int>(timer * fps) % 4;
 	if (frames[frame]) sprite->texture = frames[frame];
-	sprite->flipX = (worm->GetDirection() < 0.0f);	// 그림은 오른쪽을 본다
+	sprite->TurnPaper(worm->GetDirection() < 0.0f, deltaTime);
 }
 
 void WormSquashFx::Update(float deltaTime) {

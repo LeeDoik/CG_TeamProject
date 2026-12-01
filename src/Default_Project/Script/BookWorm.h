@@ -33,7 +33,7 @@ public:
 	void Kill();			// 밟혀서 처치: 사라진다
 	void Revive();			// 다시 살린다: 처음 자리에서 오른쪽으로 (게임 오버 뒤 스테이지를 다시 할 때)
 
-	// [연결 지점] 책벌레 그림(이미지 작업)이 생기면 SpriteRenderer::flipX = (GetDirection() < 0)으로 가는 쪽을 보게 한다
+	// BookWormArt가 순찰 방향을 읽어 종이 그림을 돌린다
 	float GetDirection() const { return dir; }	// +1 오른쪽, -1 왼쪽
 
 private:

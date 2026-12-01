@@ -30,6 +30,7 @@
     <ClInclude Include="Component\RigidBody.h" />
     <ClInclude Include="Component\SphereCollider.h" />
     <ClInclude Include="Component\Spline.h" />
+    <ClInclude Include="Component\PaperFlip.h" />
     <ClInclude Include="Component\SpriteRenderer.h" />
     <ClInclude Include="Component\Transform.h" />
     <ClInclude Include="Component\UI\UIButton.h" />

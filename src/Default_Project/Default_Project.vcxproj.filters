@@ -177,6 +177,9 @@
     <ClInclude Include="Script\PlayerController.h">
       <Filter>Script</Filter>
     </ClInclude>
+    <ClInclude Include="Component\PaperFlip.h">
+      <Filter>Component\Header</Filter>
+    </ClInclude>
     <ClInclude Include="Component\SpriteRenderer.h">
       <Filter>Component\Header</Filter>
     </ClInclude>
