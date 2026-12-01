@@ -41,6 +41,7 @@ void Object::Start() {
 void Object::Update(double deltaTime) {
 	for (auto& comp : components) {
 		if (!comp->hasStarted) {
+			comp->hasStarted = true;
 			comp->Start();
 		}
 
