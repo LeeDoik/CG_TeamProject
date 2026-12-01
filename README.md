@@ -43,7 +43,7 @@ CG_TeamProject/
 - Visual Studio 2026: `src/Default_Project/Default_Project.slnx`를 열고 **Release / x64**로 빌드한다. GLEW·GLFW·GLM·stb는 `dependencies` 폴더에 들어 있어 따로 설치하지 않는다.
 - Visual Studio 2022: `src/Default_Project/Default_Project.sln`을 열고, 솔루션 대상 변경(Retarget)에서 플랫폼 도구 집합을 **v143**으로 바꾼 뒤 빌드한다.
 - 빌드하면 `x64/Release`에 실행 파일과 셰이더·리소스가 모인다. Release는 콘솔 창 없이 뜨고, Debug는 로그용 콘솔이 같이 뜬다.
-- Release 폴더에서 `.\Default_Project.exe --level stage2`처럼 실행하면 해당 장으로 바로 들어간다. 기본 실행은 타이틀에서 시작한다. 메뉴는 방향키·WASD와 Enter·Space 또는 마우스로 조작하고, 플레이 중 ESC로 일시정지한다.
+- Release 폴더에서 `.\Default_Project.exe --level stage2`처럼 실행하면 해당 장을 즉시 조작할 수 있다. 기본 실행은 타이틀에서 시작하며, 조각을 모으면 책장이 넘어가고 새 장의 소개가 끝난 뒤 조작을 이어 간다. 메뉴는 방향키·WASD와 Enter·Space 또는 마우스로 조작하고, 플레이 중 ESC로 일시정지한다.
 
 ## 협업 규칙
 
