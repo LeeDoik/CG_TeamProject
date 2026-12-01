@@ -349,6 +349,7 @@ namespace {
 	SpriteRenderer* AddWormArt(Object* obj) {
 		SpriteRenderer* sr = AddSprite(obj, "bookworm_walk_01.png", vec2(1.28f, 0.64f) * kWormArtScale, vec2(0.5f, 0.0625f));
 		if (!sr) return nullptr;
+		sr->depthPull2D = 0.0f;	// 앞벽이 뒷길의 책벌레를 가리도록 눌린 책의 실제 깊이를 쓴다.
 		obj->AddComponent<BookWormArt>();
 		HideBox(obj);
 		return sr;
@@ -486,7 +487,10 @@ namespace {
 		front->book = book;
 		front->strip = ArtAssets::FrontStrip(level.theme);
 
-		for (const auto& [worm, art] : wormArts) levelObj->AddComponent<WormSquashFx>(worm, art);
+		for (const auto& [worm, art] : wormArts) {
+			auto* squash = levelObj->AddComponent<WormSquashFx>(worm, art);
+			squash->depthPull2D = art->depthPull2D;
+		}
 	}
 }
 

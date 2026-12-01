@@ -70,13 +70,15 @@ mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 	vec2 p = MirrorUV() ? vec2(1.0f - pivot.x, pivot.y) : pivot;
 
 	// 책 펼침 연출(ViewTransition::GetUnfoldMatrix): 메시와 같은 규칙으로 서 있는 자리(anchor)의 깊이를 누른다.
-	//  그림은 종이 한 장이라 모양은 그대로 두고 자리만 옮긴다. 플레이어는 기준면 위에 있어서 움직이지 않는다.
+	//  플레이어가 선 깊이가 기준면이므로 플레이어의 발은 같은 자리에 남는다.
 	//  그리는 위치만 바뀌고 GetAnchor(충돌 상자 바닥)는 그대로다.
 	float halfWidth = 0.5f * worldSize.x;
 	mat4 unfold = ViewTransition::UnfoldMatrixFor(activeCamera, gameObject, anchor.x - halfWidth, anchor.x + halfWidth);
 	anchor = vec3(unfold * vec4(anchor, 1.0f));
 
 	mat4 model = translate(mat4(1.0f), anchor);
+	// 실제 깊이로 그리는 종이는 방향을 틀 때 앞으로 나온 모서리도 지형과 같은 비율로 눌러야 한다.
+	if (depthPull2D == 0.0f) model = scale(model, vec3(1.0f, 1.0f, unfold[2][2]));
 
 	if (billboardY && activeCamera) {
 		Transform* camTr = activeCamera->gameObject->GetComponent<Transform>();
