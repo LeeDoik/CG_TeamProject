@@ -6,6 +6,7 @@
 #include "DimensionSwitch.h"
 #include "SpriteRenderer.h"
 #include "ArtAssets.h"
+#include "Audio.h"
 #include "UI/UIImage.h"
 #include "UI/UIText.h"
 #include "UI/UIProgressBar.h"
@@ -141,11 +142,14 @@ void GameScreens::Show(GameScreen next) {
 	screen = next;
 	selected = 0;
 	mouseDownRow = -1;
-	// [소리] Pause로 들어가거나 나갈 때 BGM 음량을 바꾸는 자리.
+	if (next == GameScreen::Pause) Audio::Play(Audio::Select);
+	if (next == GameScreen::Pause || next == GameScreen::Play)
+		Audio::SetMusicPaused(next == GameScreen::Pause);
 }
 
 MenuCommand GameScreens::Choose(MenuCommand command) {
-	// [소리] 메뉴 선택음.
+	Audio::Play(Audio::Select);
+	if (command == MenuCommand::Title) Audio::StopMusic();
 	if (command == MenuCommand::Start) openingCover = true;
 	if (command == MenuCommand::Checkpoint && health) health->ReturnToCheckpoint();
 	// 게임 오버 순간 PlayerHealth가 이미 RestartStage를 한 번 실행했다.
@@ -190,9 +194,7 @@ MenuCommand GameScreens::HandleInput(InputManager& input) {
 		mouseDownRow = -1;
 		if (click) return Choose(menu.rows[hover].command);
 	}
-	if (selected != previous) {
-		// [소리] 메뉴 항목이 실제로 바뀐 순간의 이동음.
-	}
+	if (selected != previous) Audio::Play(Audio::Select);
 	if (input.GetKeyDown(GLFW_KEY_ENTER) || input.GetKeyDown(GLFW_KEY_SPACE)) {
 		// 선택에 쓴 Space가 플레이 첫 프레임의 점프로 전달되지 않게 한다.
 		if (input.GetKeyDown(GLFW_KEY_SPACE)) input.SetKey(GLFW_KEY_SPACE, false);

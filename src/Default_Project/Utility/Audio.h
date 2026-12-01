@@ -8,6 +8,7 @@ namespace Audio {
 	void Play(Effect effect);
 	void SetTheme(std::string_view theme);
 	void StopMusic();
+	void SetMusicPaused(bool paused);
 	void ToggleMute();
 	void Shutdown();
 }

@@ -102,6 +102,14 @@ void Audio::SetTheme(std::string_view theme) {
 	StopMusic();
 }
 
+void Audio::SetMusicPaused(bool paused) {
+	// 효과음과 M 키의 전체 음량을 유지하고, 교차 페이드 중인 곡도 함께 줄인다.
+	const float volume = musicVolume * (paused ? 0.35f : 1.0f);
+	for (Track& track : music) {
+		if (track.clip.loaded) ma_sound_set_volume(&track.clip.sound, volume);
+	}
+}
+
 void Audio::ToggleMute() {
 	if (!ready) return;
 	muted = !muted;
