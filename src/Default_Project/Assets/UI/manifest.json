@@ -1,0 +1,98 @@
+{
+  "canvas": [
+    1920,
+    1080
+  ],
+  "sampling": "GL_LINEAR / GL_CLAMP_TO_EDGE, straight alpha with edge RGB bleed",
+  "lettering": {
+    "grid": [
+      4,
+      4
+    ],
+    "order": "top row first, left to right",
+    "labels": [
+      "게임 시작",
+      "종료",
+      "계속하기",
+      "체크포인트에서 다시",
+      "타이틀로",
+      "다시 하기",
+      "일시정지",
+      "게임 오버",
+      "이 장의 시작점에서 다시 펼칠 수 있어요.",
+      "튜토리얼 · 아침 언덕",
+      "스테이지 1 · 오후 들판",
+      "스테이지 2 · 노을 절벽",
+      "스테이지 3 · 별이 빛나는 밤",
+      "페이지 조각을 찾았어요",
+      "방향키 / WASD   이동     Enter / Space   선택",
+      "Esc   계속하기"
+    ]
+  },
+  "assets": [
+    {
+      "file": "button.png",
+      "size": [
+        460,
+        92
+      ],
+      "bytes": 77691
+    },
+    {
+      "file": "cover.jpg",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 694691
+    },
+    {
+      "file": "heart.png",
+      "size": [
+        110,
+        94
+      ],
+      "bytes": 17275
+    },
+    {
+      "file": "last_page.jpg",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 784082
+    },
+    {
+      "file": "lettering.png",
+      "size": [
+        2560,
+        400
+      ],
+      "bytes": 57717
+    },
+    {
+      "file": "menu_card.png",
+      "size": [
+        674,
+        650
+      ],
+      "bytes": 619541
+    },
+    {
+      "file": "ribbon.png",
+      "size": [
+        620,
+        140
+      ],
+      "bytes": 176178
+    },
+    {
+      "file": "ticket.png",
+      "size": [
+        460,
+        92
+      ],
+      "bytes": 73328
+    }
+  ]
+}
