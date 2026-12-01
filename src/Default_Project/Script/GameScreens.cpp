@@ -2,6 +2,8 @@
 #include "Object.h"
 #include "ScreenSize.h"
 #include "StageFlow.h"
+#include "LevelLoader.h"
+#include "Transform.h"
 #include "PlayerHealth.h"
 #include "DimensionSwitch.h"
 #include "SpriteRenderer.h"
@@ -14,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <span>
+#include <sstream>
 
 extern ScreenSize screenSize;
 extern std::map<std::string, Font*> fontChache;
@@ -22,6 +25,8 @@ namespace {
 	constexpr float sweepTime = 0.38f;
 	constexpr float coveredLead = 0.12f; // 최대 게임 틱(0.05초)보다 앞서 완전히 덮인 화면을 내보낸다.
 	constexpr float chapterTime = 2.8f;
+	constexpr float hintSize = 40.0f;
+	constexpr float hintMaxWidth = 1320.0f;
 	const vec2 canvasSize(1920.0f, 1080.0f);
 	const vec4 ink(0.075f, 0.22f, 0.20f, 1.0f);
 	const vec4 cream(1.0f, 0.96f, 0.83f, 1.0f);
@@ -118,6 +123,7 @@ GameScreens* GameScreens::Attach(AppContext& ctx, bool directPlay) {
 	for (auto& obj : ctx.Hierarchy) {
 		if (auto* hp = obj->GetComponent<PlayerHealth>()) {
 			ui->health = hp;
+			ui->playerTransform = obj->GetComponent<Transform>();
 			ui->dimension = obj->GetComponent<DimensionSwitch>();
 			ui->playerSprite = obj->GetComponent<SpriteRenderer>();
 			break;
@@ -146,6 +152,7 @@ GameScreens* GameScreens::Attach(AppContext& ctx, bool directPlay) {
 
 void GameScreens::Show(GameScreen next) {
 	screen = next;
+	hintOpacity = 0.0f;
 	selected = 0;
 	mouseDownRow = -1;
 	if (next == GameScreen::Pause) Audio::Play(Audio::Select);
@@ -215,6 +222,7 @@ MenuCommand GameScreens::HandleInput(InputManager& input) {
 
 void GameScreens::SetPhase(PagePhase next) {
 	phase = next;
+	if (phase != PagePhase::Idle) hintOpacity = 0.0f;
 	phaseTime = 0.0f;
 	if (next == PagePhase::Covering) Audio::Play(Audio::Unfold);
 }
@@ -269,6 +277,7 @@ void GameScreens::AfterWorldUpdate() {
 	}
 	if (state == StageState::Ending) Show(GameScreen::Ending);
 	if (phase == PagePhase::Covered || phase == PagePhase::Covering) SetPhase(PagePhase::Revealing);
+	if (IsPlaying() && phase == PagePhase::Idle) UpdateHint(static_cast<float>(gameObject->ctx.deltaTime));
 }
 
 void GameScreens::DrawMenu(const mat4& proj) const {
@@ -318,6 +327,71 @@ void GameScreens::DrawHUD(const mat4& proj, float left, float top) const {
 	Picture(proj, button, {right - 165, top - 57}, {62, 47});
 	Picture(proj, fragment, {right - 165, top - 57}, {73, 73});
 	Text(proj, numbers, Pages(*stage), {right - 91, top - 72}, 47, ink);
+}
+
+void GameScreens::UpdateHint(float deltaTime) {
+	const LevelInfo* level = stage->GetCurrentLevel();
+	if (!playerTransform || !level) return;
+	if (hintStage != stage->GetStageStartCount()) {
+		// 새 장이 준비된 뒤 글꼴을 한 번 굽는다. 지난 LevelInfo의 포인터는 보관하지 않는다.
+		hintStage = stage->GetStageStartCount();
+		hintOpacity = 0.0f;
+		hintText.clear();
+		hintFont.reset();
+		std::string characters;
+		for (const LevelHint& hint : level->data.hints) characters += hint.text;
+		if (!characters.empty())
+			hintFont = std::make_unique<Font>("popupbook/PopupbookHint-Bold.ttf", hintSize, characters);
+	}
+	if (!hintFont || !hintFont->atlasTextureID) return;
+
+	std::string_view target;
+	const float x = playerTransform->worldPosition.x;
+	for (const LevelHint& hint : level->data.hints) {
+		if (hint.xStart <= x && x <= hint.xEnd) { target = hint.text; break; }
+	}
+	if (hintText != target) {
+		// 맞닿은 구간에서도 두 문장을 겹쳐 그리지 않고 지난 쪽지가 흐려진 뒤 바꾼다.
+		hintOpacity = std::max(0.0f, hintOpacity - deltaTime / 0.12f);
+		if (hintOpacity > 0.0f) return;
+		hintText = target;
+		LayoutHint();
+	}
+	if (!hintText.empty()) hintOpacity = std::min(1.0f, hintOpacity + deltaTime / 0.18f);
+}
+
+void GameScreens::LayoutHint() {
+	hintLines.clear();
+	hintWidth = 0.0f;
+	UIText metrics(hintFont.get(), "", {0, 0}, hintSize);
+	std::istringstream words(hintText);
+	std::string line, word;
+	while (words >> word) {
+		std::string candidate = line.empty() ? word : line + " " + word;
+		if (!line.empty() && metrics.MeasureLine(candidate) > hintMaxWidth) {
+			hintLines.push_back(line);
+			line = word;
+		}
+		else line = std::move(candidate);
+	}
+	if (!line.empty()) hintLines.push_back(line);
+	for (const auto& row : hintLines) hintWidth = std::max(hintWidth, metrics.MeasureLine(row));
+}
+
+void GameScreens::DrawHint(const mat4& proj, float bottom) const {
+	if (hintOpacity <= 0.0f || hintLines.empty() || hintWidth <= 0.0f) return;
+	const float alpha = smoothstep(0.0f, 1.0f, hintOpacity);
+	const float size = hintSize * std::min(1.0f, hintMaxWidth / hintWidth);
+	const float spacing = size * 1.25f;
+	const float height = 38.0f + spacing * static_cast<float>(hintLines.size());
+	const float y = bottom + 24.0f - (1.0f - alpha) * 10.0f;
+	Picture(proj, ticket, {960, y + height * 0.5f}, {std::min(hintMaxWidth, hintWidth) + 120.0f, height},
+		vec4(1, 1, 1, alpha));
+	float baseline = y + height - 19.0f - size;
+	for (const auto& row : hintLines) {
+		Text(proj, hintFont.get(), row, {960, baseline}, size, vec4(ink.r, ink.g, ink.b, alpha));
+		baseline -= spacing;
+	}
 }
 
 void GameScreens::DrawChapter(const mat4& proj, float top, float elapsed) const {
@@ -390,6 +464,7 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 		DrawHUD(proj, -margin.x / scale, top);
 		if (stage->GetState() == StageState::Cleared) DrawClear(proj);
 		else if (stage->GetState() == StageState::Playing) {
+			if (phase == PagePhase::Idle) DrawHint(proj, -margin.y / scale);
 			if (directLevel) DrawChapter(proj, top, stage->GetStageTime());
 			else if (phase == PagePhase::Revealing) DrawChapter(proj, top, phaseTime);
 			else if (phase == PagePhase::Chapter) DrawChapter(proj, top, sweepTime + phaseTime);

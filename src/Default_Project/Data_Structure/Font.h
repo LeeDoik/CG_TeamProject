@@ -18,7 +18,7 @@ public:
     float basePixelHeight = 48.0f;
     std::unordered_map<uint32_t, GlyphInfo> glyphs;
 
-    Font(const std::string& ttfPath, float pixelHeight = 48.0f);
+    Font(const std::string& ttfPath, float pixelHeight = 48.0f, const std::string& characters = {});
     ~Font();
 
     static uint32_t NextUTF8Codepoint(const std::string& str, size_t& index);

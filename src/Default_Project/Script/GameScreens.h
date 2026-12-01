@@ -1,5 +1,8 @@
 ﻿#pragma once
 #include "UIComponent.h"
+#include "Font.h"
+#include <memory>
+#include <vector>
 
 struct AppContext;
 class InputManager;
@@ -8,7 +11,7 @@ class PlayerHealth;
 class DimensionSwitch;
 class SpriteRenderer;
 class Texture;
-class Font;
+class Transform;
 
 enum class GameScreen { Title, Play, Pause, GameOver, Ending };
 enum class MenuCommand { None, Start, Resume, Checkpoint, Retry, Title, Quit };
@@ -46,6 +49,18 @@ private:
 	Texture *button = nullptr, *heart = nullptr, *ribbon = nullptr, *letters = nullptr, *fragment = nullptr;
 	Texture *leaf = nullptr, *fold = nullptr;
 	Font* numbers = nullptr;
+
+	Transform* playerTransform = nullptr;
+	std::unique_ptr<Font> hintFont;
+	int hintStage = 0;
+	std::string hintText;
+	std::vector<std::string> hintLines;
+	float hintWidth = 0.0f;
+	float hintOpacity = 0.0f;
+
+	void UpdateHint(float deltaTime);
+	void LayoutHint();
+	void DrawHint(const glm::mat4& projection, float bottom) const;
 
 	void Show(GameScreen next);
 	MenuCommand Choose(MenuCommand command);

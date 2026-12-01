@@ -14,10 +14,8 @@ enum class TextAlignment {
 };
 
 class UIText : public UIComponent {
-private:
-    float CalcLineWidth(const std::string& line, float scale) const;
-
 public:
+    float MeasureLine(const std::string& line) const;
     Font* font = nullptr;
     std::string text = "";
     float fontSize = 32.0f;

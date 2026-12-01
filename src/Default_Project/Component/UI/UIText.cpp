@@ -15,10 +15,11 @@ void UIText::Start()
     gameObject->ctx.pendingUIComponents.push_back(this);
 }
 
-float UIText::CalcLineWidth(const string& line, float scale) const
+float UIText::MeasureLine(const string& line) const
 {
     if (!font) return 0.0f;
 
+    const float scale = fontSize / font->basePixelHeight;
     float width = 0.0f;
     size_t idx = 0;
     while (idx < line.size()) {
@@ -56,7 +57,7 @@ void UIText::RenderUI(const mat4& orthoProj)
     stringstream ss(text);
     string line;
     while (getline(ss, line, '\n')) {
-        float lineWidth = CalcLineWidth(line, scaleFactor);
+        float lineWidth = MeasureLine(line);
         float cursorX = position.x;
 
         if (alignment == TextAlignment::Center) {

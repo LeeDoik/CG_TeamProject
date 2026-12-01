@@ -58,6 +58,7 @@ public:
 	StageState GetState() const { return state; }
 	bool IsEnding() const { return state == StageState::Ending; }			// 엔딩 화면을 띄울 때
 
+	const LevelInfo* GetCurrentLevel() const { return level; }
 	int GetStageStartCount() const { return stageStartCount; }		// 스테이지가 시작될 때마다 +1(첫 레벨 포함) → "PAGE n" + 부제 리본
 	float GetStageTime() const { return stageTime; }				// 지금 스테이지가 시작된 뒤 지난 시간(초) → 리본을 2.8초 동안 보여 줄 때
 	int GetPage() const { return page; }							// 지금 레벨의 page → 리본 "PAGE n"
