@@ -241,7 +241,7 @@ void PaperBatch::Draw(Camera* camera, const mat4& model) {
 void BookBase::Build(const LevelData& level) {
 	built = false;
 	batch.groups.clear();
-	recesses.clear();
+	holes.clear();
 	profile.clear();
 	if (level.blocks.empty()) return;
 
@@ -290,30 +290,70 @@ void BookBase::Build(const LevelData& level) {
 	vector<float> arc(profile.size(), 0.0f);	// 단면을 따라 잰 길이 (종이 그림 세로 좌표)
 	for (size_t i = 1; i < profile.size(); ++i) arc[i] = arc[i - 1] + length(profile[i] - profile[i - 1]);
 
-	// ---- 파낸 곳: 윗면이 종이 면 높이 이하인 블록(구덩이 바닥)이 있는 x 구간 ----
-	//  그 블록 뒤 0.5칸부터 앞 끝까지, 그 블록 아랫면(표지 위까지만) 높이로 판다
+	// ---- 파낸 곳(구멍) 1: 윗면이 종이 면 높이 이하인 블록(낮은 바닥, 스테이지 2 가시 구덩이)이 있는 x 구간 ----
+	//  그 블록 뒤 0.5칸부터 책 앞 끝까지(앞 가장자리도 끊는다), 그 블록 아랫면(표지 위까지만) 높이로 판다
+	vector<Hole> lows;
 	for (const LevelBox& b : level.blocks) {
 		float top = b.center.y + 0.5f * b.size.y;
 		if (top > pageTop + 0.01f) continue;
-		Recess r;
-		r.xMin = std::max(b.center.x - 0.5f * b.size.x, x0 + 1.0f);
-		r.xMax = std::min(b.center.x + 0.5f * b.size.x, x1 - 1.0f);
+		Hole r;
+		r.xMin = std::max(b.center.x - 0.5f * b.size.x - holeSkin, x0 + 1.0f);
+		r.xMax = std::min(b.center.x + 0.5f * b.size.x + holeSkin, x1 - 1.0f);
 		r.floorY = std::max(b.center.y - 0.5f * b.size.y, pageBottom);
 		r.backZ = std::clamp(b.center.z - 0.5f * b.size.z - 0.5f, backZ, flatEnd);
-		if (r.xMax > r.xMin) recesses.push_back(r);
+		r.frontZ = frontZ;
+		r.throughFront = true;
+		if (r.xMax > r.xMin) lows.push_back(r);
 	}
-	std::sort(recesses.begin(), recesses.end(), [](const Recess& a, const Recess& b) { return a.xMin < b.xMin; });
-	vector<Recess> merged;
-	for (const Recess& r : recesses) {
-		if (!merged.empty() && r.xMin <= merged.back().xMax) {
-			Recess& m = merged.back();
+	std::sort(lows.begin(), lows.end(), [](const Hole& a, const Hole& b) { return a.xMin < b.xMin; });
+	for (const Hole& r : lows) {
+		if (!holes.empty() && r.xMin <= holes.back().xMax) {
+			Hole& m = holes.back();
 			m.xMax = std::max(m.xMax, r.xMax);
 			m.floorY = std::min(m.floorY, r.floorY);
 			m.backZ = std::min(m.backZ, r.backZ);
 		}
-		else merged.push_back(r);
+		else holes.push_back(r);
 	}
-	recesses = merged;
+
+	// ---- 파낸 곳(구멍) 2: 구덩이 = 종이 면 높이에 블록이 없는 x 구간 (떨어지면 killY까지 떨어지는 곳) ----
+	//  종이 면 높이에 닿는 블록(아랫면이 종이 면 + 0.5칸 이하: 바닥 발판·기둥·낮은 바닥)이 하나도 없는 x 구간이다.
+	//  선반처럼 떠 있는 블록 아래도 구덩이다(레벨 주석 "선반 아래는 구덩이"). killY가 없는 레벨은 떨어져도 죽지 않으므로 파지 않는다.
+	//  무대 뒤 끝 0.5칸 뒤부터 무대 앞 끝 0.2칸 앞까지 책장·표지를 뚫어 책상까지 판다(바닥은 어둡게).
+	//  책 앞 가장자리(둥근 종이·책장 단면·표지)는 남긴다 → 2D(정면)에서는 앞 가장자리가 구멍을 가려 화면 아래 띠가 끊기지 않는다
+	if (level.hasKillY) {
+		vector<pair<float, float>> ground;
+		for (const LevelBox& b : level.blocks) {
+			if (b.center.y - 0.5f * b.size.y > pageTop + 0.5f) continue;
+			ground.push_back({ b.center.x - 0.5f * b.size.x, b.center.x + 0.5f * b.size.x });
+		}
+		std::sort(ground.begin(), ground.end());
+		vector<pair<float, float>> covered;
+		for (auto& g : ground) {
+			if (!covered.empty() && g.first <= covered.back().second + 1e-3f) covered.back().second = std::max(covered.back().second, g.second);
+			else covered.push_back(g);
+		}
+		for (size_t i = 0; i + 1 < covered.size(); ++i) {
+			float a = covered[i].second, b = covered[i + 1].first;
+			if (b - a < 0.3f) continue;
+			Hole p;
+			p.xMin = a - holeSkin;
+			p.xMax = b + holeSkin;
+			p.floorY = std::clamp(level.killY, coverBottom, pageTop - 0.5f);
+			p.backZ = std::max(backZ + 0.5f, stageBack - 0.5f);
+			p.frontZ = std::min(flatEnd - 0.3f, stageFront + 0.2f);
+			p.throughFront = false;
+			holes.push_back(p);
+		}
+	}
+	// x 순서로 놓고, 맞닿은 두 구멍(얇게 넓힌 만큼 겹친다)은 가운데에서 나눈다
+	std::sort(holes.begin(), holes.end(), [](const Hole& a, const Hole& b) { return a.xMin < b.xMin; });
+	for (size_t i = 0; i + 1 < holes.size(); ++i) {
+		if (holes[i + 1].xMin < holes[i].xMax) {
+			float m = 0.5f * (holes[i + 1].xMin + holes[i].xMax);
+			holes[i].xMax = holes[i + 1].xMin = m;
+		}
+	}
 
 	// ---- 그림 ----
 	//  그림이 아직 없으면 기존 타일 그림을 색만 바꿔 쓴다(ArtAssets::BookTexture). 조명 대신 면마다 밝기(tint)를 조금씩 달리해 입체를 낸다
@@ -343,6 +383,11 @@ void BookBase::Build(const LevelData& level) {
 	const int gCap = batch.AddGroup(TexId(edgeTex), shade(edgeTint, 0.84f), 0.0f, true);
 	const int gHoleFloor = batch.AddGroup(TexId(pageTex), shade(pageTint, 0.80f), 0.0f, true);
 	const int gHoleWall = batch.AddGroup(TexId(edgeTex), shade(edgeTint, 0.70f), 0.0f, true);
+	// 구덩이: 벽은 낮은 바닥보다 어둡게, 바닥(책상 높이)은 아주 어둡게 해서 깊어 보이게. 바닥은 책상 윗면과 같은 높이라 overlay(깊이를 조금 당김)
+	const int gPitWall = batch.AddGroup(TexId(edgeTex), shade(edgeTint, 0.58f), 0.0f, true);
+	const int gPitCover = batch.AddGroup(TexId(coverTex), shade(coverTint, 0.55f), 0.0f, true);
+	const int gPitFloor = tableTex ? batch.AddGroup(TexId(tableTex), shade(tableTint, 0.40f), 0.0f, true, true)
+		: batch.AddGroup(TexId(coverTex), shade(coverTint, 0.40f), 0.0f, true, true);
 	const int gCoverTop = batch.AddGroup(TexId(coverTex), coverTint, 0.0f, true);
 	const int gCoverFront = batch.AddGroup(TexId(coverTex), shade(coverTint, 0.92f), 0.0f, true);
 	const int gCoverSide = batch.AddGroup(TexId(coverTex), shade(coverTint, 0.80f), 0.0f, true);
@@ -353,17 +398,14 @@ void BookBase::Build(const LevelData& level) {
 	const float yEdgeTop = profile.back().y;	// 둥근 가장자리 끝 = 책장 단면 윗변
 	const float T = pageTile;
 
-	// 종이 면(평평한 곳 + 둥근 곳) 한 x 구간. zFrom 뒤쪽은 그리지 않는다(파낸 곳)
-	auto pageSurface = [&](float a, float b, float zTo) {
+	// 종이 면(평평한 곳 + 둥근 곳) 한 x 구간을 단면의 z가 zLo ~ zHi인 부분만 그린다(구멍 앞뒤에서 자른다)
+	auto pageSurface = [&](float a, float b, float zLo, float zHi) {
 		for (size_t k = 0; k + 1 < profile.size(); ++k) {
 			vec2 p = profile[k], q = profile[k + 1];
 			float sp = arc[k], sq = arc[k + 1];
-			if (p.x >= zTo) break;
-			if (q.x > zTo) {	// 파낸 곳 뒷벽에서 자른다 (평평한 부분에서만 생긴다)
-				float t = (zTo - p.x) / (q.x - p.x);
-				q = mix(p, q, t);
-				sq = mix(sp, sq, t);
-			}
+			if (q.x <= zLo || p.x >= zHi) continue;
+			if (p.x < zLo) { float t = (zLo - p.x) / (q.x - p.x); p = mix(p, q, t); sp = mix(sp, sq, t); }
+			if (q.x > zHi) { float t = (zHi - p.x) / (q.x - p.x); q = mix(p, q, t); sq = mix(sp, sq, t); }
 			int g = (k == 0) ? gTop : gCurve;
 			batch.Quad(g, vec3(a, p.y, p.x), vec3(b, p.y, p.x), vec3(b, q.y, q.x), vec3(a, q.y, q.x),
 				vec2(a / T, sp / T), vec2(b / T, sp / T), vec2(b / T, sq / T), vec2(a / T, sq / T));
@@ -375,43 +417,94 @@ void BookBase::Build(const LevelData& level) {
 		batch.Quad(g, vec3(a, ylo, z), vec3(b, ylo, z), vec3(b, yhi, z), vec3(a, yhi, z),
 			vec2(a / tile, 0.0f), vec2(b / tile, 0.0f), vec2(b / tile, 1.0f), vec2(a / tile, 1.0f));
 	};
-	// 옆면 (x 고정): 단면을 따라 위 끝, 아래 끝은 yFloor. zFrom 앞쪽만
-	auto sideWall = [&](int g, float x, float yFloor, float zFrom) {
+	// 옆면 (x 고정): 위 끝은 단면을 따라, 아래 끝은 yFloor. 단면의 z가 zFrom ~ zTo인 부분만
+	auto sideWall = [&](int g, float x, float yFloor, float zFrom, float zTo) {
 		float hTotal = pageTop - yFloor;
 		for (size_t k = 0; k + 1 < profile.size(); ++k) {
 			vec2 p = profile[k], q = profile[k + 1];
-			if (q.x <= zFrom) continue;
+			if (q.x <= zFrom || p.x >= zTo) continue;
 			if (p.x < zFrom) p = mix(p, q, (zFrom - p.x) / (q.x - p.x));
+			if (q.x > zTo) q = mix(p, q, (zTo - p.x) / (q.x - p.x));
 			batch.Quad(g, vec3(x, yFloor, p.x), vec3(x, yFloor, q.x), vec3(x, q.y, q.x), vec3(x, p.y, p.x),
 				vec2(p.x / edgeTile, 0.0f), vec2(q.x / edgeTile, 0.0f),
 				vec2(q.x / edgeTile, (q.y - yFloor) / hTotal), vec2(p.x / edgeTile, (p.y - yFloor) / hTotal));
 		}
 	};
 
-	// x 구간: 보통 구간과 파낸 구간이 번갈아 온다
-	float cur = x0;
+	// 구멍 벽: 책장 높이(표지 윗면 위)는 책장 단면, 그 아래(구덩이가 표지를 뚫은 곳)는 표지 단면. 구덩이 벽은 낮은 바닥 벽보다 어둡다
+	auto wallGroup = [&](const Hole& h) { return h.throughFront ? gHoleWall : gPitWall; };
+	auto zFrontOf = [&](const Hole& h) { return h.throughFront ? frontZ : h.frontZ; };
+	// 앞뒤 벽 (z 고정) y lo ~ hi
+	auto holeWallZ = [&](const Hole& h, float z, float ylo, float yhi) {
+		frontFace(wallGroup(h), z, h.xMin, h.xMax, std::max(ylo, pageBottom), yhi, edgeTile);
+		frontFace(gPitCover, z, h.xMin, h.xMax, ylo, std::min(yhi, pageBottom), coverTile);
+	};
+	// 옆벽 (x 고정) z zFrom ~ zTo, 바닥 yFloor에서 종이 면(단면)까지
+	auto holeWallX = [&](const Hole& h, float x, float zFrom, float zTo) {
+		if (zTo <= zFrom + 1e-4f) return;
+		sideWall(wallGroup(h), x, std::max(h.floorY, pageBottom), zFrom, zTo);
+		if (h.floorY < pageBottom) {
+			batch.Quad(gPitCover, vec3(x, h.floorY, zFrom), vec3(x, h.floorY, zTo), vec3(x, pageBottom, zTo), vec3(x, pageBottom, zFrom),
+				vec2(zFrom / coverTile, 0.0f), vec2(zTo / coverTile, 0.0f), vec2(zTo / coverTile, 1.0f), vec2(zFrom / coverTile, 1.0f));
+		}
+	};
+	// 옆벽: 이웃이 막힌 종이면 구멍 깊이 전체. 이웃도 구멍이면 겹치지 않는 z 구간만 전체, 겹치는 구간은 이웃 바닥이 더 높을 때 그 턱만
+	auto holeSide = [&](const Hole& h, float x, const Hole* n) {
+		float zb = h.backZ, zf = zFrontOf(h);
+		if (!n) { holeWallX(h, x, zb, zf); return; }
+		float ob = std::max(zb, n->backZ), of = std::min(zf, zFrontOf(*n));
+		if (of <= ob) { holeWallX(h, x, zb, zf); return; }
+		holeWallX(h, x, zb, ob);
+		holeWallX(h, x, of, zf);
+		if (n->floorY > h.floorY + 1e-4f) {
+			float y0 = h.floorY, y1 = n->floorY;
+			auto piece = [&](int g, float ylo, float yhi, float tile) {
+				if (yhi <= ylo + 1e-4f) return;
+				batch.Quad(g, vec3(x, ylo, ob), vec3(x, ylo, of), vec3(x, yhi, of), vec3(x, yhi, ob),
+					vec2(ob / tile, 0.0f), vec2(of / tile, 0.0f), vec2(of / tile, 1.0f), vec2(ob / tile, 1.0f));
+			};
+			piece(wallGroup(h), std::max(y0, pageBottom), y1, edgeTile);
+			piece(gPitCover, y0, std::min(y1, pageBottom), coverTile);
+		}
+	};
+
+	// x 구간: 보통 구간과 구멍 구간이 번갈아 온다
 	auto normalSpan = [&](float a, float b) {
 		if (b <= a) return;
-		pageSurface(a, b, 1e9f);
+		pageSurface(a, b, -1e9f, 1e9f);
 		frontFace(gEdge, frontZ, a, b, pageBottom, yEdgeTop, edgeTile);
 	};
-	for (const Recess& r : recesses) {
-		normalSpan(cur, r.xMin);
-		// 파낸 곳: 뒤쪽 평평한 종이, 바닥, 뒷벽, 양 옆벽, (바닥이 책장 바닥보다 높으면) 그 아래 책장 단면
-		pageSurface(r.xMin, r.xMax, r.backZ);
-		batch.Quad(gHoleFloor, vec3(r.xMin, r.floorY, r.backZ), vec3(r.xMax, r.floorY, r.backZ), vec3(r.xMax, r.floorY, frontZ), vec3(r.xMin, r.floorY, frontZ),
-			vec2(r.xMin / T, r.backZ / T), vec2(r.xMax / T, r.backZ / T), vec2(r.xMax / T, frontZ / T), vec2(r.xMin / T, frontZ / T));
-		frontFace(gHoleWall, r.backZ, r.xMin, r.xMax, r.floorY, pageTop, edgeTile);
-		sideWall(gHoleWall, r.xMin, r.floorY, r.backZ);
-		sideWall(gHoleWall, r.xMax, r.floorY, r.backZ);
-		frontFace(gEdge, frontZ, r.xMin, r.xMax, pageBottom, r.floorY, edgeTile);
-		cur = r.xMax;
+	auto holeSpan = [&](const Hole& h, const Hole* left, const Hole* right) {
+		float zf = zFrontOf(h);
+		// 남은 종이 면: 구멍 뒤, (구덩이면) 구멍 앞 가장자리
+		pageSurface(h.xMin, h.xMax, -1e9f, h.backZ);
+		if (!h.throughFront) pageSurface(h.xMin, h.xMax, h.frontZ, 1e9f);
+		// 책 앞면(책장 단면): 낮은 바닥은 그 바닥 아래만, 구덩이는 그대로
+		frontFace(gEdge, frontZ, h.xMin, h.xMax, pageBottom, h.throughFront ? h.floorY : yEdgeTop, edgeTile);
+		// 바닥: 낮은 바닥은 종이, 구덩이는 어두운 책상(책상 윗면과 같은 높이라 overlay로 그린다)
+		int gFloor = h.throughFront ? gHoleFloor : gPitFloor;
+		batch.Quad(gFloor, vec3(h.xMin, h.floorY, h.backZ), vec3(h.xMax, h.floorY, h.backZ), vec3(h.xMax, h.floorY, zf), vec3(h.xMin, h.floorY, zf),
+			vec2(h.xMin / T, h.backZ / T), vec2(h.xMax / T, h.backZ / T), vec2(h.xMax / T, zf / T), vec2(h.xMin / T, zf / T));
+		// 뒷벽, (구덩이면) 앞벽, 양 옆벽
+		holeWallZ(h, h.backZ, h.floorY, pageTop);
+		if (!h.throughFront) holeWallZ(h, h.frontZ, h.floorY, pageTop);
+		holeSide(h, h.xMin, left);
+		holeSide(h, h.xMax, right);
+	};
+	float cur = x0;
+	for (size_t i = 0; i < holes.size(); ++i) {
+		const Hole& h = holes[i];
+		normalSpan(cur, h.xMin);
+		const Hole* left = (i > 0 && std::abs(holes[i - 1].xMax - h.xMin) < 1e-4f) ? &holes[i - 1] : nullptr;
+		const Hole* right = (i + 1 < holes.size() && std::abs(holes[i + 1].xMin - h.xMax) < 1e-4f) ? &holes[i + 1] : nullptr;
+		holeSpan(h, left, right);
+		cur = h.xMax;
 	}
 	normalSpan(cur, x1);
 
 	// 책 양 끝 (책장 단면)
-	sideWall(gCap, x0, pageBottom, backZ);
-	sideWall(gCap, x1, pageBottom, backZ);
+	sideWall(gCap, x0, pageBottom, backZ, frontZ);
+	sideWall(gCap, x1, pageBottom, backZ, frontZ);
 
 	// 표지: 책장보다 coverLip만큼 넓은 판. 윗면 테두리(앞·양옆), 앞면, 양 옆면
 	const float cx0 = x0 - coverLip, cx1 = x1 + coverLip, cz1 = frontZ + coverLip;
@@ -439,7 +532,7 @@ void BookBase::Build(const LevelData& level) {
 			vec2(tx0 / tt, yLow / tt), vec2(tx1 / tt, yLow / tt), vec2(tx1 / tt, coverBottom / tt), vec2(tx0 / tt, coverBottom / tt));
 	}
 
-	// 실밥(점선): 둥근 가장자리를 따라 stitchDrop 높이에. 파낸 곳은 끊는다. 면 위에 얹어 그린다(overlay)
+	// 실밥(점선): 둥근 가장자리를 따라 stitchDrop 높이에. 앞 끝까지 판 낮은 바닥은 끊는다. 면 위에 얹어 그린다(overlay)
 	if (gStitch >= 0) {
 		float c = std::clamp(1.0f - stitchDrop, 0.0f, 1.0f);
 		float a = std::acos(c);
@@ -452,7 +545,8 @@ void BookBase::Build(const LevelData& level) {
 			batch.Quad(gStitch, vec3(a0, q.y, q.x), vec3(b0, q.y, q.x), vec3(b0, p.y, p.x), vec3(a0, p.y, p.x),
 				vec2(a0 / stitchTile, 0.0f), vec2(b0 / stitchTile, 0.0f), vec2(b0 / stitchTile, 1.0f), vec2(a0 / stitchTile, 1.0f));
 		};
-		for (const Recess& r : recesses) {
+		for (const Hole& r : holes) {
+			if (!r.throughFront) continue;	// 구덩이는 앞 가장자리를 남기므로 실밥도 이어진다
 			strip(sx, r.xMin - 0.3f);
 			sx = r.xMax + 0.3f;
 		}
@@ -466,8 +560,8 @@ void BookBase::Build(const LevelData& level) {
 float BookBase::PageHeightAt(float x, float z, bool& inside) const {
 	inside = built && x >= x0 && x <= x1 && z >= backZ && z <= frontZ;
 	if (!inside) return -1e9f;
-	for (const Recess& r : recesses) {
-		if (x >= r.xMin && x <= r.xMax && z >= r.backZ) return r.floorY;
+	for (const Hole& r : holes) {
+		if (x >= r.xMin && x <= r.xMax && z >= r.backZ && z <= r.frontZ) return r.floorY;
 	}
 	for (size_t k = 0; k + 1 < profile.size(); ++k) {
 		vec2 p = profile[k], q = profile[k + 1];
@@ -541,8 +635,8 @@ void FootShadow::Render(Camera* activeCamera) {
 		if (inside && pageY > floorY && pageY <= f.y + 0.05f) {
 			floorY = pageY;
 			rect = vec4(book->BookLeft(), -1e9f, book->BookRight(), 1e9f);
-			for (const BookBase::Recess& r : book->Recesses()) {
-				if (f.x >= r.xMin && f.x <= r.xMax && f.z >= r.backZ) rect = vec4(r.xMin, r.backZ, r.xMax, book->FrontZ());
+			for (const BookBase::Hole& r : book->Holes()) {
+				if (f.x >= r.xMin && f.x <= r.xMax && f.z >= r.backZ && f.z <= r.frontZ) rect = vec4(r.xMin, r.backZ, r.xMax, r.frontZ);
 			}
 		}
 		if (floorY < -1e8f) continue;
@@ -594,7 +688,6 @@ namespace {
 	const float kBehindNearWeights[5] = { 0.25f, 0.45f, 0.10f, 0.05f, 0.15f };	// 무대 바로 뒤 종이 면
 	const float kBehindFarWeights[5] = { 0.70f, 0.30f, 0.0f, 0.0f, 0.0f };		// 그 뒤
 	const float kHedgeWeights[5] = { 0.15f, 0.85f, 0.0f, 0.0f, 0.0f };			// 맨 뒤 (배경판 바로 앞 수풀 줄)
-	const float kPitWeights[5] = { 0.0f, 0.10f, 0.35f, 0.35f, 0.20f };			// 구덩이 바닥 (낮은 것만)
 	const float kLowWeights[5] = { 0.0f, 0.0f, 0.5f, 0.4f, 0.1f };				// 키 큰 장식이 안 될 때 대신
 }
 
@@ -710,29 +803,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 	fillRow(kHedgeWeights, book.BookLeft() + 1.0f, book.BookRight() - 1.0f, pageTop, bookBack + 0.8f, 0.0f, 1.2f);
 	sizeScale = 1.0f;
 
-	// (3) 구덩이 바닥: 땅 높이 블록(윗면이 종이 면 + 1.5칸 이하)이 없는 x 구간의 종이 면, 무대 안쪽 절반(z -2.5보다 뒤)에 낮은 것만
-	{
-		vector<pair<float, float>> ground;
-		for (const LevelBox& b : level.blocks) {
-			float top = b.center.y + 0.5f * b.size.y;
-			if (top <= pageTop + 1.5f) ground.push_back({ b.center.x - 0.5f * b.size.x, b.center.x + 0.5f * b.size.x });
-		}
-		for (const BookBase::Recess& r : book.Recesses()) ground.push_back({ r.xMin, r.xMax });
-		std::sort(ground.begin(), ground.end());
-		float cur = book.StageLeft();
-		vector<pair<float, float>> gaps;
-		for (auto& [a, b] : ground) {
-			if (a > cur + 1.2f) gaps.push_back({ cur, a });
-			cur = std::max(cur, b);
-		}
-		for (auto& [a, b] : gaps) {
-			int rows = 2;
-			for (int r = 0; r < rows; ++r) {
-				float z = rng.Range(book.StageBack() + 0.5f, -2.5f);
-				fillRow(kPitWeights, a + 0.2f, b - 0.2f, pageTop, z, 1.0f, 3.0f);
-			}
-		}
-	}
+	// 구덩이 x 구간은 종이 면을 파냈으므로(BookBase 구멍) 거기에는 장식을 세우지 않는다
 
 	// 같은 그림끼리 묶어 그린다. 묶음 안에서는 뒤(z 작은 것)부터
 	std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) {
@@ -779,7 +850,8 @@ void FrontBushes::Render(Camera* activeCamera) {
 			vec2(a / tileW, 0.0f), vec2(b / tileW, 0.0f), vec2(b / tileW, 1.0f), vec2(a / tileW, 1.0f));
 	};
 	float cur = book->BookLeft();
-	for (const BookBase::Recess& r : book->Recesses()) {
+	for (const BookBase::Hole& r : book->Holes()) {
+		if (!r.throughFront) continue;	// 구덩이는 앞 가장자리를 남기므로 수풀 띠도 이어진다
 		span(cur, r.xMin - 0.15f);
 		cur = r.xMax + 0.15f;
 	}

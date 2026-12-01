@@ -24,7 +24,7 @@ class PlayerController;
 //  Level 오브젝트에 붙는 순서 = 그리는 순서 (배경판 다음):
 //   1. BookBase    펼친 책: 종이 면, 앞 가장자리가 둥글게 내려가는 곳, 책장 단면, 표지, 책상
 //   2. FootShadow  3D에서 플레이어·책벌레 발밑 그림자
-//   3. StageDecor  블록 뒤쪽 가장자리·무대 뒤·구덩이 바닥에 세우는 종이 나무·수풀·꽃·풀 (충돌 없음)
+//   3. StageDecor  블록 뒤쪽 가장자리·무대 뒤에 세우는 종이 나무·수풀·꽃·풀 (충돌 없음)
 //   4. FrontBushes 책 앞 가장자리의 수풀 띠 (theme 배경 폴더의 front.png)
 //  모두 Sprite 셰이더(조명 없이 그림 색 그대로)로 그리고, 같은 그림끼리 묶어 한 번에 그린다(PaperBatch).
 //  Level 오브젝트에 SpriteRenderer(BookBase가 상속)가 있어서 DrawScene의 스프라이트 묶음 맨 앞(z -100)에서 그려진다
@@ -79,7 +79,10 @@ private:
 //  - 종이 면 높이(pageTop) = 바닥 발판(높이 2칸 이하 블록) 아랫면 중 가장 넓게 깔린 높이 → 지금 레벨 넷 모두 y -1. 발판이 종이 위에 놓인다.
 //  - 앞 가장자리는 펼친 책장처럼 둥글게 curveDrop만큼 내려가 책장 단면으로 이어진다.
 //    2D(정면 직교)에서는 평평한 종이 면이 보이지 않으므로, 이 둥근 부분이 화면 아래에 종이 띠로 보이고 그 아래로 책장 단면·표지가 채운다.
-//  - 종이 면보다 낮은 발판(스테이지 2 가시 구덩이 바닥)이 있는 x 구간은 종이를 그 바닥 높이까지 파낸다(구덩이가 2D·3D 모두 보이게).
+//  - 구멍 두 가지(Hole):
+//    낮은 바닥: 종이 면보다 낮은 발판(스테이지 2 가시 구덩이 바닥)이 있는 x 구간은 종이를 그 바닥 높이까지 파낸다(앞 가장자리까지 끊어 2D·3D 모두 보이게).
+//    구덩이: 종이 면 높이에 블록이 없는 x 구간(떨어지면 killY)은 무대 앞뒤 범위만 책상까지 뚫는다. 옆면에 책장·표지 단면이 보여 "떨어지는 곳"으로 읽힌다.
+//    책 앞 가장자리는 남겨서 2D(정면)에서는 구멍이 가려지고 화면 아래 띠가 이어진다
 //  - 책 아래·바깥은 책상(table) 면으로 채운다.
 class BookBase : public SpriteRenderer {
 public:
@@ -98,6 +101,7 @@ public:
 	float stitchTile = 4.0f;		// 실밥(점선) 그림 한 장의 가로 길이(칸)
 	float stitchWidth = 0.25f;		// 실밥 띠 폭(칸). 그림 위아래가 투명한 여백이라 점선은 가운데 0.05칸쯤
 	float stitchDrop = 0.88f;		// 실밥이 둥근 가장자리의 어디쯤(내려간 높이 비율)에 있나
+	float holeSkin = 0.02f;			// 구멍을 블록 옆면보다 이만큼 넓게 판다. 구멍 벽이 블록(기둥) 옆면과 같은 면에 겹쳐 깜빡이지 않게 블록 쪽 안으로 숨긴다
 
 	void Build(const LevelData& level);
 	void Render(Camera* activeCamera) override;
@@ -114,9 +118,9 @@ public:
 	float FrontZ() const { return frontZ; }				// 책장 단면(앞면) z
 	float BackZ() const { return backZ; }					// 책 뒤 끝 z
 	float PageHeightAt(float x, float z, bool& inside) const;	// (x, z) 위 종이 면 높이. 책 밖이면 inside = false
-	// 파낸 x 구간 (앞 수풀 띠·실밥을 끊는다)
-	struct Recess { float xMin, xMax, floorY, backZ; };
-	const vector<Recess>& Recesses() const { return recesses; }
+	// 구멍 (x 구간). throughFront = 낮은 바닥(책 앞 끝까지 끊음, 앞 수풀 띠·실밥도 끊는다), 아니면 구덩이(backZ ~ frontZ만, 앞 가장자리는 남김)
+	struct Hole { float xMin, xMax, floorY, backZ, frontZ; bool throughFront; };
+	const vector<Hole>& Holes() const { return holes; }
 
 private:
 	bool built = false;
@@ -125,7 +129,7 @@ private:
 	float x0 = 0.0f, x1 = 0.0f;
 	float flatEnd = 0.0f, frontZ = 0.0f, pageBottom = 0.0f, coverBottom = 0.0f;
 	vector<vec2> profile;		// 종이 면 단면 (z, y): 뒤 끝 → 평평한 끝 → 둥글게 내려가 앞 끝
-	vector<Recess> recesses;
+	vector<Hole> holes;
 	PaperBatch batch;
 };
 
@@ -153,7 +157,6 @@ private:
 // 3. 무대 장식 (충돌 없음). 레벨 이름을 씨앗으로 한 정해진 무작위라 같은 레벨은 언제나 같은 자리에 선다.
 //  - 블록 윗면 뒤쪽 가장자리: 깊이 3칸 이상이고 뒤쪽 끝이 기본 줄(z 0)에서 1.5칸 넘게 떨어진 블록만. 플레이어가 서는 곳보다 뒤라 3D에서 가리지 않는다
 //  - 무대 뒤 종이 면(가장 뒤 블록보다 더 뒤): 나무·수풀·돌
-//  - 구덩이(땅 높이 블록이 없는 x 구간) 바닥 종이 면의 뒤쪽: 낮은 풀·꽃·돌만
 //  피하는 것: 가시·깃발·조각·등불·책벌레 왕복 구간·시작 위치 근처(x), 블록·움직이는 발판이 지나가는 상자와 겹치는 자리,
 //  3D에서 장식 뒤에 블록·발판·소품이 있어 가릴 수 있는 자리(키 큰 장식만 뺀다)
 class StageDecor : public SpriteRenderer {
@@ -177,7 +180,7 @@ private:
 // 4. 책 앞 가장자리 수풀 띠 (Backgrounds/<theme>/front.png, 가로로 되풀이)
 //  2D: 책장 단면 앞에 서서 화면 맨 아래 종이 띠를 덮는다(윗변 = 종이 면 높이 → 발판 앞면을 가리지 않는다).
 //  3D: 무대 앞 평평한 종이 면 위에 선다(컨셉 03·05처럼 무대 앞의 낮은 수풀).
-//  전환 중에는 카메라가 3D인 정도(GetCameraBlend)로 두 배치를 섞는다(BackdropLayer와 같은 방식). 파낸 구덩이 구간은 끊는다.
+//  전환 중에는 카메라가 3D인 정도(GetCameraBlend)로 두 배치를 섞는다(BackdropLayer와 같은 방식). 앞 끝까지 판 낮은 바닥 구간만 끊는다(구덩이는 앞 가장자리가 남아 이어진다).
 class FrontBushes : public SpriteRenderer {
 public:
 	float height = 2.0f;		// 그림(캔버스) 높이(칸). 윗절반은 투명이라 수풀은 아래 1칸쯤. 그림 한 장 가로 = height × 4
