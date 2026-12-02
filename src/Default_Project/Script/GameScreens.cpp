@@ -4,8 +4,13 @@
 #include "StageFlow.h"
 #include "LevelLoader.h"
 #include "Transform.h"
+#include "Camera.h"
+#include "BoxCollider.h"
 #include "PlayerHealth.h"
 #include "DimensionSwitch.h"
+#include "BookWorm.h"
+#include "MovingPlatform.h"
+#include "Spike.h"
 #include "SpriteRenderer.h"
 #include "ArtAssets.h"
 #include "Audio.h"
@@ -28,6 +33,14 @@ namespace {
 	constexpr float chapterTime = 2.8f;
 	constexpr float hintSize = 40.0f;
 	constexpr float hintMaxWidth = 1320.0f;
+	constexpr float hintRows = 2.0f;
+	constexpr float hintLineStep = hintSize * 1.25f;
+	constexpr float hintPaddingY = 19.0f;
+	// 두 줄 쪽지의 윗변을 기준으로 잡아 힌트가 바뀌거나 사라져도 게이지가 움직이지 않는다.
+	constexpr float hintTop = 24.0f + 2 * hintPaddingY + hintRows * hintLineStep;
+	const vec2 gaugePanelSize(382, 68);
+	constexpr float gaugeBottom = hintTop + 8.0f;
+	constexpr float gaugeShake = 9.0f;
 	const vec2 canvasSize(1920.0f, 1080.0f);
 	const vec4 ink(0.075f, 0.22f, 0.20f, 1.0f);
 	const vec4 cream(1.0f, 0.96f, 0.83f, 1.0f);
@@ -298,30 +311,76 @@ void GameScreens::DrawMenu(const mat4& proj) const {
 	}
 }
 
-void GameScreens::DrawHUD(const mat4& proj, float left, float top) const {
+bool GameScreens::InFrontOfGauge(Object& object) {
+	return object.GetComponent<PlayerHealth>() || object.GetComponent<BookWorm>() ||
+		object.GetComponent<Spike>() || object.GetComponent<MovingPlatform>();
+}
+
+void GameScreens::MarkPlatformEdges(const AppContext& ctx, Camera& camera, vec4 viewport) {
+	auto* view = camera.gameObject->GetComponent<ViewTransition>();
+	if (!view || view->GetCameraBlend() > 0.0f) return; // 정면 직교 화면에서만 윗면이 가로선 하나로 보인다.
+	const float scale = CanvasScale();
+	const float bottom = gaugeBottom * scale, top = bottom + gaugePanelSize.y * scale;
+	const float mid = screenSize.width * 0.5f, halfWidth = (gaugePanelSize.x * 0.5f + gaugeShake) * scale;
+	const vec2 halfView(viewport.z * 0.5f, viewport.w * 0.5f);
+	const mat4 pv = camera.GetProjectionMatrix() * camera.GetViewMatrix();
+	auto pixel = [&](vec3 world) { return vec2(viewport) + halfView * (vec2(pv * vec4(world, 1)) + 1.0f); };
+	// 착지할 모서리만 비워 두어 긴 바닥이 게이지 전체를 덮지 않게 한다.
+	glEnable(GL_SCISSOR_TEST);
+	glClearStencil(gaugeStencilBit);
+	for (Collider* collider : ctx.CollisionObjects) {
+		if (collider->type != ColliderType::Box || collider->isTrigger || !collider->gameObject->isValid ||
+			collider->gameObject->GetComponent<PlayerHealth>()) continue;
+		auto* box = static_cast<BoxCollider*>(collider);
+		const vec2 a = pixel({box->minPos.x, box->maxPos.y, box->maxPos.z});
+		const vec2 b = pixel(box->maxPos);
+		if (a.y + scale < bottom || a.y - 3 * scale > top) continue;
+		const float left = std::max(a.x, mid - halfWidth), right = std::min(b.x, mid + halfWidth);
+		if (left >= right) continue;
+		const int x = static_cast<int>(std::floor(left));
+		const int width = static_cast<int>(std::ceil(right)) - x;
+		glScissor(x, static_cast<int>(std::floor(a.y - 3 * scale)), width, static_cast<int>(std::ceil(4 * scale)));
+		glClear(GL_STENCIL_BUFFER_BIT);
+	}
+	glClearStencil(0);
+	glDisable(GL_SCISSOR_TEST);
+}
+
+void GameScreens::DrawGauge(const mat4& proj, float bottom) const {
+	const float elapsed = dimension->GetTimeSinceBlocked();
+	const bool blocked = elapsed < 0.6f;
+	const float shake = blocked ? gaugeShake * std::sin(elapsed * 65.0f) * (1.0f - elapsed / 0.6f) : 0.0f;
+	const bool alert = blocked || (dimension->IsGaugeWarning() && std::fmod(stage->GetStageTime(), 0.28f) < 0.14f);
+	const vec2 center(canvasSize.x * 0.5f + shake, bottom + gaugeBottom + gaugePanelSize.y * 0.5f);
+	// 선반에서 떨어지는 인형이나 앞줄 가시가 지나가면 그 그림의 보이는 화소만 비워 둔다.
+	glEnable(GL_STENCIL_TEST);
+	glStencilFunc(GL_EQUAL, 0, gaugeStencilBit);
+	glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+	Picture(proj, ticket, center, gaugePanelSize);
+
+	UIProgressBar bar(center - vec2(164, 14), {256, 28}, dimension->GetGauge());
+	bar.padding = {3, 3};
+	bar.backgroundColor = alert ? rust : vec4(0.30f, 0.23f, 0.16f, 1);
+	bar.fillColor = alert ? vec4(0.94f, 0.40f, 0.22f, 1) : vec4(0.17f, 0.53f, 0.46f, 1);
+	bar.RenderUI(proj);
+	const float marker = bar.position.x + bar.padding.x + (bar.size.x - 2 * bar.padding.x) * dimension->enterMin;
+	Solid(proj, {marker, center.y}, {4, bar.size.y + 6}, cream);
+	Text(proj, numbers, dimension->GetMode() == ViewMode::View3D ? "3D" : "2D",
+		center + vec2(133, -14), 42, alert ? rust : ink);
+	glDisable(GL_STENCIL_TEST);
+}
+
+void GameScreens::DrawHUD(const mat4& proj, vec2 bottomLeft) const {
 	if (!health || !dimension || !stage) return;
-	Picture(proj, ticket, {left + 180, top - 86}, {318, 126});
+	const float left = bottomLeft.x, top = canvasSize.y - bottomLeft.y;
+	const float heartWidth = health->GetMaxHP() * 54.0f + 36;
+	Picture(proj, ticket, {left + 21 + heartWidth * 0.5f, top - 62}, {heartWidth, 74});
 	const float blink = health->IsInvincible() && playerSprite ? playerSprite->tint.a : 1.0f;
 	for (int i = 0; i < health->GetMaxHP(); ++i) {
 		const vec4 color = i < health->GetHP() ? vec4(1, 1, 1, blink) : vec4(0.39f, 0.35f, 0.32f, 0.34f);
 		Picture(proj, heart, {left + 66 + i * 54.0f, top - 62}, {44, 38}, color);
 	}
-
-	const float elapsed = dimension->GetTimeSinceBlocked();
-	const bool blocked = elapsed < 0.6f;
-	const float shake = blocked ? 6.0f * std::sin(elapsed * 65.0f) * (1.0f - elapsed / 0.6f) : 0.0f;
-	const vec2 barPos(left + 46 + shake, top - 120);
-	UIProgressBar bar(barPos, {201, 21}, dimension->GetGauge());
-	bar.padding = {3, 3};
-	bar.backgroundColor = vec4(0.30f, 0.23f, 0.16f, 1);
-	bar.fillColor = vec4(0.17f, 0.53f, 0.46f, 1);
-	if (blocked || (dimension->IsGaugeWarning() && std::fmod(stage->GetStageTime(), 0.28f) < 0.14f))
-		bar.fillColor = vec4(0.94f, 0.40f, 0.22f, 1);
-	bar.RenderUI(proj);
-	const float marker = barPos.x + bar.padding.x + (bar.size.x - 2 * bar.padding.x) * dimension->enterMin;
-	Solid(proj, {marker, barPos.y + 10.5f}, {3, 26}, cream);
-	Text(proj, numbers, dimension->GetMode() == ViewMode::View3D ? "3D" : "2D",
-		{left + 285 + shake, top - 119}, 36, blocked ? rust : ink);
+	DrawGauge(proj, bottomLeft.y);
 
 	const std::string subtitle = stage->GetSubtitle();
 	const int caption = StageCaption(subtitle);
@@ -407,19 +466,20 @@ void GameScreens::LayoutHint() {
 void GameScreens::DrawHint(const mat4& proj, float bottom) const {
 	if (hintOpacity <= 0.0f || hintLines.empty() || hintWidth <= 0.0f) return;
 	const float alpha = smoothstep(0.0f, 1.0f, hintOpacity);
-	const float size = hintSize * std::min(1.0f, hintMaxWidth / hintWidth);
-	const float spacing = size * 1.25f;
-	const float height = 38.0f + spacing * static_cast<float>(hintLines.size());
-	const float y = bottom + 24.0f - (1.0f - alpha) * 10.0f;
-	Picture(proj, ticket, {960, y + height * 0.5f}, {std::min(hintMaxWidth, hintWidth) + 120.0f, height},
+	const float rows = static_cast<float>(hintLines.size());
+	const float scale = std::min({1.0f, hintMaxWidth / hintWidth, hintRows / rows});
+	const float size = hintSize * scale;
+	const float spacing = hintLineStep * scale;
+	const float height = 2 * hintPaddingY + spacing * rows;
+	const float top = bottom + hintTop - (1.0f - alpha) * 10.0f;
+	Picture(proj, ticket, {960, top - height * 0.5f}, {hintWidth * scale + 120.0f, height},
 		vec4(1, 1, 1, alpha));
-	const float firstBaseline = y + height - 19.0f - size;
+	const float firstBaseline = top - hintPaddingY - size;
 	float baseline = firstBaseline;
 	for (const auto& row : hintLines) {
 		Text(proj, hintFont.get(), row, {960, baseline}, size, vec4(ink.r, ink.g, ink.b, alpha));
 		baseline -= spacing;
 	}
-	const float scale = size / hintSize;
 	for (const auto& key : hintKeys) {
 		const float x = 960 + key.centerX * scale;
 		const float base = firstBaseline - key.row * spacing;
@@ -493,7 +553,8 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 	const vec2 margin = (FramebufferSize() - canvasSize * scale) * 0.5f;
 	const mat4 proj = glm::scale(translate(orthoProj, vec3(margin, 0)), vec3(scale, scale, 1));
 	const vec2 center = canvasSize * 0.5f;
-	const float top = canvasSize.y + margin.y / scale;
+	const vec2 bottomLeft = -margin / scale;
+	const float top = canvasSize.y - bottomLeft.y;
 	if (paperFinish && screen != GameScreen::Title && screen != GameScreen::Ending) {
 		// 장면에만 종이 결을 곱한다. 이어서 그리는 글자와 HUD는 원래 알파 혼합을 쓴다.
 		glBlendFunc(GL_DST_COLOR, GL_ZERO);
@@ -501,10 +562,10 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	}
 	if (IsPlaying()) {
-		DrawHUD(proj, -margin.x / scale, top);
+		DrawHUD(proj, bottomLeft);
 		if (stage->GetState() == StageState::Cleared) DrawClear(proj);
 		else if (stage->GetState() == StageState::Playing) {
-			if (phase == PagePhase::Idle) DrawHint(proj, -margin.y / scale);
+			if (phase == PagePhase::Idle) DrawHint(proj, bottomLeft.y);
 			if (directLevel) DrawChapter(proj, top, stage->GetStageTime());
 			else if (phase == PagePhase::Revealing) DrawChapter(proj, top, phaseTime);
 			else if (phase == PagePhase::Chapter) DrawChapter(proj, top, sweepTime + phaseTime);
@@ -521,7 +582,7 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 		}
 	}
 	else {
-		if (screen == GameScreen::Pause) DrawHUD(proj, -margin.x / scale, canvasSize.y + margin.y / scale);
+		if (screen == GameScreen::Pause) DrawHUD(proj, bottomLeft);
 		Solid(proj, center, FramebufferSize() / scale, vec4(0.08f, 0.12f, 0.13f, 0.68f));
 		Picture(proj, card, center, {674, 690});
 		if (screen == GameScreen::Pause) {

@@ -20,6 +20,9 @@ enum class MenuCommand { None, Start, Resume, Checkpoint, Retry, Title, Quit };
 class GameScreens : public UIComponent {
 public:
 	static GameScreens* Attach(AppContext& ctx, bool directPlay);
+	static constexpr GLuint gaugeStencilBit = 1;
+	static bool InFrontOfGauge(Object& object);
+	static void MarkPlatformEdges(const AppContext& ctx, Camera& camera, glm::vec4 viewport);
 	MenuCommand HandleInput(InputManager& input);
 	void AdvancePage(float deltaTime);
 	bool RunsWorld() const;
@@ -72,5 +75,6 @@ private:
 	void DrawClear(const glm::mat4& projection) const;
 	void DrawChapter(const glm::mat4& projection, float top, float elapsed) const;
 	void DrawPageTurn(const glm::mat4& projection, glm::vec2 viewport) const;
-	void DrawHUD(const glm::mat4& projection, float left, float top) const;
+	void DrawGauge(const glm::mat4& projection, float bottom) const;
+	void DrawHUD(const glm::mat4& projection, glm::vec2 bottomLeft) const;
 };

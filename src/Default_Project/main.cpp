@@ -56,6 +56,7 @@ int main(int argc, char** argv) {
 	//OpenGL 버전 설정
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+	glfwWindowHint(GLFW_STENCIL_BITS, 8);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 	//윈도우 생성. 제목 "팝업북"은 UTF-8 바이트로 적는다(이 파일은 CP949라 한글을 그대로 쓰면 제목이 깨진다)
@@ -427,10 +428,11 @@ void DrawScene(GLFWwindow* window)
 		if (cam && cam->gameObject && cam->gameObject->isValid) activeCameras.push_back(cam);
 	}
 
+	glStencilMask(GameScreens::gaugeStencilBit);
 	//카메라가 없으면 배경색을 지우고 UI를 그린다
 	if (activeCameras.empty()) {
 		glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 	}
 
 	//카메라 우선순위에 따라 정렬
@@ -492,7 +494,7 @@ void DrawScene(GLFWwindow* window)
 		GLbitfield clearFlags = 0;
 		if (cam->clearColorBuffer) {
 			glClearColor(cam->backgroundColor.r, cam->backgroundColor.g, cam->backgroundColor.b, cam->backgroundColor.a);
-			clearFlags |= GL_COLOR_BUFFER_BIT;
+			clearFlags |= GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT;
 		}
 		if (cam->clearDepthBuffer) {
 			clearFlags |= GL_DEPTH_BUFFER_BIT;
@@ -502,9 +504,16 @@ void DrawScene(GLFWwindow* window)
 		glDisable(GL_SCISSOR_TEST);
 
 		// 현재 그리려는 카메라 객체를 전달하여 렌더링
+		// 깊이 검사를 통과해 실제로 보인 인형·위험물·이동 발판만 게이지보다 앞에 남긴다.
+		glEnable(GL_STENCIL_TEST);
+		glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 		for (auto& obj : renderQueue) {
-			if (obj->isValid) obj->Render(cam);
+			if (!obj->isValid) continue;
+			glStencilFunc(GL_ALWAYS, GameScreens::InFrontOfGauge(*obj), GameScreens::gaugeStencilBit);
+			obj->Render(cam);
 		}
+		glDisable(GL_STENCIL_TEST);
+		GameScreens::MarkPlatformEdges(*ctx, *cam, vec4(vpX, vpY, vpW, vpH));
 
 		//[벽 반투명] 반투명 블록은 카메라에서 먼 것부터 그린다(먼 것이 먼저 깔려야 가까운 것이 그 위에 섞인다).
 		//깊이 쓰기 끄기와 섞기는 MeshRenderer3D::Render가 alpha를 보고 한다
