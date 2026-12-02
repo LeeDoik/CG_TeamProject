@@ -109,6 +109,15 @@
         92
       ],
       "bytes": 73328
+    },
+    {
+      "file": "paper_finish.png",
+      "size": [
+        960,
+        540
+      ],
+      "bytes": 381438,
+      "use": "Multiplicative paper grain and vignette beneath the HUD"
     }
   ]
 }

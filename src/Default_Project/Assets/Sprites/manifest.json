@@ -53,8 +53,8 @@
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
-        1.28,
-        1.28
+        1.52,
+        1.52
       ],
       "pivot_px_top_left": [
         256,
@@ -75,14 +75,14 @@
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
-      "use": "checkpoint / saved state flag",
-      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
-      "bytes": 45869,
-      "sha256": "41831e33a47628d182631b4df839bc7736a01e0a361c474f5f027ca6dd5c7387",
+      "use": "checkpoint / folded taupe pennant",
+      "notes": "Enlarged checkpoint drawing. Both brass staffs share the foot pivot at (256, 480).",
+      "bytes": 104996,
+      "sha256": "4451c6dbca8becf9979f89f71f50411122ca54d535f2919d711d9d0e4fddbc12",
       "alpha_bbox_px": [
-        234,
-        80,
-        362,
+        184,
+        64,
+        356,
         480
       ]
     },
@@ -94,8 +94,8 @@
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
-        1.28,
-        1.28
+        1.52,
+        1.52
       ],
       "pivot_px_top_left": [
         256,
@@ -116,14 +116,14 @@
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
-      "use": "checkpoint / saved state flag",
-      "notes": "400 pixels per cell; world size refers to full padded canvas. Pivot is bottom/foot unless noted. ",
-      "bytes": 41626,
-      "sha256": "18e0b21ba68cb9a959ac852d7164c10f1590a629bfb954a2fc35c6386d9bb547",
+      "use": "checkpoint / raised vermilion pennant",
+      "notes": "Enlarged checkpoint drawing. Both brass staffs share the foot pivot at (256, 480).",
+      "bytes": 112222,
+      "sha256": "198ac6305de74191f07989833fd98cb263f30c0f6afbea75f1498d8654557bd4",
       "alpha_bbox_px": [
-        236,
-        80,
-        379,
+        192,
+        64,
+        469,
         480
       ]
     },
