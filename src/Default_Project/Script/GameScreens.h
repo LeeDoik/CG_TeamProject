@@ -14,12 +14,13 @@ class Texture;
 class Transform;
 
 enum class GameScreen { Title, Play, Pause, GameOver, Ending };
-enum class MenuCommand { None, Start, Resume, Checkpoint, Retry, Title, Quit };
+enum class MenuCommand { None, Start, Resume, Checkpoint, Retry, Title, Quit, ToggleHints };
 
 // 레벨 교체 뒤에도 남는 화면 오브젝트. 월드가 멈춰도 입력과 UI 그리기는 계속한다.
 class GameScreens : public UIComponent {
 public:
-	static GameScreens* Attach(AppContext& ctx, bool directPlay);
+	explicit GameScreens(bool& sessionHints) : hintsEnabled(sessionHints) {}
+	static GameScreens* Attach(AppContext& ctx, bool directPlay, bool& hintsEnabled);
 	static constexpr GLuint gaugeStencilBit = 1;
 	static bool InFrontOfGauge(Object& object);
 	static void MarkPlatformEdges(const AppContext& ctx, Camera& camera, glm::vec4 viewport);
@@ -33,6 +34,7 @@ public:
 	bool IsPlaying() const { return screen == GameScreen::Play; }
 
 private:
+	bool& hintsEnabled; // 새 장면을 열어도 main이 실행 동안 보관하는 같은 설정을 쓴다.
 	GameScreen screen = GameScreen::Title;
 	int selected = 0;
 	int mouseDownRow = -1;

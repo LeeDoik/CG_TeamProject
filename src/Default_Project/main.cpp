@@ -37,9 +37,13 @@ map<string, Font*> fontChache;
 
 int main(int argc, char** argv) {
 	// --level stage2 / stage2.txt / Levels/stage2.txt 로 원하는 장을 바로 열 수 있다.
+	// Release에 함께 복사한 데모 실행 파일은 자막을 끈 상태로 연다.
+	bool hintsEnabled = _wcsicmp(std::filesystem::path(argv[0]).stem().c_str(), L"PopupBook-Demo") != 0;
 	string requestedLevel;
 	for (int i = 1; i < argc; ++i) {
-		if (string(argv[i]) != "--level") continue;
+		const string option = argv[i];
+		if (option == "--no-hints") { hintsEnabled = false; continue; }
+		if (option != "--level") continue;
 		if (++i == argc) { cerr << "Usage: --level <name>" << endl; return 1; }
 		std::filesystem::path path(argv[i]);
 		if (!path.has_extension()) path += ".txt";
@@ -223,7 +227,7 @@ int main(int argc, char** argv) {
 	Game_Scene gameScene{ screenSize };
 	if (!requestedLevel.empty()) gameScene.levelFile = requestedLevel;
 	gameScene.LoadScene(ctx);
-	GameScreens* screens = GameScreens::Attach(ctx, !requestedLevel.empty());
+	GameScreens* screens = GameScreens::Attach(ctx, !requestedLevel.empty(), hintsEnabled);
 	if (!screens) glfwSetWindowShouldClose(window, GLFW_TRUE);
 	double lastTick = glfwGetTime();
 
@@ -263,7 +267,7 @@ int main(int argc, char** argv) {
 			ctx.inputManager = std::move(held);
 			gameScene.levelFile = jump ? jump : chapters.front();
 			gameScene.LoadScene(ctx);
-			screens = GameScreens::Attach(ctx, jump != nullptr);
+			screens = GameScreens::Attach(ctx, jump != nullptr, hintsEnabled);
 			if (!screens) break;
 			lastTick = glfwGetTime();
 		}

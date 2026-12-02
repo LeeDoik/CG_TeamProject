@@ -32,6 +32,13 @@ namespace {
 	constexpr float coveredLead = 0.12f; // 최대 게임 틱(0.05초)보다 앞서 완전히 덮인 화면을 내보낸다.
 	constexpr float chapterTime = 2.8f;
 	constexpr float hintSize = 40.0f;
+	constexpr char hintFontPath[] = "popupbook/PopupbookHint-Bold.ttf";
+	constexpr char hintsOn[] = "안내 자막: 켜짐";
+	constexpr char hintsOff[] = "안내 자막: 꺼짐";
+	constexpr char controls[] = "A/D 이동 • Space 점프 • E 2D/3D 전환 • W/S 안쪽/바깥쪽(3D) • Esc 일시정지";
+	const std::string menuAndControls = std::string(hintsOn) + hintsOff + controls;
+	constexpr float controlsScale = 0.80f;
+	constexpr float controlsBottom = 24.0f;
 	constexpr float hintMaxWidth = 1320.0f;
 	constexpr float hintRows = 2.0f;
 	constexpr float hintLineStep = hintSize * 1.25f;
@@ -48,11 +55,11 @@ namespace {
 
 	// lettering.png의 4 × 4 칸. 한글 글꼴을 설치하지 않은 PC에서도 같은 글자가 나온다.
 	enum Caption { Start, Quit, Resume, Checkpoint, Title, Retry, Pause, GameOver, RetryHint,
-		Tutorial, Meadow, Cliffs, Night, Clear, Keys, Escape };
+		Tutorial, Meadow, Cliffs, Night, Clear, Keys, Escape, HintSetting }; // HintSetting은 현재 값을 글꼴로 그린다.
 	struct Choice { MenuCommand command; Caption caption; };
-	constexpr Choice titleRows[] = {{MenuCommand::Start, Start}, {MenuCommand::Quit, Quit}};
+	constexpr Choice titleRows[] = {{MenuCommand::Start, Start}, {MenuCommand::ToggleHints, HintSetting}, {MenuCommand::Quit, Quit}};
 	constexpr Choice pauseRows[] = {{MenuCommand::Resume, Resume}, {MenuCommand::Checkpoint, Checkpoint},
-		{MenuCommand::Title, Title}, {MenuCommand::Quit, Quit}};
+		{MenuCommand::ToggleHints, HintSetting}, {MenuCommand::Title, Title}, {MenuCommand::Quit, Quit}};
 	constexpr Choice overRows[] = {{MenuCommand::Retry, Retry}, {MenuCommand::Title, Title}};
 	constexpr Choice endingRows[] = {{MenuCommand::Title, Title}, {MenuCommand::Quit, Quit}};
 
@@ -66,8 +73,8 @@ namespace {
 
 	MenuLayout Layout(GameScreen screen) {
 		switch (screen) {
-		case GameScreen::Title:   return {titleRows, {1427, 405}, {450, 85}, 102};
-		case GameScreen::Pause:   return {pauseRows, {960, 651}, {448, 78}, 93};
+		case GameScreen::Title:   return {titleRows, {1427, 438}, {450, 78}, 86};
+		case GameScreen::Pause:   return {pauseRows, {960, 671}, {448, 66}, 78};
 		case GameScreen::GameOver:return {overRows, {960, 498}, {448, 82}, 101};
 		case GameScreen::Ending:  return {endingRows, {1416, 329}, {392, 72}, 84};
 		default: return {};
@@ -105,6 +112,12 @@ namespace {
 		rect.RenderUI(proj);
 	}
 
+	void KeepGameplayVisible() {
+		glEnable(GL_STENCIL_TEST);
+		glStencilFunc(GL_EQUAL, 0, GameScreens::gaugeStencilBit);
+		glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+	}
+
 	int StageCaption(const std::string& subtitle) {
 		if (subtitle == "MORNING HILL") return Tutorial;
 		if (subtitle == "AFTERNOON MEADOW") return Meadow;
@@ -118,12 +131,12 @@ namespace {
 	}
 }
 
-GameScreens* GameScreens::Attach(AppContext& ctx, bool directPlay) {
+GameScreens* GameScreens::Attach(AppContext& ctx, bool directPlay, bool& hintsEnabled) {
 	// 레벨 파일이 바뀌어도 남는 Stage에 붙인다. 월드 Start 전부터 타이틀을 그릴 수 있다.
 	GameScreens* ui = nullptr;
 	for (auto& obj : ctx.Hierarchy) {
 		if (auto* stage = obj->GetComponent<StageFlow>()) {
-			ui = obj->AddComponent<GameScreens>();
+			ui = obj->AddComponent<GameScreens>(hintsEnabled);
 			ui->stage = stage;
 			break;
 		}
@@ -161,6 +174,7 @@ GameScreens* GameScreens::Attach(AppContext& ctx, bool directPlay) {
 	ui->directLevel = directPlay;
 	ui->fragment = ArtAssets::Sprite("fragment.png");
 	ui->numbers = fontChache["Pixeloid"];
+	ui->hintFont = std::make_unique<Font>(hintFontPath, hintSize, menuAndControls);
 	ui->Show(directPlay ? GameScreen::Play : GameScreen::Title);
 	return ui;
 }
@@ -177,6 +191,12 @@ void GameScreens::Show(GameScreen next) {
 
 MenuCommand GameScreens::Choose(MenuCommand command) {
 	Audio::Play(Audio::Select);
+	if (command == MenuCommand::ToggleHints) {
+		hintsEnabled = !hintsEnabled;
+		hintText.clear();
+		hintOpacity = 0.0f;
+		return MenuCommand::None;
+	}
 	if (command == MenuCommand::Title) Audio::StopMusic();
 	if (command == MenuCommand::Start) {
 		SetPhase(PagePhase::Covering);
@@ -307,7 +327,9 @@ void GameScreens::DrawMenu(const mat4& proj) const {
 		const vec2 center = menu.Center(i);
 		const bool focus = selected == i;
 		Picture(proj, focus ? button : ticket, center, menu.size);
-		Label(proj, letters, menu.rows[i].caption, center, 0.83f, focus ? cream : ink);
+		if (menu.rows[i].caption == HintSetting)
+			Text(proj, hintFont.get(), hintsEnabled ? hintsOn : hintsOff, center - vec2(0, 13), 40, focus ? cream : ink);
+		else Label(proj, letters, menu.rows[i].caption, center, 0.83f, focus ? cream : ink);
 	}
 }
 
@@ -320,8 +342,8 @@ void GameScreens::MarkPlatformEdges(const AppContext& ctx, Camera& camera, vec4 
 	auto* view = camera.gameObject->GetComponent<ViewTransition>();
 	if (!view || view->GetCameraBlend() > 0.0f) return; // 정면 직교 화면에서만 윗면이 가로선 하나로 보인다.
 	const float scale = CanvasScale();
-	const float bottom = gaugeBottom * scale, top = bottom + gaugePanelSize.y * scale;
-	const float mid = screenSize.width * 0.5f, halfWidth = (gaugePanelSize.x * 0.5f + gaugeShake) * scale;
+	const float bottom = controlsBottom * scale, top = (gaugeBottom + gaugePanelSize.y) * scale;
+	const float mid = screenSize.width * 0.5f;
 	const vec2 halfView(viewport.z * 0.5f, viewport.w * 0.5f);
 	const mat4 pv = camera.GetProjectionMatrix() * camera.GetViewMatrix();
 	auto pixel = [&](vec3 world) { return vec2(viewport) + halfView * (vec2(pv * vec4(world, 1)) + 1.0f); };
@@ -335,6 +357,9 @@ void GameScreens::MarkPlatformEdges(const AppContext& ctx, Camera& camera, vec4 
 		const vec2 a = pixel({box->minPos.x, box->maxPos.y, box->maxPos.z});
 		const vec2 b = pixel(box->maxPos);
 		if (a.y + scale < bottom || a.y - 3 * scale > top) continue;
+		// 아래쪽 키 설명도 발판 윗선을 가리지 않도록 넓은 쪽지 너비까지 표시한다.
+		const float halfWidth = (a.y + scale < gaugeBottom * scale ? hintMaxWidth * 0.5f + 32 :
+			gaugePanelSize.x * 0.5f + gaugeShake) * scale;
 		const float left = std::max(a.x, mid - halfWidth), right = std::min(b.x, mid + halfWidth);
 		if (left >= right) continue;
 		const int x = static_cast<int>(std::floor(left));
@@ -353,9 +378,7 @@ void GameScreens::DrawGauge(const mat4& proj, float bottom) const {
 	const bool alert = blocked || (dimension->IsGaugeWarning() && std::fmod(stage->GetStageTime(), 0.28f) < 0.14f);
 	const vec2 center(canvasSize.x * 0.5f + shake, bottom + gaugeBottom + gaugePanelSize.y * 0.5f);
 	// 선반에서 떨어지는 인형이나 앞줄 가시가 지나가면 그 그림의 보이는 화소만 비워 둔다.
-	glEnable(GL_STENCIL_TEST);
-	glStencilFunc(GL_EQUAL, 0, gaugeStencilBit);
-	glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+	KeepGameplayVisible();
 	Picture(proj, ticket, center, gaugePanelSize);
 
 	UIProgressBar bar(center - vec2(164, 14), {256, 28}, dimension->GetGauge());
@@ -397,26 +420,26 @@ void GameScreens::DrawHUD(const mat4& proj, vec2 bottomLeft) const {
 }
 
 void GameScreens::UpdateHint(float deltaTime) {
-	const LevelInfo* level = stage->GetCurrentLevel();
-	if (!playerTransform || !level) return;
-	if (hintStage != stage->GetStageStartCount()) {
-		// 새 장이 준비된 뒤 글꼴을 한 번 굽는다. 지난 LevelInfo의 포인터는 보관하지 않는다.
-		hintStage = stage->GetStageStartCount();
-		hintOpacity = 0.0f;
-		hintText.clear();
-		hintFont.reset();
-		std::string characters;
-		for (const LevelHint& hint : level->data.hints) characters += hint.text;
-		if (!characters.empty())
-			hintFont = std::make_unique<Font>("popupbook/PopupbookHint-Bold.ttf", hintSize, characters);
+	std::string_view target = controls;
+	if (hintsEnabled) {
+		const LevelInfo* level = stage->GetCurrentLevel();
+		if (!playerTransform || !level) return;
+		if (hintStage != stage->GetStageStartCount()) {
+			// 글자판은 장마다 한 번 준비하고 메뉴·키 설명 글자도 남겨 둔다.
+			hintStage = stage->GetStageStartCount();
+			hintOpacity = 0.0f;
+			hintText.clear();
+			std::string characters = menuAndControls;
+			for (const LevelHint& hint : level->data.hints) characters += hint.text;
+			hintFont = std::make_unique<Font>(hintFontPath, hintSize, characters);
+		}
+		target = {};
+		const float x = playerTransform->worldPosition.x;
+		for (const LevelHint& hint : level->data.hints) {
+			if (hint.xStart <= x && x <= hint.xEnd) { target = hint.text; break; }
+		}
 	}
-	if (!hintFont || !hintFont->atlasTextureID) return;
-
-	std::string_view target;
-	const float x = playerTransform->worldPosition.x;
-	for (const LevelHint& hint : level->data.hints) {
-		if (hint.xStart <= x && x <= hint.xEnd) { target = hint.text; break; }
-	}
+	if (!hintFont->atlasTextureID) return;
 	if (hintText != target) {
 		// 맞닿은 구간에서도 두 문장을 겹쳐 그리지 않고 지난 쪽지가 흐려진 뒤 바꾼다.
 		hintOpacity = std::max(0.0f, hintOpacity - deltaTime / 0.12f);
@@ -432,7 +455,7 @@ void GameScreens::LayoutHint() {
 	hintKeys.clear();
 	hintWidth = 0.0f;
 	UIText metrics(hintFont.get(), "", {0, 0}, hintSize);
-	const bool wrap = metrics.MeasureLine(hintText) > hintMaxWidth;
+	const bool wrap = hintsEnabled && metrics.MeasureLine(hintText) > hintMaxWidth;
 	std::istringstream words(hintText);
 	std::string line, word;
 	while (words >> word) {
@@ -453,7 +476,8 @@ void GameScreens::LayoutHint() {
 		for (size_t at = row.find_first_of(latin); at != std::string::npos;) {
 			const size_t end = row.find_first_not_of(latin, at);
 			const std::string label = row.substr(at, end - at);
-			if (label == "A" || label == "D" || label == "E" || label == "W" || label == "S" || label == "Space") {
+			if (label == "A" || label == "D" || label == "E" || label == "W" || label == "S" ||
+				label == "Space" || label == "Esc") {
 				const float keyWidth = metrics.MeasureLine(label);
 				const float x = metrics.MeasureLine(row.substr(0, at)) - width * 0.5f + keyWidth * 0.5f;
 				hintKeys.push_back({label, i, x, keyWidth});
@@ -467,14 +491,16 @@ void GameScreens::DrawHint(const mat4& proj, float bottom) const {
 	if (hintOpacity <= 0.0f || hintLines.empty() || hintWidth <= 0.0f) return;
 	const float alpha = smoothstep(0.0f, 1.0f, hintOpacity);
 	const float rows = static_cast<float>(hintLines.size());
-	const float scale = std::min({1.0f, hintMaxWidth / hintWidth, hintRows / rows});
+	const float scale = std::min({hintsEnabled ? 1.0f : controlsScale, hintMaxWidth / hintWidth, hintRows / rows});
 	const float size = hintSize * scale;
 	const float spacing = hintLineStep * scale;
-	const float height = 2 * hintPaddingY + spacing * rows;
-	const float top = bottom + hintTop - (1.0f - alpha) * 10.0f;
-	Picture(proj, ticket, {960, top - height * 0.5f}, {hintWidth * scale + 120.0f, height},
+	const float padding = hintsEnabled ? hintPaddingY : 8.0f;
+	const float height = 2 * padding + spacing * rows;
+	const float top = bottom + (hintsEnabled ? hintTop - (1.0f - alpha) * 10.0f : controlsBottom + height);
+	if (!hintsEnabled) KeepGameplayVisible();
+	Picture(proj, ticket, {960, top - height * 0.5f}, {hintWidth * scale + (hintsEnabled ? 120.0f : 64.0f), height},
 		vec4(1, 1, 1, alpha));
-	const float firstBaseline = top - hintPaddingY - size;
+	const float firstBaseline = top - padding - size;
 	float baseline = firstBaseline;
 	for (const auto& row : hintLines) {
 		Text(proj, hintFont.get(), row, {960, baseline}, size, vec4(ink.r, ink.g, ink.b, alpha));
@@ -486,6 +512,7 @@ void GameScreens::DrawHint(const mat4& proj, float bottom) const {
 		Picture(proj, button, {x, base + size * 0.36f}, {key.width * scale + 2, size}, vec4(1, 1, 1, alpha));
 		Text(proj, hintFont.get(), key.label, {x, base + size * 0.07f}, size * 0.76f, vec4(cream.r, cream.g, cream.b, alpha));
 	}
+	if (!hintsEnabled) glDisable(GL_STENCIL_TEST);
 }
 
 void GameScreens::DrawChapter(const mat4& proj, float top, float elapsed) const {
