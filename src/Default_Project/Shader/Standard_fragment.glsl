@@ -17,13 +17,13 @@ in vec3 BoxPos;
 flat in vec3 BoxSize;
 flat in vec3 BoxNormal;
 uniform float uvWorldTile;			//> 0: mainTex 한 장 = 월드 uvWorldTile칸. 상자 면마다 월드 크기 기준으로 되풀이 (큰 블록에서 늘어나지 않게)
-uniform sampler2D topStripTex;		//옆면 위 가장자리 띠 (잔디). 윗면은 이 띠의 불투명한 윗부분으로 칠한다
-uniform float topStripHeight;		//> 0이면 켠다. 띠 높이(월드 칸). 띠 그림은 가로:세로 4:1 (512×128)
+uniform sampler2D topPaperTex;		// 넓은 윗면에 두 방향으로 반복하는 펠트 종이
+uniform float topPaperTile;			// 한 장의 월드 폭. 0이면 윗면도 mainTex를 쓴다
 uniform sampler2D bottomStripTex;	//옆면 아래 가장자리 띠 (골판지 단면)
 uniform float cutEndPitch;       // 잘린 좌우 끝 한 겹의 높이(칸). 지형에만 켠다
 uniform float bottomStripHeight;	//> 0이면 켠다
 
-//[물결 잔디] 옆면 위 가장자리 띠를 이 그림(grass_scallop: 윗줄 잔디, 아래로 물결이 늘어짐)으로 바꾼다. 윗면은 그대로 topStripTex. 0이면 전과 같다
+// 앞면 끝으로 늘어진 둥근 펠트 띠.
 uniform sampler2D grassLipTex;
 uniform float grassLipHeight;		//> 0이면 켠다. 띠 높이(월드 칸)
 
@@ -44,13 +44,6 @@ float SliceCoord(float p, float len)
 	return borderSlice + fract((p - w) / period) * mid;
 }
 
-//[물결 잔디] 띠 그림의 가로세로 비. 다른 띠는 4:1(512×128)로 정해져 있지만 물결 잔디(1024×128)는 8:1이라 그림 크기에서 읽는다
-float StripAspect(sampler2D tex)
-{
-	ivec2 size = textureSize(tex, 0);
-	return (size.y > 0) ? float(size.x) / float(size.y) : 4.0;
-}
-
 //[타일] 상자 면에 맞춰 그림 색을 고른다. 면은 물체 공간 법선으로 가린다(면 하나 안에서는 같은 값이라 분기가 갈리지 않는다)
 vec4 TileColor()
 {
@@ -63,54 +56,61 @@ vec4 TileColor()
 
 	//윗면·아랫면 (x·z 평면)
 	if (n.y > 0.5) {
-		if (BoxNormal.y > 0.0 && topStripHeight > 0.0) {
-			//잔디 윗면: 띠 그림의 불투명한 윗부분(세로 0.55 ~ 0.95)을 앞뒤로 접어 가며 깐다. 접는 곳도 이어지게 삼각파를 쓴다
-			float stripW = 4.0 * topStripHeight;
-			float fold = abs(fract(BoxPos.z / (stripW * 0.4)) * 2.0 - 1.0);
-			return vec4(texture(topStripTex, vec2(BoxPos.x / stripW, 0.55 + 0.4 * fold)).rgb, 1.0);
+		vec3 paper;
+		if (BoxNormal.y > 0.0 && topPaperTile > 0.0) {
+			vec2 st = BoxPos.xz / topPaperTile;
+			paper = texture(topPaperTex, st).rgb;
+			if (grassLipHeight > 0.0) {
+				// 같은 펠트를 다른 배율로 겹쳐 긴 바닥에서도 같은 얼룩이 줄지어 보이지 않게 한다.
+				paper = mix(paper, texture(topPaperTex, st.yx * 0.61 + vec2(0.23, 0.57)).rgb, 0.27);
+			}
+		} else paper = texture(mainTex, BoxPos.xz / uvWorldTile).rgb;
+		if (BoxNormal.y > 0.0 && cutEndPitch > 0.0) {
+			// 윗장의 얇은 오림 단면. 앞뒤 모서리가 보여 넓은 바닥에서도 깊이를 읽을 수 있다.
+			vec2 edge = min(BoxPos.xz, BoxSize.xz - BoxPos.xz);
+			float d = min(edge.x, edge.y);
+			float aa = max(fwidth(d), 0.003);
+			paper = mix(vec3(0.94, 0.85, 0.64), paper, smoothstep(0.032-aa, 0.032+aa, d));
 		}
-		return vec4(texture(mainTex, BoxPos.xz / uvWorldTile).rgb, 1.0);
+		return vec4(paper, 1.0);
 	}
 
 	//옆면: 가로는 앞뒤 면이면 x, 좌우 면이면 z. 세로는 윗면에서 아래로 잰다 → 윗면이 언제나 타일 경계라 블록 높이가 달라도 윗줄이 같다
 	float across = (n.z > 0.5) ? BoxPos.x : BoxPos.z;
 	float fromTop = BoxSize.y - BoxPos.y;
-	vec3 color = texture(mainTex, vec2(across, -fromTop) / uvWorldTile).rgb;
+	float faceW = (n.z > 0.5) ? BoxSize.x : BoxSize.z;
+	bool wallpaper = cutEndPitch > 0.0 && grassLipHeight == 0.0;
+	float printOffset = wallpaper ? 0.5 * max(uvWorldTile - faceW, 0.0) : 0.0;
+	vec3 color = texture(mainTex, vec2(across + printOffset, -fromTop) / uvWorldTile).rgb;
 
 	//아래 띠: 그림 아랫줄이 블록 바닥에 온다. 띠 밖은 섞지 않는다(step)
 	if (bottomStripHeight > 0.0) {
 		float h = bottomStripHeight;
-		vec4 strip = texture(bottomStripTex, vec2(across / (4.0 * h), clamp(BoxPos.y / h, 0.0, 1.0)));
-		color = mix(color, strip.rgb, strip.a * step(BoxPos.y, h));
+		float y = BoxPos.y - (grassLipHeight > 0.0 ? 0.10 : 0.0); // 흰 밑단 위로 물결 구멍이 온전히 보인다.
+		vec4 strip = texture(bottomStripTex, vec2(across / (4.0 * h), clamp(y / h, 0.0, 1.0)));
+		color = mix(color, strip.rgb, strip.a * step(y, h));
 	}
-	// 잘린 좌우 끝은 단면 전체가 드러난다. 키 큰 기둥의 앞뒤에는 잔디 아래 한 겹만 드러낸다.
-	if (cutEndPitch > 0.0) {
-		float depth = fromTop - grassLipHeight;
-		// 벽지는 옆으로 감싼 무늬를 남기고 끝단 제본과 위·아래 모서리만 드러낸다.
-		float endMargin = min(across, BoxSize.z - across);
-		bool cutEnd = n.x > 0.5 && (topStripHeight > 0.0 || endMargin < 0.28 || fromTop < 0.22);
-		if (cutEnd || (grassLipHeight > 0.0 && BoxSize.y > 1.8 && depth >= 0.0 && depth < cutEndPitch)) {
-			float v = abs(mod(depth / cutEndPitch, 2.0) - 1.0);
-			vec3 cut = texture(bottomStripTex, vec2(across / (4.0 * cutEndPitch), v)).rgb;
-			color = mix(color, cut * mix(vec3(1.0), color, 0.32), 0.88);
-		}
+	// 끝면은 양 모서리에서만 속지를 드러낸다. 키 큰 기둥의 옆판에는 앞판처럼 종이 결이 남는다.
+	if (cutEndPitch > 0.0 && n.x > 0.5 && min(across, BoxSize.z - across) < 0.19) {
+		float v = abs(mod(fromTop / cutEndPitch, 2.0) - 1.0);
+		color = texture(bottomStripTex, vec2(across / (4.0 * cutEndPitch), v)).rgb;
 	}
-	//[오림 테두리] 옆면 둘레(위쪽은 아래 잔디 띠가 덮는다)
 	if (borderWidth > 0.0) {
-		float faceW = (n.z > 0.5) ? BoxSize.x : BoxSize.z;
 		vec2 st = vec2(SliceCoord(across, faceW), SliceCoord(BoxPos.y, BoxSize.y));
 		vec4 cut = textureGrad(borderTex, st, faceDx, faceDy);
 		color = mix(color, cut.rgb, cut.a);
 	}
-	//위 띠: 그림 윗줄이 블록 윗면 모서리에 온다. 잔디 끝의 투명한 부분은 알파로 섞는다
-	if (topStripHeight > 0.0) {
-		float h = topStripHeight;
-		vec4 strip = texture(topStripTex, vec2(across / (4.0 * h), clamp(1.0 - fromTop / h, 0.0, 1.0)));
-		if (grassLipHeight > 0.0) {	//[물결 잔디]
-			h = grassLipHeight;
-			strip = texture(grassLipTex, vec2(across / (StripAspect(grassLipTex) * h), clamp(1.0 - fromTop / h, 0.0, 1.0)));
-		}
-		color = mix(color, strip.rgb, strip.a * step(fromTop, h));
+	if (grassLipHeight > 0.0) {
+		vec4 lip = texture(grassLipTex, vec2(across / (8.0 * grassLipHeight),
+			clamp(1.0 - fromTop / grassLipHeight, 0.0, 1.0)));
+		color = mix(color, lip.rgb, lip.a * step(fromTop, grassLipHeight));
+	}
+	if (wallpaper) {
+		// 판정과 외곽은 사각형 그대로 두고, 꽃종이 안쪽 모서리만 둥글게 오린다.
+		vec2 inset = min(vec2(across, BoxPos.y), vec2(faceW - across, fromTop));
+		float radius = min(0.15, 0.5 * min(faceW, BoxSize.y));
+		float d = radius - length(max(vec2(radius) - inset, 0.0));
+		color = mix(vec3(0.96, 0.88, 0.71), color, smoothstep(0.0, 0.028, d));
 	}
 	return vec4(color, 1.0);
 }

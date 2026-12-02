@@ -349,6 +349,7 @@ namespace {
 	SpriteRenderer* AddWormArt(Object* obj) {
 		SpriteRenderer* sr = AddSprite(obj, "bookworm_walk_01.png", vec2(1.28f, 0.64f) * kWormArtScale, vec2(0.5f, 0.0625f));
 		if (!sr) return nullptr;
+		sr->paperRim = 0.020f;
 		sr->depthPull2D = 0.0f;	// 앞벽이 뒷길의 책벌레를 가리도록 눌린 책의 실제 깊이를 쓴다.
 		obj->AddComponent<BookWormArt>();
 		HideBox(obj);
@@ -356,9 +357,12 @@ namespace {
 	}
 
 	// 체크포인트 깃발: 꺼짐 그림. 저장되면 Checkpoint::SetActive가 켜짐 그림으로 바꾼다.
-	//  manifest 캔버스 1.28칸, 발 pivot (256,480). 깃대 높이 400px = 1칸 = 충돌 상자 높이
+	//  두 그림의 황동 핀과 접힌 받침은 같은 발 pivot을 쓴다. 판정은 원래 상자에 둔다.
 	void AddFlagArt(Object* obj) {
-		if (AddSprite(obj, "flag_off.png", vec2(1.28f), vec2(0.5f, 0.0625f))) HideBox(obj);
+		if (SpriteRenderer* flag = AddSprite(obj, "flag_off.png", vec2(1.52f), vec2(0.5f, 0.0625f))) {
+			flag->paperRim = 0.002f; // 그림에 이미 흰 오림 여백이 있다.
+			HideBox(obj);
+		}
 	}
 
 	// 페이지 조각: 조각 그림 + 반짝이 4장(10fps). 가운데 pivot이라 FragmentArt가 충돌 상자 가운데(바닥 + 0.2)로 올리고 살짝 흔든다.
@@ -367,6 +371,7 @@ namespace {
 	void AddFragmentArt(Object* obj) {
 		SpriteRenderer* page = AddSprite(obj, "fragment.png", vec2(0.8f), vec2(0.5f));
 		if (!page) return;
+		page->paperRim = 0.004f;
 		AddSprite(obj, "fragment_sparkle_01.png", vec2(0.8f), vec2(0.5f));
 		obj->AddComponent<FragmentArt>();
 		HideBox(obj);
@@ -474,7 +479,9 @@ namespace {
 				layer->clipTop3D = spec.clipTop3D;
 				// 하늘판은 세로로 카메라를 따라간다. 월드에 고정하면 카메라가 높을 때(기둥·선반 위) 그림 위 끝을 넘어
 				// 맨 윗줄이 세로 줄무늬로 늘어나 보인다. 아주 먼 하늘이라 따라가도 어색하지 않다
-				if (string(spec.layer) == "sky") layer->followY = 1.0f;
+				if (layer->layer == "sky") layer->followY = 1.0f;
+				else if (layer->layer == "far") layer->followY = 0.50f;
+				else layer->followY = 0.25f; // 높은 기둥에서도 먼 언덕이 하늘 아래에 남는다.
 				layer->depthPull2D = 0.0f;		// 2D에서도 실제 깊이 → 언제나 발판 뒤
 				layer->depthWrite = false;		// 가장 뒤의 판이라 깊이를 쓸 필요가 없다
 				layer->alphaCutoff = 0.004f;	// 반투명 가장자리를 남긴다

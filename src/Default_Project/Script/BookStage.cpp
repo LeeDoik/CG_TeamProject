@@ -24,7 +24,7 @@ namespace {
 	struct SpriteUniforms {
 		GLuint program = 0;
 		GLint model = -1, view = -1, proj = -1, flipX = -1, tint = -1, alphaCutoff = -1, depthScale = -1, spriteTex = -1;
-		GLint uvScale = -1, uvOffset = -1, uvRect = -1, useRect = -1;
+		GLint uvScale = -1, uvOffset = -1, uvRect = -1, useRect = -1, paperCut = -1;
 	};
 
 	const SpriteUniforms* SpriteProgram() {
@@ -46,6 +46,7 @@ namespace {
 			u.uvOffset = glGetUniformLocation(p, "uvOffset");
 			u.uvRect = glGetUniformLocation(p, "uvRect");
 			u.useRect = glGetUniformLocation(p, "useRect");
+			u.paperCut = glGetUniformLocation(p, "paperCut");
 		}
 		return &u;
 	}
@@ -260,7 +261,7 @@ void PaperBatch::Upload(bool everyFrame) {
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-void PaperBatch::Draw(Camera* camera, const mat4& model) {
+void PaperBatch::Draw(Camera* camera, const mat4& model, float castOpacity) {
 	if (!camera || uploaded == 0 || vao == 0) return;
 	const SpriteUniforms* u = SpriteProgram();
 	if (!u) return;
@@ -291,6 +292,14 @@ void PaperBatch::Draw(Camera* camera, const mat4& model) {
 		if (u->tint != -1) glUniform4fv(u->tint, 1, value_ptr(g.tint));
 		if (u->alphaCutoff != -1) glUniform1f(u->alphaCutoff, g.alphaCutoff);
 		glBindTexture(GL_TEXTURE_2D, g.texture);
+		if (g.paperRim > 0.0f) {
+			if (castOpacity > 0.01f) {
+				glDepthMask(GL_FALSE);
+				glUniform2f(u->paperCut, 0.0f, castOpacity);
+				glDrawArrays(GL_TRIANGLES, g.first, g.count);
+			}
+			glUniform2f(u->paperCut, g.paperRim, 0.0f);
+		}
 		glDepthMask(g.depthWrite ? GL_TRUE : GL_FALSE);
 		if (g.overlay) {
 			glEnable(GL_POLYGON_OFFSET_FILL);
@@ -298,6 +307,7 @@ void PaperBatch::Draw(Camera* camera, const mat4& model) {
 		}
 		glDrawArrays(GL_TRIANGLES, g.first, g.count);
 		if (g.overlay) glDisable(GL_POLYGON_OFFSET_FILL);
+		if (g.paperRim > 0.0f) glUniform2f(u->paperCut, 0.0f, 0.0f);
 	}
 
 	glBindVertexArray(0);
@@ -663,14 +673,53 @@ namespace {
 	const float kFlowers[kKindCount] = { 0.0f, 0.12f, 0.29f, 0.26f, 0.10f, 0.23f };
 }
 
+// 그림자가 받을 바닥 윗면을 레벨을 열 때 한 번 찾는다. 실제로 닿는 두 블록의 겹친 길이만 쓴다.
+void StageDecor::BuildBlockShades(const LevelData& level) {
+	for (const LevelBox& block : level.blocks) {
+		Box box = CenterBox(block.center, block.size);
+		vec2 caster(box.lo.x, box.hi.x);
+		vec3 corner(box.hi.x, box.lo.y, box.lo.z);
+		blockShades.push_back({ vec3(box.lo.x, box.lo.y, box.lo.z), corner, vec3(0.05f, -0.14f, 0), caster, false });
+		blockShades.push_back({ corner, vec3(box.hi.x, box.hi.y, box.lo.z), vec3(0.14f, -0.05f, 0), caster, false });
+		for (const LevelBox& support : level.blocks) {
+			Box floor = CenterBox(support.center, support.size);
+			float y = floor.hi.y;
+			if (box.lo.y > y + 0.01f || box.hi.y <= y + 0.01f) continue;
+			// 가로 모서리(x)와 세로 모서리(z)를 같은 방법으로 자른다. 틈이나 구덩이 위로 번지지 않는다.
+			for (int axis : { 0, 2 }) {
+				int along = 2 - axis;
+				float lo = std::max(box.lo[along], floor.lo[along]), hi = std::min(box.hi[along], floor.hi[along]);
+				if (hi <= lo) continue;
+				for (float sign : { -1.0f, 1.0f }) {
+					float edge = sign < 0 ? box.lo[axis] : box.hi[axis];
+					if (edge < floor.lo[axis] || edge > floor.hi[axis]) continue;
+					float room = sign < 0 ? edge - floor.lo[axis] : floor.hi[axis] - edge;
+					if (room < 0.01f) continue;
+					vec3 a(0, y, 0), b(0, y, 0), offset(0);
+					a[axis] = b[axis] = edge;
+					a[along] = lo; b[along] = hi;
+					offset[axis] = sign * std::min(room, 0.36f);
+					blockShades.push_back({ a, b, offset, caster, true });
+				}
+			}
+		}
+	}
+}
+
 void StageDecor::Build(const LevelData& level, const BookBase& book, const string& folder) {
 	items.clear();
 	cachedBlend = -1.0f;
 	batch.groups.clear();
-	if (folder.empty() || !book.IsBuilt()) return;
+	blockShades.clear();
+	if (!book.IsBuilt()) return;
+	GLuint shadow = TexId(ArtAssets::ShadowTexture());
+	sideShade = batch.AddGroup(shadow, vec4(1), 0.003f, false, true);
+	contactShade = batch.AddGroup(shadow, vec4(1), 0.003f, false, true);
+	BuildBlockShades(level);
+	if (folder.empty()) return;
 
 	// 그림: 종류마다 있는 파일만 (밉맵 + CLAMP_TO_EDGE. 화면에서 3배쯤 줄어 그려지므로 밉맵이 지글거림을 막는다)
-	shadeGroup = batch.AddGroup(TexId(ArtAssets::ShadowTexture()), vec4(1, 1, 1, 0.82f), 0.003f, false, true);
+	shadeGroup = batch.AddGroup(shadow, vec4(1, 1, 1, 0.98f), 0.003f, false, true);
 	Texture* tab = ArtAssets::Optional("Textures/Tiles/paper.png", false, GL_REPEAT, GL_REPEAT);
 	tabGroup = batch.AddGroup(TexId(tab), vec4(0.80f, 0.69f, 0.51f, 1), 0, true);
 	struct Art { int group; float aspect; float height; float footPad; };
@@ -681,6 +730,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 			Texture* tex = ArtAssets::Optional(file, false, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
 			if (!tex || tex->height <= 0) continue;
 			int g = batch.AddGroup(tex->id, vec4(1.0f), 0.35f, true);
+			if (k <= 1) batch.groups[g].paperRim = 0.0048f; // 큰 수관과 수풀의 바깥 윤곽만 분리한다.
 			float h = tex->height / kPixelsPerCell * kDecorKinds[k].scale;
 			arts[k].push_back({ g, static_cast<float>(tex->width) / tex->height, h, kFootPadPixels / tex->height });
 		}
@@ -845,7 +895,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 }
 
 void StageDecor::Render(Camera* activeCamera) {
-	if (!activeCamera || items.empty()) return;
+	if (!activeCamera || (items.empty() && blockShades.empty())) return;
 	float c = CameraBlend(activeCamera);
 	ViewTransition* view = activeCamera->gameObject->GetComponent<ViewTransition>();
 	bool settled = (c == 0.0f || c == 1.0f) && (!view || !view->IsTransitioning());
@@ -853,6 +903,17 @@ void StageDecor::Render(Camera* activeCamera) {
 	mat4 common = settled ? ViewTransition::UnfoldMatrixFor(activeCamera, nullptr, 0, 0) : mat4(1.0f);
 	if (!settled || c != cachedBlend) {
 		batch.ClearVertices();
+		batch.groups[sideShade].tint.a = 0.66f * (1.0f - c);
+		batch.groups[contactShade].tint.a = 0.94f * smoothstep(0.82f, 1.0f, c);
+		for (const ShadeStrip& strip : blockShades) {
+			int group = strip.ground ? contactShade : sideShade;
+			if (batch.groups[group].tint.a < 0.01f) continue;
+			mat4 m = settled ? mat4(1) : ViewTransition::UnfoldMatrixFor(activeCamera, nullptr, strip.casterX.x, strip.casterX.y);
+			vec3 a(m * vec4(strip.a, 1)), b(m * vec4(strip.b, 1)), offset(m * vec4(strip.outward, 0));
+			// 타원 그림의 가장 짙은 곳(V=0.44)부터 투명한 곳까지 쓴다. PNG의 UV는 아래가 원점이다.
+			batch.Quad(group, a, b, b + offset, a + offset, vec2(0.515f, 0.44f), vec2(0.515f, 0.44f),
+				vec2(0.515f, 0.55f), vec2(0.515f, 0.55f));
+		}
 		for (const Item& it : items) {
 			if (it.popUp && c == 0.0f) continue;
 			float hw = 0.5f * it.size.x;
@@ -866,15 +927,15 @@ void StageDecor::Render(Camera* activeCamera) {
 				mat4 m = ViewTransition::UnfoldMatrixFor(activeCamera, nullptr, x0, x1);
 				z = (m * vec4(it.base, 1.0f)).z;
 			}
-			if (c > 0.0f && it.kind <= 1 && it.openY < it.base.y) {
+			if (c > 0.0f) {
 				float x = it.base.x;
 				float spread = hw * c;
 				// 발에 닿는 얕은 그림자와 작은 A자 종이 받침. 큰 나무만 받침을 내밀어 바닥을 가리지 않는다.
-				float depth = std::min(spread, 1.25f);
+				float depth = std::min(1.3f * spread, 1.45f);
 				batch.Quad(shadeGroup, vec3(x - spread, ground, z - depth), vec3(x + spread, ground, z - depth),
 					vec3(x + spread, ground, z + depth), vec3(x - spread, ground, z + depth),
 					vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 1));
-				if (it.kind == 0) {
+				if (it.kind == 0 && it.openY < it.base.y) {
 					float w = std::min(hw * 0.12f, 0.28f) * c, h = 1.35f * w;
 					batch.Quad(tabGroup, vec3(x - w, ground, z + w), vec3(x + w, ground, z + w),
 						vec3(x + 0.65f * w, ground + h, z), vec3(x - 0.65f * w, ground + h, z),
@@ -891,7 +952,7 @@ void StageDecor::Render(Camera* activeCamera) {
 		batch.Upload(!settled);
 		cachedBlend = settled ? c : -1.0f;
 	}
-	batch.Draw(activeCamera, common);
+	batch.Draw(activeCamera, common, 0.27f * (1.0f - c));
 }
 
 // ======================================================================

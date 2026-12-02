@@ -59,6 +59,7 @@ private:
 	std::vector<HintKey> hintKeys;
 	float hintWidth = 0.0f;
 	float hintOpacity = 0.0f;
+	Texture* paperFinish = nullptr;
 
 	void UpdateHint(float deltaTime);
 	void LayoutHint();

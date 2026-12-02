@@ -48,6 +48,8 @@ public:
 	bool additive = false;					// true면 더해서 섞는다 (GL_SRC_ALPHA, GL_ONE). 등불 빛무리
 	bool depthWrite = true;					// false면 깊이를 쓰지 않는다 (빛무리, 배경판)
 
+	float paperRim = 0.0f; // 그림 높이에 대한 종이 테두리 폭. 켠 그림만 2D 실루엣 그림자도 그린다.
+
 	void Render(Camera* activeCamera) override;
 	void TurnPaper(bool faceLeft, float deltaTime);
 

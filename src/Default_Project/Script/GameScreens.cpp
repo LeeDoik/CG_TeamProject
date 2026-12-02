@@ -144,6 +144,7 @@ GameScreens* GameScreens::Attach(AppContext& ctx, bool directPlay) {
 	ui->letters = load("lettering.png");
 	ui->leaf = load("page_leaf.jpg");
 	ui->fold = load("page_fold.png");
+	ui->paperFinish = load("paper_finish.png");
 	ui->directLevel = directPlay;
 	ui->fragment = ArtAssets::Sprite("fragment.png");
 	ui->numbers = fontChache["Pixeloid"];
@@ -493,6 +494,12 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 	const mat4 proj = glm::scale(translate(orthoProj, vec3(margin, 0)), vec3(scale, scale, 1));
 	const vec2 center = canvasSize * 0.5f;
 	const float top = canvasSize.y + margin.y / scale;
+	if (paperFinish && screen != GameScreen::Title && screen != GameScreen::Ending) {
+		// 장면에만 종이 결을 곱한다. 이어서 그리는 글자와 HUD는 원래 알파 혼합을 쓴다.
+		glBlendFunc(GL_DST_COLOR, GL_ZERO);
+		Picture(proj, paperFinish, center, FramebufferSize() / scale);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	}
 	if (IsPlaying()) {
 		DrawHUD(proj, -margin.x / scale, top);
 		if (stage->GetState() == StageState::Cleared) DrawClear(proj);

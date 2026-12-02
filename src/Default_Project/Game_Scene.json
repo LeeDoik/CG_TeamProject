@@ -84,7 +84,7 @@
         },
         {
           "type": "SpriteRenderer",
-          "properties": { "alphaCutoff": 0.1, "billboardY": false }
+          "properties": { "alphaCutoff": 0.1, "billboardY": false, "paperRim": 0.005 }
         },
         {
           "type": "PlayerSpriteAnimator",

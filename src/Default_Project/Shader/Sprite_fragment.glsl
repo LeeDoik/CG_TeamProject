@@ -15,12 +15,26 @@ uniform vec4 uvRect;
 uniform bool useRect;
 uniform bool paperEdge;		// 종이를 옆에서 볼 때 그리는 단면
 
+// x는 원본 높이에 대한 오림 여백 폭, y가 양수이면 깊이를 쓰지 않는 그림자 패스다.
+uniform vec2 paperCut;
 out vec4 FragColor;
 
 void main()
 {
 	vec2 st = uv;
 	if (useRect) st = vec2(uvRect.x + fract(uv.x) * uvRect.z, uvRect.y + clamp(uv.y, 0.0, 1.0) * uvRect.w);
+	vec2 dx = dFdx(st), dy = dFdy(st);
+	if (paperCut.y > 0.0) {
+		// 화면 오른쪽 아래로 밀려난 알파 실루엣. 세 점만 섞어 종이 사이의 좁은 반그림자를 낸다.
+		vec2 center = st - 3.6 * dx + 4.2 * dy;
+		vec2 blur = 1.35 * (dx + dy);
+		float a = 0.5 * textureGrad(spriteTex, center, dx, dy).a
+			+ 0.25 * (textureGrad(spriteTex, center - blur, dx, dy).a + textureGrad(spriteTex, center + blur, dx, dy).a);
+		a *= paperCut.y * tint.a;
+		if (a < 0.006) discard;
+		FragColor = vec4(0.22, 0.13, 0.075, a);
+		return;
+	}
 	vec4 color;
 	if (paperEdge) {
 		// 옆에서 보면 같은 높이의 종이가 한 줄로 겹친다. 벌어진 두 발도 남도록 가로로 알파를 훑는다.
@@ -31,7 +45,20 @@ void main()
 		}
 		color = vec4(1.0, 0.98, 0.92, alpha);
 	}
-	else color = texture(spriteTex, st);
+	else {
+		color = texture(spriteTex, st);
+		if (paperCut.x > 0.0 && color.a < 0.995) {
+			vec2 size = vec2(textureSize(spriteTex, 0));
+			vec2 r = paperCut.x * vec2(size.y / size.x, 1.0);
+			float rim = max(max(textureGrad(spriteTex, st + vec2(r.x, 0), dx, dy).a,
+				textureGrad(spriteTex, st - vec2(r.x, 0), dx, dy).a),
+				max(textureGrad(spriteTex, st + vec2(0, r.y), dx, dy).a,
+				textureGrad(spriteTex, st - vec2(0, r.y), dx, dy).a));
+			float a = max(color.a, rim);
+			color.rgb = mix(vec3(1.0, 0.95, 0.80), color.rgb, color.a / max(a, 0.0001));
+			color.a = a;
+		}
+	}
 	color *= tint;
 
 	//알파 테스트: 거의 투명한 픽셀은 색도 깊이도 쓰지 않는다.

@@ -47,6 +47,7 @@ public:
 		GLuint texture = 0;
 		vec4 tint = vec4(1.0f);
 		float alphaCutoff = 0.1f;
+		float paperRim = 0.0f; // 나무와 수풀 그림만 오림 여백을 둔다.
 		bool depthWrite = true;
 		bool overlay = false;		// 아래 면에 붙여 그리는 그림(실밥, 그림자): 깊이를 조금 당겨(glPolygonOffset) 같은 면과 겹쳐 깜빡이지 않게
 		vector<Vertex> vertices;	// 삼각형 목록
@@ -65,7 +66,7 @@ public:
 	void Quad(int group, vec3 a, vec3 b, vec3 c, vec3 d, vec2 ua, vec2 ub, vec2 uc, vec2 ud);
 	void ClearVertices();				// 묶음은 두고 정점만 비운다 (매 프레임 다시 채우는 그림)
 	void Upload(bool everyFrame);		// 정점을 GPU 버퍼로 보낸다
-	void Draw(Camera* camera, const mat4& model);	// model: 책 펼침 눌림 행렬 (정점은 월드 좌표)
+	void Draw(Camera* camera, const mat4& model, float castOpacity = 0.0f);	// model: 책 펼침 눌림 행렬 (정점은 월드 좌표)
 	size_t QuadCount() const;
 
 private:
@@ -180,7 +181,14 @@ public:
 private:
 	PaperBatch batch;
 	float cachedBlend = -1.0f;
-	int shadeGroup = -1, tabGroup = -1;
+	int shadeGroup = -1, tabGroup = -1, sideShade = -1, contactShade = -1;
+	struct ShadeStrip {
+		vec3 a, b, outward; // 짙은 쪽의 두 꼭짓점과 옅은 쪽까지의 벡터
+		vec2 casterX;       // 그림자를 드리운 블록과 같은 순서로 책을 펼친다.
+		bool ground;
+	};
+	vector<ShadeStrip> blockShades;
+	void BuildBlockShades(const LevelData& level);
 };
 
 // 4. 책 앞 가장자리 수풀 띠 (Backgrounds/<theme>/front.png, 가로로 되풀이)

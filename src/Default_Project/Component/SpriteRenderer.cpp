@@ -131,7 +131,7 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 	static GLint modelLoc = -1, viewLoc = -1, projLoc = -1;
 	static GLint flipXLoc = -1, tintLoc = -1, alphaCutoffLoc = -1, depthScaleLoc = -1, spriteTexLoc = -1;
 	static GLint uvScaleLoc = -1, uvOffsetLoc = -1, uvRectLoc = -1, useRectLoc = -1;
-	static GLint paperEdgeLoc = -1;
+	static GLint paperEdgeLoc = -1, paperCutLoc = -1;
 
 	if (cachedProgram != program) {
 		cachedProgram = program;
@@ -148,6 +148,7 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 		uvRectLoc = glGetUniformLocation(program, "uvRect");
 		useRectLoc = glGetUniformLocation(program, "useRect");
 		paperEdgeLoc = glGetUniformLocation(program, "paperEdge");
+		paperCutLoc = glGetUniformLocation(program, "paperCut");
 	}
 
 	mat4 model = GetModelMatrix(activeCamera);
@@ -175,7 +176,19 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
 	glBindVertexArray(quadVAO);
+	if (paperRim > 0.0f) {
+		ViewTransition* view = activeCamera->gameObject->GetComponent<ViewTransition>();
+		float flat = view ? 1.0f - view->GetCameraBlend() : (activeCamera->isOrthographic ? 1.0f : 0.0f);
+		if (flat > 0.01f) {
+			glDepthMask(GL_FALSE);
+			glUniform2f(paperCutLoc, 0.0f, 0.32f * flat);
+			glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+			glDepthMask(depthWrite ? GL_TRUE : GL_FALSE);
+		}
+		glUniform2f(paperCutLoc, paperRim, 0.0f);
+	}
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+	if (paperRim > 0.0f) glUniform2f(paperCutLoc, 0.0f, 0.0f);
 	if (paperFlip && std::abs(paperFlip->Angle() - radians(90.0f)) < radians(12.0f)) {
 		// 정면 그림이 선으로 줄어드는 순간에는 중앙을 가로지르는 얇은 종이 단면도 보인다.
 		// 같은 사각형을 발의 세로축에 세워 깊이 방향 두께 0.025칸을 준다.
@@ -237,6 +250,7 @@ Component* SpriteRenderer::CreateFromJson(Object* obj, const json& props, const 
 	if (props.contains("billboardY")) sr->billboardY = props["billboardY"];
 	if (props.contains("alphaCutoff")) sr->alphaCutoff = props["alphaCutoff"];
 	if (props.contains("depthPull2D")) sr->depthPull2D = props["depthPull2D"];
+	if (props.contains("paperRim")) sr->paperRim = props["paperRim"];
 	if (props.contains("tint")) sr->tint = vec4(props["tint"][0], props["tint"][1], props["tint"][2], props["tint"][3]);
 
 	return sr;
