@@ -43,7 +43,10 @@ CG_TeamProject/
 - Visual Studio 2026: `src/Default_Project/Default_Project.slnx`를 열고 **Release / x64**로 빌드한다. GLEW·GLFW·GLM·stb는 `dependencies` 폴더에 들어 있어 따로 설치하지 않는다.
 - Visual Studio 2022: `src/Default_Project/Default_Project.sln`을 열고, 솔루션 대상 변경(Retarget)에서 플랫폼 도구 집합을 **v143**으로 바꾼 뒤 빌드한다.
 - 빌드하면 `x64/Release`에 실행 파일과 셰이더·리소스가 모인다. Release는 콘솔 창 없이 뜨고, Debug는 로그용 콘솔이 같이 뜬다.
-- Release 폴더에서 `.\Default_Project.exe --level stage2`처럼 실행하면 해당 장을 즉시 조작할 수 있다. 기본 실행은 타이틀에서 시작하며, 조각을 모으면 책장이 넘어가고 새 장의 소개가 끝난 뒤 조작을 이어 간다. 메뉴는 방향키·WASD와 Enter·Space 또는 마우스로 조작하고, 플레이 중 ESC로 일시정지한다.
+- **제출·첫 플레이**는 `Default_Project.exe`를 더블클릭한다. 타이틀에서 시작하며 플레이 중에는 현재 구간의 조작과 퍼즐 힌트가 종이 쪽지로 나타난다.
+- **발표 데모**는 같은 폴더의 `PopupBook-Demo.exe`를 더블클릭한다. 안내 자막을 끄고 화면 아래에 기본 조작 키 한 줄만 표시한다. 명령줄에서는 `.\Default_Project.exe --no-hints`로 같은 모드를 연다.
+- 타이틀이나 일시정지 메뉴에서 **안내 자막** 줄을 클릭하거나, 방향키·WASD로 이동해 Enter·Space를 누르면 켜짐과 꺼짐이 바뀐다. 고른 값은 타이틀 복귀, 장 이동, 다시 시작, 전체 화면 전환을 거쳐 이번 실행이 끝날 때까지 유지된다.
+- Release 폴더에서 `.\Default_Project.exe --level stage2`로 해당 장을 즉시 조작할 수 있다. 데모로 장을 지정하려면 `.\Default_Project.exe --no-hints --level stage2`를 실행한다. 타이틀에서 시작한 캠페인은 조각을 모으면 책장이 넘어가고 새 장 소개가 끝난 뒤 조작을 이어 간다.
 
 ## 조작표
 
@@ -53,15 +56,13 @@ CG_TeamProject/
 | Space | 점프 |
 | E | 책 펼치기·접기 (2D ↔ 3D) |
 | W / S | 3D에서 안쪽·바깥쪽 이동 |
-| Esc | 일시정지·계속 |
+| Esc | 일시정지·계속. 게임을 끝낼 때는 타이틀 또는 일시정지 메뉴의 ‘종료’ 선택 |
 | 방향키·WASD / Enter·Space / 마우스 클릭 | 메뉴 이동 / 선택 / 버튼 클릭 |
 | M | 전체 음소거 켜기·끄기 |
 | F1 / F2 / F3 / F4 | 튜토리얼 / 스테이지 1 / 2 / 3을 새 연습으로 바로 시작. 조각과 누적 시간은 0부터 센다. |
 | R | 플레이·일시정지·게임 오버에서 현재 장을 처음부터 다시 시작. 앞 장의 조각과 누적 시간은 유지한다. |
 | F11 | 현재 창이 있는 모니터에서 전체 화면 전환. 다시 누르면 원래 창으로 돌아온다. |
 | F12 | HUD를 포함한 현재 화면을 작업 폴더의 `Screenshots/popupbook-날짜-시각.bmp`로 저장 |
-
-플레이하는 동안 화면 아래 종이 쪽지에 현재 구간의 조작과 퍼즐 힌트가 나타난다.
 
 ## 협업 규칙
 

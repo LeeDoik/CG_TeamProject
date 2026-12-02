@@ -297,6 +297,7 @@
     <ItemGroup>
       <GameResource Include="Shader\**\*;Assets\**\*;Levels\**\*;*.json" />
     </ItemGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(TargetDir)PopupBook-Demo.exe" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(GameResource)" DestinationFiles="@(GameResource->'$(TargetDir)%(RelativeDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 </Project>
