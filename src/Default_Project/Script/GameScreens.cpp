@@ -334,8 +334,7 @@ void GameScreens::DrawMenu(const mat4& proj) const {
 }
 
 bool GameScreens::InFrontOfGauge(Object& object) {
-	return object.GetComponent<PlayerHealth>() || object.GetComponent<BookWorm>() ||
-		object.GetComponent<Spike>() || object.GetComponent<MovingPlatform>();
+	return object.GetComponent<PlayerHealth>() || object.GetComponent<BookWorm>();
 }
 
 void GameScreens::MarkPlatformEdges(const AppContext& ctx, Camera& camera, vec4 viewport) {

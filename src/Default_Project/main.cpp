@@ -517,7 +517,7 @@ void DrawScene(GLFWwindow* window)
 			obj->Render(cam);
 		}
 		glDisable(GL_STENCIL_TEST);
-		GameScreens::MarkPlatformEdges(*ctx, *cam, vec4(vpX, vpY, vpW, vpH));
+		//GameScreens::MarkPlatformEdges(*ctx, *cam, vec4(vpX, vpY, vpW, vpH));
 
 		//[벽 반투명] 반투명 블록은 카메라에서 먼 것부터 그린다(먼 것이 먼저 깔려야 가까운 것이 그 위에 섞인다).
 		//깊이 쓰기 끄기와 섞기는 MeshRenderer3D::Render가 alpha를 보고 한다
