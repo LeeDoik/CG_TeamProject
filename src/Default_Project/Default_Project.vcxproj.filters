@@ -99,9 +99,6 @@
     <ClInclude Include="Component\Spline.h">
       <Filter>Component\Header</Filter>
     </ClInclude>
-    <ClInclude Include="Default_Scene.h">
-      <Filter>리소스 파일</Filter>
-    </ClInclude>
     <ClInclude Include="Component\Camera.h">
       <Filter>Component\Header</Filter>
     </ClInclude>
@@ -131,9 +128,6 @@
     </ClInclude>
     <ClInclude Include="Component\MeshSpline.h">
       <Filter>Component\Header</Filter>
-    </ClInclude>
-    <ClInclude Include="Script\TestScript.h">
-      <Filter>Script</Filter>
     </ClInclude>
     <ClInclude Include="Component\SphereCollider.h">
       <Filter>Component\Header</Filter>
@@ -284,9 +278,6 @@
     <ClCompile Include="Component\Spline.cpp">
       <Filter>Component\Source</Filter>
     </ClCompile>
-    <ClCompile Include="Default_Scene.cpp">
-      <Filter>리소스 파일</Filter>
-    </ClCompile>
     <ClCompile Include="Data_Structure\Material.cpp">
       <Filter>Data_Structure\Source</Filter>
     </ClCompile>
@@ -304,9 +295,6 @@
     </ClCompile>
     <ClCompile Include="Component\MeshSpline.cpp">
       <Filter>Component\Source</Filter>
-    </ClCompile>
-    <ClCompile Include="Script\TestScript.cpp">
-      <Filter>Script</Filter>
     </ClCompile>
     <ClCompile Include="Component\SphereCollider.cpp">
       <Filter>Component\Source</Filter>
@@ -349,9 +337,6 @@
     </ClCompile>
     <ClCompile Include="Script\PlayerSpriteAnimator.cpp">
       <Filter>Script</Filter>
-    </ClCompile>
-    <ClCompile Include="Utility\StbImage.cpp">
-      <Filter>Utility\Source</Filter>
     </ClCompile>
     <ClCompile Include="Script\ViewTransition.cpp">
       <Filter>Script</Filter>
@@ -435,9 +420,6 @@
     </None>
     <None Include="Shader\LocalPosColor_vertex.glsl">
       <Filter>Shader</Filter>
-    </None>
-    <None Include="Default_Scene.json">
-      <Filter>리소스 파일</Filter>
     </None>
     <None Include="Game_Scene.json">
       <Filter>리소스 파일</Filter>

@@ -52,10 +52,8 @@
     <ClInclude Include="Data_Structure\Texture.h" />
     <ClInclude Include="Data_Structure\UIComponent.h" />
     <ClInclude Include="Data_Structure\Vertex.h" />
-    <ClInclude Include="Default_Scene.h" />
     <ClInclude Include="Game_Scene.h" />
     <ClInclude Include="Script\SceneCamera.h" />
-    <ClInclude Include="Script\TestScript.h" />
     <ClInclude Include="Script\BookUnfold.h" />
     <ClInclude Include="Script\BookWorm.h" />
     <ClInclude Include="Script\Checkpoint.h" />
@@ -108,11 +106,9 @@
     <ClCompile Include="Data_Structure\Scene.cpp" />
     <ClCompile Include="Data_Structure\Texture.cpp" />
     <ClCompile Include="Data_Structure\UIComponent.cpp" />
-    <ClCompile Include="Default_Scene.cpp" />
     <ClCompile Include="Game_Scene.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Script\SceneCamera.cpp" />
-    <ClCompile Include="Script\TestScript.cpp" />
     <ClCompile Include="Script\BookUnfold.cpp" />
     <ClCompile Include="Script\BookWorm.cpp" />
     <ClCompile Include="Script\Checkpoint.cpp" />
@@ -142,7 +138,6 @@
     <ClCompile Include="Utility\ShaderManager.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Default_Scene.json" />
     <None Include="Game_Scene.json" />
     <None Include="Levels\test.txt" />
     <None Include="Shader\Debug_fragment.glsl" />

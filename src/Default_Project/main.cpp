@@ -2,7 +2,6 @@
 using namespace std;
 
 /////////////¾À ÀÓÆ÷Æ®/////////////
-#include "Default_Scene.h"
 #include "Game_Scene.h"
 #include "GameScreens.h"
 #include "PresentationWindow.h"
