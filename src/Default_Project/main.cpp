@@ -107,10 +107,6 @@ int main(int argc, char** argv) {
 	make_fragmentShaders(fragmentShaders, "Standard_fragment.glsl");
 	make_shaderProgram("Standard", shaders, vertexShaders["Standard_vertex.glsl"], fragmentShaders["Standard_fragment.glsl"]);
 
-	make_vertexShaders(vertexShaders, "LocalPosColor_vertex.glsl");
-	make_fragmentShaders(fragmentShaders, "LocalPosColor_fragment.glsl");
-	make_shaderProgram("LocalPosColor", shaders, vertexShaders["LocalPosColor_vertex.glsl"], fragmentShaders["LocalPosColor_fragment.glsl"]);
-
 	make_vertexShaders(vertexShaders, "UI_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "UI_fragment.glsl");
 	make_shaderProgram("UI", shaders, vertexShaders["UI_vertex.glsl"], fragmentShaders["UI_fragment.glsl"]);
@@ -124,10 +120,6 @@ int main(int argc, char** argv) {
 
 	//Mesh 데이터
 	meshChache["Cube"] = new Mesh("Default_Cube.obj");
-	meshChache["Pyramid"] = new Mesh("Default_Pyramid.obj");
-	meshChache["Sphere"] = new Mesh("Default_Sphere.obj");
-	meshChache["Torus"] = new Mesh("Default_Torus.obj");
-	meshChache["SpotLight"] = new Mesh("Default_SpotLight.obj");
 
 	//Texture 데이터
 	//캐릭터 그림은 Texture::Sprite로 읽는다(밉맵 없는 GL_LINEAR·CLAMP_TO_EDGE). 밉맵을 쓰면 크게 줄여 그릴 때 윤곽이 뭉개진다
@@ -142,36 +134,17 @@ int main(int argc, char** argv) {
 	textureChache["clear"] = new Texture("Characters/PaperChild/paper_child_clear_right.png", Texture::Sprite);
 
 	//Material 데이터
-	Material* darkGreen = new Material(shaders["Standard"]);
-	darkGreen->SetVec4("tColor", vec4(0.29f, 0.31f, 0.29f, 1.0f));
-	Material* darkGray = new Material(shaders["Standard"]);
-	darkGray->SetVec4("tColor", vec4(0.1f, 0.1f, 0.1f, 1.0f));
-	Material* lightGray = new Material(shaders["Standard"]);
-	lightGray->SetVec4("tColor", vec4(0.34f, 0.34f, 0.39f, 1.0f));
 	Material* darkYellow = new Material(shaders["Standard"]);
 	darkYellow->SetVec4("tColor", vec4(0.72f, 0.66f, 0.24f, 1.0f));
-	Material* black = new Material(shaders["Standard"]);
-	black->SetVec4("tColor", vec4(0.0f, 0.0f, 0.0f, 1.0f));
-	Material* red = new Material(shaders["Standard"]);
-	red->SetVec4("tColor", vec4(1.0f, 0.0f, 0.0f, 1.0f));
 	Material* green = new Material(shaders["Standard"]);
 	green->SetVec4("tColor", vec4(0.0f, 1.0f, 0.0f, 1.0f));
-	Material* blue = new Material(shaders["Standard"]);
-	blue->SetVec4("tColor", vec4(0.0f, 0.0f, 1.0f, 1.0f));
 	Material* orange = new Material(shaders["Standard"]);
 	orange->SetVec4("tColor", vec4(1.0f, 0.5f, 0.0f, 1.0f));
 	Material* purple = new Material(shaders["Standard"]);
 	purple->SetVec4("tColor", vec4(0.5f, 0.0f, 1.0f, 1.0f));
 
-	materialChache["LocalPosColor"] = new Material(shaders["LocalPosColor"]);
-	materialChache["DarkGreen"] = darkGreen;
-	materialChache["DarkGray"] = darkGray;
-	materialChache["LightGray"] = lightGray;
 	materialChache["DarkYellow"] = darkYellow;
-	materialChache["Black"] = black;
-	materialChache["Red"] = red;
 	materialChache["Green"] = green;
-	materialChache["Blue"] = blue;
 	materialChache["Orange"] = orange;
 	materialChache["Purple"] = purple;
 
