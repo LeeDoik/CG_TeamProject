@@ -579,47 +579,6 @@
       ]
     },
     {
-      "file": "pit_pages.png",
-      "size_px": [
-        512,
-        128
-      ],
-      "format": "RGBA8 PNG",
-      "world_size_cells": [
-        1.28,
-        0.32
-      ],
-      "pivot_px_top_left": [
-        256,
-        128
-      ],
-      "pivot_uv_bottom_left": [
-        0.5,
-        0.0
-      ],
-      "repeat": {
-        "s": true,
-        "t": false
-      },
-      "sampler": {
-        "min": "GL_LINEAR",
-        "mag": "GL_LINEAR",
-        "wrap_s": "GL_REPEAT",
-        "wrap_t": "GL_CLAMP_TO_EDGE"
-      },
-      "blend": "straight_alpha",
-      "use": "pit / decorative page cross section",
-      "notes": "Horizontal repeat exception. Place below lethal fall boundary; not collision geometry.",
-      "bytes": 145644,
-      "sha256": "e1345530936b214f852bf06fbb82349a13abc6de421d17f0c795e51897061951",
-      "alpha_bbox_px": [
-        0,
-        0,
-        512,
-        128
-      ]
-    },
-    {
       "file": "lamp_glow.png",
       "size_px": [
         512,
