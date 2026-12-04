@@ -386,8 +386,8 @@
       "blend": "straight_alpha",
       "use": "open book / stitched page trim",
       "notes": "Horizontal repeat; transparent padding above and below.",
-      "bytes": 976,
-      "sha256": "b7fc4b5bdac54574840ae793d6ddcfcb42a4a28b9d287ed67e0d82e3eda85140",
+      "bytes": 634,
+      "sha256": "c1e1cb89d8f0f19deb7a5e4830cd0b33bb535c43c84c722b1c4a1a3d77d1efc1",
       "alpha_bbox_px": [
         7,
         13,
@@ -427,8 +427,8 @@
       "blend": "straight_alpha",
       "use": "Paper, Card and CardDark / hanging felt-paper grass",
       "notes": "Six rounded lobes with a cream backing and a soft cast edge. Repeat horizontally.",
-      "bytes": 124970,
-      "sha256": "2b2fcfbb797d7a9a18a2c5299ef1e8a01a99ece3dd4ccebada46a011915c0238",
+      "bytes": 115125,
+      "sha256": "ffec36ccd803f7da7c387421b5a1f5bec242c5bf91abda1f1dbd258edb6db393",
       "alpha_bbox_px": [
         0,
         0,
@@ -468,8 +468,8 @@
       "blend": "straight_alpha",
       "use": "block / nine-slice paper frame",
       "notes": "Center transparent. Preserve 28 px corner regions; stretch only the middle edge regions.",
-      "bytes": 22064,
-      "sha256": "a26406101591f35d7df579a19f89773039bbca3d47de6e33c267de21df6383c1",
+      "bytes": 21133,
+      "sha256": "e9e54089e8e30c852e5e2b680c1498c53d65108f350f393a899fbc5270acc0f5",
       "alpha_bbox_px": [
         8,
         8,

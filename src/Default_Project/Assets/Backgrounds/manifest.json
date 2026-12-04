@@ -36,8 +36,8 @@
       "blend": "opaque",
       "use": "tutorial / sky",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1178469,
-      "sha256": "d41baac79c0efb1159edb968e2ff88b3ff159c14668db0b0adc384acece9ef37"
+      "bytes": 1048093,
+      "sha256": "9496dc4a9bba07d8db1167f29b9e9e32e4b642a8357528c00bae3e6ba95a56ac"
     },
     {
       "file": "morning/far.png",
@@ -153,8 +153,8 @@
       "blend": "opaque",
       "use": "stage1 / sky",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1238876,
-      "sha256": "208af17b4e304b0aae7bc4e8c73cf881f6d605e933ad3ee66d4bec021f2d2ab1"
+      "bytes": 1145083,
+      "sha256": "c97f1807e3ba6c9267459ec457c619ce71f5c55d110104932ac24ce248f7d5f8"
     },
     {
       "file": "afternoon/far.png",
@@ -270,8 +270,8 @@
       "blend": "opaque",
       "use": "stage2 / sky",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1177136,
-      "sha256": "f62fa79d1fd98b5d3b1d1b07c60f36904633457cd88916e7eb050b5b495a0484"
+      "bytes": 1052115,
+      "sha256": "c6ba34dc03a6988754e539be076c7c2b8bd2daa35e73f30e624fb19218e8d830"
     },
     {
       "file": "sunset/far.png",
@@ -387,8 +387,8 @@
       "blend": "opaque",
       "use": "stage3 / sky",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1303138,
-      "sha256": "e7a73d4987b1b3c6432642edd70ac9f88ccb32f27964e26ef3f783cee4e6d7f9"
+      "bytes": 1066873,
+      "sha256": "7437afa688b5d704eb25c2a3fe9cec8a664fac5599f3aac64ee5b7c4bfac10ef"
     },
     {
       "file": "night/far.png",
