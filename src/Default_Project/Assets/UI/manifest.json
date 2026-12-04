@@ -36,7 +36,7 @@
         460,
         92
       ],
-      "bytes": 72911
+      "bytes": 77691
     },
     {
       "file": "cover.jpg",
@@ -52,7 +52,7 @@
         110,
         94
       ],
-      "bytes": 15952
+      "bytes": 17275
     },
     {
       "file": "last_page.jpg",
@@ -68,7 +68,7 @@
         2560,
         400
       ],
-      "bytes": 32712
+      "bytes": 57717
     },
     {
       "file": "menu_card.png",
@@ -76,7 +76,7 @@
         674,
         650
       ],
-      "bytes": 554598
+      "bytes": 619541
     },
     {
       "file": "page_fold.png",
@@ -84,7 +84,7 @@
         320,
         8
       ],
-      "bytes": 393
+      "bytes": 414
     },
     {
       "file": "page_leaf.jpg",
@@ -100,7 +100,7 @@
         620,
         140
       ],
-      "bytes": 167168
+      "bytes": 176178
     },
     {
       "file": "ticket.png",
@@ -108,7 +108,7 @@
         460,
         92
       ],
-      "bytes": 67576
+      "bytes": 73328
     },
     {
       "file": "paper_finish.png",
@@ -116,7 +116,7 @@
         960,
         540
       ],
-      "bytes": 247301,
+      "bytes": 381438,
       "use": "Multiplicative paper grain and vignette beneath the HUD"
     }
   ]
