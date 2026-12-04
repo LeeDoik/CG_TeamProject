@@ -333,6 +333,7 @@ namespace {
 		for (int i = 0; i < rows; ++i) {
 			SpriteRenderer* sr = AddSprite(obj, "spike.png", vec2(s.size.x, 0.64f), vec2(0.5f, 0.0625f));
 			if (!sr) break;
+			sr->depthPull2D = 0.0f;	// 접힌 책에서도 각 가시 줄이 앞벽에 가려지도록 실제 깊이에 그린다.
 			sr->uvScale = vec2(s.size.x, 1.0f);
 			sr->uvRect = vec4(56.0f / 512.0f, 0.0f, 400.0f / 512.0f, 1.0f);
 			sr->offset = vec3(0.0f, 0.0f, -0.5f * s.size.z + (i + 0.5f) * s.size.z / rows);
