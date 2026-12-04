@@ -562,12 +562,12 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 	// ---- 아래 소품은 모두 플레이어를 막지 않는다(막는 충돌체가 없거나 트리거) ----
 	//  [아트] 상자 모양은 충돌 범위를 정하는 데만 남기고 감춘 뒤 그림(SpriteRenderer)을 붙인다(아래 Add...Art). 그림을 못 읽으면 상자가 그대로 보인다
 
-	// 가시: 빨간 상자 + 트리거 충돌 상자 + Spike 표시. 적힌 재질은 LevelData에만 남긴다
+	// 가시: 주황 상자 + 트리거 충돌 상자 + Spike 표시. 적힌 재질은 LevelData에만 남긴다
 	//  트리거라서 플레이어를 막지 않는다(PlayerController::GetSolids가 뺀다). 상자는 닿음 판정에 쓸 범위(minPos/maxPos)만 준다.
 	//  3D → 2D 전환 검사(PlayerController::OverlapsAny2D)에서는 Spike 표시를 보고 벽처럼 센다.
 	//  닿으면 PlayerHealth가 HP -1, 마지막 체크포인트로 보낸다(기획서 4.4)
 	for (const LevelBox& s : level.spikes) {
-		Object* obj = CreateBox(ctx, "spike:" + to_string(s.line), s.center, s.size, materialChache["Red"]);
+		Object* obj = CreateBox(ctx, "spike:" + to_string(s.line), s.center, s.size, materialChache["Orange"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
 		obj->AddComponent<Spike>();
 		AddSpikeArt(obj, s);

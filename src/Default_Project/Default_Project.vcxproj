@@ -142,8 +142,6 @@
     <None Include="Levels\test.txt" />
     <None Include="Shader\Debug_fragment.glsl" />
     <None Include="Shader\Debug_vertex.glsl" />
-    <None Include="Shader\LocalPosColor_fragment.glsl" />
-    <None Include="Shader\LocalPosColor_vertex.glsl" />
     <None Include="Shader\Spline_fragment.glsl" />
     <None Include="Shader\Spline_vertex.glsl" />
     <None Include="Shader\Sprite_fragment.glsl" />

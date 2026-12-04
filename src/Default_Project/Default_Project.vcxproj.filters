@@ -415,12 +415,6 @@
     <None Include="Shader\Sprite_vertex.glsl">
       <Filter>Shader</Filter>
     </None>
-    <None Include="Shader\LocalPosColor_fragment.glsl">
-      <Filter>Shader</Filter>
-    </None>
-    <None Include="Shader\LocalPosColor_vertex.glsl">
-      <Filter>Shader</Filter>
-    </None>
     <None Include="Game_Scene.json">
       <Filter>리소스 파일</Filter>
     </None>
