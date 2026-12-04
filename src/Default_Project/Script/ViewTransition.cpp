@@ -5,6 +5,7 @@
 #include "Transform.h"
 #include "CoreRules.h"
 #include "BookUnfold.h"
+#include "TitleBook.h"
 #include <cmath>
 #include <algorithm>
 #include <gl/glm/gtc/quaternion.hpp>
@@ -116,6 +117,17 @@ void ViewTransition::UpdateCamera(float deltaTime) {
 	quat rot3D = LookRotation(-toEye3D);					// 위·앞쪽에서 내려다본다
 	quat rot = slerp(rot2D, rot3D, c);
 	float dist = DollyDistance(c);
+	float halfH = orthoHalfHeight;
+	float shiftX = 0.0f;
+	if (titleTime >= 0.0f) {
+		const auto book = TitleBook::Frame(titleTime, titleIdle, camera->aspectRatio);
+		const float entry = 1.0f - TitleTableau();
+		look = mix(book.focus, look, entry);
+		rot = slerp(LookRotation(-book.toEye), rot, entry);
+		dist = mix(book.distance, dist, entry);
+		halfH = mix(book.halfHeight, halfH, entry);
+		shiftX = book.shiftX * (1.0f-entry);
+	}
 	vec3 eye = look - (rot * vec3(0.0f, 0.0f, 1.0f)) * dist;
 
 	// 흔들림(전환 막힘): 카메라를 화면의 좌우·위아래로 조금씩 떨게 한다. 남은 시간에 비례해 약해진다.
@@ -137,11 +149,28 @@ void ViewTransition::UpdateCamera(float deltaTime) {
 	//    거리 50에서 0.06칸 앞뒤로 떨어진 물체의 크기 차이는 0.1% 남짓이라 그림이 튀지 않는다.
 	//    그래서 두 행렬을 원소마다 섞을(예전 BlendProjection) 필요가 없다.
 	float aspect = (camera->aspectRatio > 0.0f) ? camera->aspectRatio : 16.0f / 9.0f;	// DrawScene이 매 프레임 갱신
-	float halfH = orthoHalfHeight;
 	float halfW = halfH * aspect;
 
 	if (c > 0.0f) camera->projectionOverride = DollyZoomProjection(dist, halfH, aspect, camera->nearPlane, camera->farPlane);
 	else camera->projectionOverride = ortho(-halfW, halfW, -halfH, halfH, camera->nearPlane, camera->farPlane);
+	camera->projectionOverride[2][0] -= shiftX;
+}
+
+// 첫 장의 준비 틱 이후에는 월드를 멈춘 채 카메라와 종이만 UI 시계로 갱신한다.
+void ViewTransition::SetTitleOpening(float seconds, float idle, float aspect) {
+	titleTime = seconds;
+	titleIdle = idle;
+	if (camera) camera->aspectRatio = aspect;
+	UpdateCamera(0.0f);
+}
+
+float ViewTransition::TitleTableau() const {
+	return titleTime < 0.0f ? 0.0f : TitleBook::Tableau(titleTime);
+}
+
+float ViewTransition::TitleRise(float order) const {
+	float p = std::clamp((titleTime-TitleBook::stageStart)/1.02f,0.0f,1.0f);
+	return BookUnfold::EaseOutBack(Progress(p,order));
 }
 
 // 카메라가 얼마나 3D인지 c (0 = 2D 정면 직교, 1 = 3D 내려다봄)
@@ -150,6 +179,7 @@ void ViewTransition::UpdateCamera(float deltaTime) {
 //  3D에서 막혔을 때는 기울이지 않는다. 비스듬한 3D 화면에서는 접히는 모습이 이미 보이고,
 //  기울이면 스프라이트 깊이 당기기가 켜져 플레이어가 앞의 벽을 뚫고 보이기 때문이다.
 float ViewTransition::GetCameraBlend() const {
+	if (titleTime >= 0.0f) return 1.0f - smoothstep(2.06f, TitleBook::duration, titleTime);
 	float c = smoothstep(0.0f, 1.0f, viewT);
 	if (bounceTimer > 0.0f && !bounceFrom3D) c += liftPeek * BookUnfold::CatchAndReturn(1.0f - bounceTimer / bounceTime);
 	return std::clamp(c, 0.0f, 1.0f);
@@ -177,6 +207,7 @@ float ViewTransition::DollyDistance(float c) const {
 //  - 막혔을 때(Bounce): 위 값에 CatchAndReturn만큼 더한다(2D는 +liftAmount 들썩, 3D는 -catchAmount 접힘).
 //    더하기라서 튕기는 도중에 전환이 시작돼도 그림이 끊기지 않는다
 float ViewTransition::GetUnfoldScale(float order) const {
+	if (titleTime >= 0.0f) return mix(flatScale,1.0f,TitleRise(order)*GetCameraBlend());
 	float u = (mode == ViewMode::View3D) ? 1.0f : 0.0f;
 
 	if (transitioning) {

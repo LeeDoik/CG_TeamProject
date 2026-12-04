@@ -6,6 +6,8 @@
 #include "Texture.h"
 #include "BookWorm.h"
 #include "ViewTransition.h"
+#include "TitleBook.h"
+#include <gl/glm/gtc/matrix_transform.hpp>
 #include <cmath>
 #include <algorithm>
 #include <string>
@@ -44,6 +46,26 @@ void BackdropLayer::Render(Camera* activeCamera) {
 	uvScale = vec2(coverWidth / size.x, (top - bottom) / size.y);
 	uvOffset = vec2(uCenter - 0.5f * coverWidth / size.x, (bottom - imgBottom) / size.y);
 
+	const float miniature = view ? view->TitleTableau() : 0.0f;
+	if (miniature > 0.0f) {
+		// 같은 배경판을 속지에 붙인 세 종이로 접는다. 입장 끝에서는 원래 판의 UV·크기·발 위치와 일치한다.
+		const int index = layer == "sky" ? 0 : (layer == "far" ? 1 : 2);
+		const float order = index*0.38f;
+		const float rise = view->TitleRise(order);
+		const mat4 normal = GetModelMatrix(activeCamera);
+		const vec3 printedCenter(0.0f,TitleBook::pageY+0.05f,-4.8f+1.65f*index);
+		vec3 foot = mix(vec3(normal*vec4(0.5f,0,0,1)), printedCenter, miniature);
+		const float w = mix(coverWidth,17.5f-0.7f*index,miniature);
+		const float h = mix(top-bottom,6.8f-1.15f*index,miniature);
+		uvScale = vec2(w/mix(size.x,18.5f,miniature), h/mix(size.y,8.0f,miniature));
+		uvOffset = vec2(mix(uCenter,0.50f,miniature)-0.5f*uvScale.x,
+			mix((bottom-imgBottom)/size.y,0.03f,miniature));
+		mat4 panel = translate(mat4(1),foot);
+		panel = rotate(panel,radians(88.0f)*(1.0f-rise)*miniature,vec3(1,0,0));
+		panel = translate(panel,vec3(-w*0.5f,0,0));
+		DrawSprite(activeCamera,scale(panel,vec3(w,h,1)));
+		return;
+	}
 	SpriteRenderer::Render(activeCamera);
 }
 

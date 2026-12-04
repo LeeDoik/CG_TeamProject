@@ -120,6 +120,10 @@ float SpriteRenderer::GetDepthScale(Camera* activeCamera) {
 void SpriteRenderer::Render(Camera* activeCamera) {
 	if (!texture || texture->id == 0 || !activeCamera) return;
 
+	DrawSprite(activeCamera, GetModelMatrix(activeCamera));
+}
+
+void SpriteRenderer::DrawSprite(Camera* activeCamera, const mat4& model) {
 	auto it = shaders.find("Sprite");
 	if (it == shaders.end()) return;
 	GLuint program = it->second;
@@ -151,7 +155,6 @@ void SpriteRenderer::Render(Camera* activeCamera) {
 		paperCutLoc = glGetUniformLocation(program, "paperCut");
 	}
 
-	mat4 model = GetModelMatrix(activeCamera);
 	if (modelLoc != -1) glUniformMatrix4fv(modelLoc, 1, GL_FALSE, value_ptr(model));
 	if (viewLoc != -1) glUniformMatrix4fv(viewLoc, 1, GL_FALSE, value_ptr(activeCamera->GetViewMatrix()));
 	if (projLoc != -1) glUniformMatrix4fv(projLoc, 1, GL_FALSE, value_ptr(activeCamera->GetProjectionMatrix()));

@@ -24,9 +24,22 @@ uniform float depthScale;
 uniform vec2 uvScale;
 uniform vec2 uvOffset;
 
+uniform vec4 titleBounds; // 책 위에 보이는 반폭·반깊이, 솟는 높이 배율, 아래 절단면
+out float gl_ClipDistance[5];
+vec4 mountTitleStage(vec4 world) {
+	world.y = -1.0 + (world.y+1.0)*titleBounds.z;
+	gl_ClipDistance[0] = titleBounds.x + world.x;
+	gl_ClipDistance[1] = titleBounds.x - world.x;
+	gl_ClipDistance[2] = titleBounds.y + world.z;
+	gl_ClipDistance[3] = titleBounds.y - world.z;
+	gl_ClipDistance[4] = world.y - titleBounds.w;
+	return world;
+}
+
 void main()
 {
 	vec4 viewPos = view * model * vec4(vPos, 1.0);
+	if (titleBounds.x > 0.0) viewPos = view * mountTitleStage(model * vec4(vPos,1.0));
 	gl_Position = proj * viewPos;
 
 	//깊이(z)만 카메라 쪽으로 당긴 점에서 가져온다. x, y, w는 그대로라 화면 위치·크기는 바뀌지 않는다.

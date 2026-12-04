@@ -195,6 +195,9 @@
     <ClInclude Include="Script\GameScreens.h">
       <Filter>Script</Filter>
     </ClInclude>
+    <ClInclude Include="Script\TitleBook.h">
+      <Filter>Script</Filter>
+    </ClInclude>
     <ClInclude Include="Script\StageFlow.h">
       <Filter>Script</Filter>
     </ClInclude>
@@ -347,6 +350,9 @@
     <ClCompile Include="Script\GameScreens.cpp">
       <Filter>Script</Filter>
     </ClCompile>
+    <ClCompile Include="Script\TitleBook.cpp">
+      <Filter>Script</Filter>
+    </ClCompile>
     <ClCompile Include="Script\StageFlow.cpp">
       <Filter>Script</Filter>
     </ClCompile>
@@ -424,7 +430,13 @@
     <None Include="Shader\UI_fragment.glsl">
       <Filter>Shader</Filter>
     </None>
+    <None Include="Shader\TitleBook_fragment.glsl">
+      <Filter>Shader</Filter>
+    </None>
     <None Include="Shader\UI_vertex.glsl">
+      <Filter>Shader</Filter>
+    </None>
+    <None Include="Shader\TitleBook_vertex.glsl">
       <Filter>Shader</Filter>
     </None>
   </ItemGroup>

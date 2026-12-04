@@ -17,7 +17,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
 void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 void CursorPosCallback(GLFWwindow* window, double xpos, double ypos);
 void StepWorld(AppContext& ctx, ColliderManager& colliderManager);
-void DrawScene(GLFWwindow* window);
+void DrawScene(GLFWwindow* window, GameScreens& screens);
 Object* Instantiate(AppContext& ctx, string name);
 Object* FindObject(AppContext& ctx, string name);
 
@@ -105,6 +105,10 @@ int main(int argc, char** argv) {
 	make_vertexShaders(vertexShaders, "Standard_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "Standard_fragment.glsl");
 	make_shaderProgram("Standard", shaders, vertexShaders["Standard_vertex.glsl"], fragmentShaders["Standard_fragment.glsl"]);
+
+	make_vertexShaders(vertexShaders, "TitleBook_vertex.glsl");
+	make_fragmentShaders(fragmentShaders, "TitleBook_fragment.glsl");
+	make_shaderProgram("TitleBook", shaders, vertexShaders["TitleBook_vertex.glsl"], fragmentShaders["TitleBook_fragment.glsl"]);
 
 	make_vertexShaders(vertexShaders, "UI_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "UI_fragment.glsl");
@@ -241,6 +245,7 @@ int main(int argc, char** argv) {
 			gameScene.LoadScene(ctx);
 			screens = GameScreens::Attach(ctx, jump != nullptr, hintsEnabled);
 			if (!screens) break;
+			if (command == MenuCommand::Title) screens->CloseTitleBook();
 			lastTick = glfwGetTime();
 		}
 		screens->AdvancePage(static_cast<float>(ctx.deltaTime));
@@ -256,7 +261,7 @@ int main(int argc, char** argv) {
 		else ctx.deltaTime = 0.0;
 
 		//화면 렌더링
-		DrawScene(window);
+		DrawScene(window, *screens);
 	}
 
 	/////////////////////////루프 종료/////////////////////////
@@ -389,16 +394,8 @@ void StepWorld(AppContext& ctx, ColliderManager& colliderManager)
 	}
 }
 
-void DrawScene(GLFWwindow* window)
+static void DrawWorld(AppContext* ctx, bool preserveBook)
 {
-	if (screenSize.width <= 0 || screenSize.height <= 0) return;
-	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
-
-	//버퍼 초기화
-	/*glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);*/
-
-	//활성화 되어 있는 카메라 추출
 	vector<Camera*> activeCameras;
 	for (Camera* cam : ctx->cameras) {
 		if (cam && cam->gameObject && cam->gameObject->isValid) activeCameras.push_back(cam);
@@ -406,7 +403,7 @@ void DrawScene(GLFWwindow* window)
 
 	glStencilMask(GameScreens::gaugeStencilBit);
 	//카메라가 없으면 배경색을 지우고 UI를 그린다
-	if (activeCameras.empty()) {
+	if (activeCameras.empty() && !preserveBook) {
 		glClearColor(ctx->bgColor.r, ctx->bgColor.g, ctx->bgColor.b, ctx->bgColor.a);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 	}
@@ -419,9 +416,7 @@ void DrawScene(GLFWwindow* window)
 	//렌더링 큐 생성
 	vector<Object*> renderQueue;
 	renderQueue.reserve(ctx->Hierarchy.size());
-	for (auto& obj : ctx->Hierarchy) {
-		renderQueue.push_back(obj.get());
-	}
+	for (auto& obj : ctx->Hierarchy) renderQueue.push_back(obj.get());
 
 	//렌더링 큐 정렬 (Z값 기준. Z값이 클 수록 나중에 렌더링)
 	stable_sort(renderQueue.begin(), renderQueue.end(),
@@ -475,7 +470,7 @@ void DrawScene(GLFWwindow* window)
 		if (cam->clearDepthBuffer) {
 			clearFlags |= GL_DEPTH_BUFFER_BIT;
 		}
-		if (clearFlags != 0) glClear(clearFlags);
+		if (clearFlags != 0 && !preserveBook) glClear(clearFlags);
 
 		glDisable(GL_SCISSOR_TEST);
 
@@ -507,6 +502,30 @@ void DrawScene(GLFWwindow* window)
 			}
 		}
 	}
+}
+
+void DrawScene(GLFWwindow* window, GameScreens& screens)
+{
+	if (screenSize.width <= 0 || screenSize.height <= 0) return;
+	AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
+
+	if (screens.GetScreen() == GameScreen::Title) {
+		glViewport(0, 0, screenSize.width, screenSize.height);
+		glClearColor(0.895f, 0.866f, 0.792f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+		screens.DrawTitleBook(screenSize.width / static_cast<float>(screenSize.height));
+		if (screens.ShowsTitleStage()) {
+			// 카메라가 종이 가장자리를 지날 때만 같은 시점의 두 그림을 겹친다.
+			// 책상과 무대 아래 장식이 서로를 자르지 않는다. 월드는 한 번도 더 갱신하지 않는다.
+			const float opacity = screens.BookOpacity();
+			if (opacity > 0.0f) {
+				DrawWorld(ctx, true);
+				screens.EndTitleStage();
+			}
+			if (opacity < 1.0f) DrawWorld(ctx, false);
+		}
+	}
+	else DrawWorld(ctx, false);
 
 	// 3D 카메라 루프가 모두 끝난 뒤 최상단 2D UI 렌더링
 	glViewport(0, 0, screenSize.width, screenSize.height);

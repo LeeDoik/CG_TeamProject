@@ -5,6 +5,8 @@
 #include "LevelLoader.h"
 #include "Transform.h"
 #include "Camera.h"
+#include "ViewTransition.h"
+#include "CoreRules.h"
 #include "BoxCollider.h"
 #include "PlayerHealth.h"
 #include "DimensionSwitch.h"
@@ -31,12 +33,15 @@ namespace {
 	constexpr float sweepTime = 0.38f;
 	constexpr float coveredLead = 0.12f; // 최대 게임 틱(0.05초)보다 앞서 완전히 덮인 화면을 내보낸다.
 	constexpr float chapterTime = 2.8f;
+	constexpr float firstCardTime = 0.78f;
+	constexpr float closeTime = 0.95f;
 	constexpr float hintSize = 40.0f;
 	constexpr char hintFontPath[] = "popupbook/PopupbookHint-Bold.ttf";
 	constexpr char hintsOn[] = "안내 자막: 켜짐";
 	constexpr char hintsOff[] = "안내 자막: 꺼짐";
 	constexpr char controls[] = "A/D 이동 • Space 점프 • E 2D/3D 전환 • W/S 안쪽/바깥쪽(3D) • Esc 일시정지";
-	const std::string menuAndControls = std::string(hintsOn) + hintsOff + controls;
+	constexpr char premise[] = "시점을 바꿔 네 개의 페이지 조각을 모으세요.";
+	const std::string menuAndControls = std::string(hintsOn) + hintsOff + controls + premise;
 	constexpr float controlsScale = 0.80f;
 	constexpr float controlsBottom = 24.0f;
 	constexpr float hintMaxWidth = 1320.0f;
@@ -73,7 +78,7 @@ namespace {
 
 	MenuLayout Layout(GameScreen screen) {
 		switch (screen) {
-		case GameScreen::Title:   return {titleRows, {1427, 438}, {450, 78}, 86};
+		case GameScreen::Title:   return {titleRows, {1400, 455}, {410, 72}, 81};
 		case GameScreen::Pause:   return {pauseRows, {960, 671}, {448, 66}, 78};
 		case GameScreen::GameOver:return {overRows, {960, 498}, {448, 82}, 101};
 		case GameScreen::Ending:  return {endingRows, {1416, 329}, {392, 72}, 84};
@@ -160,7 +165,13 @@ GameScreens* GameScreens::Attach(AppContext& ctx, bool directPlay, bool& hintsEn
 	auto load = [](const char* name) {
 		return ArtAssets::Load(std::string("UI/") + name, true, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
 	};
-	ui->cover = load("cover.jpg");
+	if (!directPlay) {
+		ui->titleLogo = load("title_ink.png");
+		ui->titleBook.Load();
+		for (auto& obj : ctx.Hierarchy) {
+			if ((ui->titleView = obj->GetComponent<ViewTransition>())) break;
+		}
+	}
 	ui->lastPage = load("last_page.jpg");
 	ui->card = load("menu_card.png");
 	ui->ticket = load("ticket.png");
@@ -199,7 +210,7 @@ MenuCommand GameScreens::Choose(MenuCommand command) {
 	}
 	if (command == MenuCommand::Title) Audio::StopMusic();
 	if (command == MenuCommand::Start) {
-		SetPhase(PagePhase::Covering);
+		SetPhase(PagePhase::Opening);
 		return command;
 	}
 	if (command == MenuCommand::Checkpoint && health) health->ReturnToCheckpoint();
@@ -209,6 +220,14 @@ MenuCommand GameScreens::Choose(MenuCommand command) {
 }
 
 MenuCommand GameScreens::HandleInput(InputManager& input) {
+	if (phase == PagePhase::Opening || phase == PagePhase::FirstChapter || phase == PagePhase::Closing) {
+		if (input.GetKeyDown(GLFW_KEY_ENTER) || input.GetKeyDown(GLFW_KEY_SPACE) || input.GetKeyDown(GLFW_KEY_ESCAPE)) {
+			if (input.GetKeyDown(GLFW_KEY_SPACE)) input.SetKey(GLFW_KEY_SPACE, false);
+			if (phase == PagePhase::Opening) FinishOpening(true);
+			else SetPhase(PagePhase::Idle);
+		}
+		return MenuCommand::None;
+	}
 	if (!directLevel && phase != PagePhase::Idle) return MenuCommand::None;
 	if (input.GetKeyDown(GLFW_KEY_R) && phase == PagePhase::Idle &&
 		(IsPlaying() || screen == GameScreen::Pause || screen == GameScreen::GameOver) && stage->RestartCurrentLevel()) {
@@ -265,19 +284,40 @@ void GameScreens::SetPhase(PagePhase next) {
 	phase = next;
 	if (phase != PagePhase::Idle) hintOpacity = 0.0f;
 	phaseTime = 0.0f;
-	if (next == PagePhase::Covering) Audio::Play(Audio::Unfold);
+	if (next == PagePhase::Covering || next == PagePhase::Opening) Audio::Play(Audio::Unfold);
+}
+
+void GameScreens::CloseTitleBook() {
+	Audio::Play(Audio::Fold);
+	SetPhase(PagePhase::Closing);
+}
+
+void GameScreens::FinishOpening(bool skipped) {
+	if (titleView) {
+		const float aspect = screenSize.width / static_cast<float>(std::max(1, screenSize.height));
+		titleView->SetTitleOpening(-1.0f, 0.0f, aspect);
+	}
+	Show(GameScreen::Play);
+	SetPhase(skipped ? PagePhase::Idle : PagePhase::FirstChapter);
 }
 
 // UI 시계는 월드를 멈춰 둔 새 장 소개와 엔딩에서도 흐른다.
 void GameScreens::AdvancePage(float deltaTime) {
+	if (screen == GameScreen::Title && phase == PagePhase::Idle) titleIdle += deltaTime;
 	if (phase == PagePhase::Idle || screen == GameScreen::Pause) return;
 	phaseTime += deltaTime;
 	switch (phase) {
+	case PagePhase::Opening:
+		if (phaseTime >= TitleBook::duration && stage->GetStageStartCount() > 0) FinishOpening(false);
+		break;
+	case PagePhase::FirstChapter:
+		if (phaseTime >= firstCardTime) SetPhase(PagePhase::Idle);
+		break;
+	case PagePhase::Closing:
+		if (phaseTime >= closeTime) SetPhase(PagePhase::Idle);
+		break;
 	case PagePhase::Covering:
 		if (phaseTime >= sweepTime) SetPhase(PagePhase::Covered);
-		break;
-	case PagePhase::Covered:
-		if (screen == GameScreen::Title && phaseTime >= coveredLead) Show(GameScreen::Play);
 		break;
 	case PagePhase::Revealing:
 		if (phaseTime >= sweepTime)
@@ -290,16 +330,52 @@ void GameScreens::AdvancePage(float deltaTime) {
 	}
 }
 
+bool GameScreens::ShowsTitleStage() const {
+	return phase == PagePhase::Opening && phaseTime >= TitleBook::stageStart && stage->GetStageStartCount() > 0;
+}
+
+float GameScreens::BookOpacity() const {
+	return 1.0f - smoothstep(1.94f, 2.52f, phaseTime);
+}
+
+void GameScreens::EndTitleStage() {
+	titleBook.ClearStageBounds();
+	if (titleView) titleView->drawingTitlePage = false;
+	if (BookOpacity() < 1.0f) titleBook.Capture(screenSize.width, screenSize.height);
+}
+
+void GameScreens::DrawTitleBook(float aspect) {
+	float t = phase == PagePhase::Opening ? phaseTime : 0.0f;
+	if (phase == PagePhase::Closing) t = 1.80f * (1.0f - smoothstep(0.0f, closeTime, phaseTime));
+	if (phase == PagePhase::Opening && titleView && stage->GetStageStartCount() > 0) {
+		titleView->SetTitleOpening(t, titleIdle, aspect);
+		Camera* cam = titleView->gameObject->GetComponent<Camera>();
+		titleBook.Draw(cam->GetProjectionMatrix() * cam->GetViewMatrix(), t, titleIdle);
+	} else {
+		const auto frame = TitleBook::Frame(t, titleIdle, aspect);
+		mat4 projection = DollyZoomProjection(frame.distance, frame.halfHeight, aspect, 0.1f, 300.0f);
+		projection[2][0] -= frame.shiftX;
+		const mat4 view = lookAt(frame.focus + frame.toEye * frame.distance, frame.focus, vec3(0, 1, 0));
+		titleBook.Draw(projection * view, t, titleIdle);
+	}
+	if (ShowsTitleStage() && BookOpacity() > 0.0f) {
+		if (titleView) titleView->drawingTitlePage = true;
+		titleBook.SetStageBounds(t);
+	}
+}
+
 bool GameScreens::RunsWorld() const {
+	if (phase == PagePhase::Opening) return stage->GetStageStartCount() == 0;
 	// --level은 첫 틱부터 조작하는 레벨 연습 모드다. 같은 화면을 그리되 원래 시계로 플레이한다.
-	return IsPlaying() && (directLevel || (phase != PagePhase::Revealing && phase != PagePhase::Chapter));
+	return IsPlaying() && (directLevel || (phase != PagePhase::Revealing && phase != PagePhase::Chapter && phase != PagePhase::FirstChapter));
 }
 
 bool GameScreens::IsPrimingPage() const {
-	return !directLevel && phase == PagePhase::Covered;
+	return !directLevel && (phase == PagePhase::Covered || phase == PagePhase::Opening);
 }
 
 void GameScreens::AfterWorldUpdate() {
+	if (phase == PagePhase::Opening) return;
 	if (health && health->GetGameOverCount() != gameOvers) {
 		gameOvers = health->GetGameOverCount();
 		SetPhase(PagePhase::Idle);
@@ -326,7 +402,14 @@ void GameScreens::DrawMenu(const mat4& proj) const {
 	for (int i = 0; i < static_cast<int>(menu.rows.size()); ++i) {
 		const vec2 center = menu.Center(i);
 		const bool focus = selected == i;
-		Picture(proj, focus ? button : ticket, center, menu.size);
+		if (screen == GameScreen::Title) {
+			if (focus) {
+				Solid(proj,center,menu.size,ink);
+				Solid(proj,center-vec2(menu.size.x*0.5f-5,0),{10,menu.size.y},vec4(0.70f,0.39f,0.19f,1));
+			}
+			else Solid(proj,center-vec2(0,menu.size.y*0.5f),{menu.size.x,1},vec4(ink.r,ink.g,ink.b,0.28f));
+		}
+		else Picture(proj, focus ? button : ticket, center, menu.size);
 		if (menu.rows[i].caption == HintSetting)
 			Text(proj, hintFont.get(), hintsEnabled ? hintsOn : hintsOff, center - vec2(0, 13), 40, focus ? cream : ink);
 		else Label(proj, letters, menu.rows[i].caption, center, 0.83f, focus ? cream : ink);
@@ -545,7 +628,7 @@ void GameScreens::DrawClear(const mat4& proj) const {
 }
 
 void GameScreens::DrawPageTurn(const mat4& proj, vec2 viewport) const {
-	if (phase == PagePhase::Idle || phase == PagePhase::Chapter) return;
+	if (phase != PagePhase::Covering && phase != PagePhase::Covered && phase != PagePhase::Revealing) return;
 	const vec2 center = canvasSize * 0.5f;
 	// 4:3이나 와이드 창에서도 종이 결의 비율을 유지하며 프레임버퍼 끝까지 채운다.
 	const float fit = std::max(viewport.x / canvasSize.x, viewport.y / canvasSize.y);
@@ -575,7 +658,13 @@ void GameScreens::DrawPageTurn(const mat4& proj, vec2 viewport) const {
 
 void GameScreens::RenderUI(const mat4& orthoProj) {
 	const float scale = CanvasScale();
-	if (scale <= 0.0f) return;
+	if (scale <= 0.0f || phase == PagePhase::Closing) return;
+	if (phase == PagePhase::Opening) {
+		const float alpha = BookOpacity();
+		if (alpha > 0.0f && alpha < 1.0f)
+			Picture(orthoProj, titleBook.Captured(), FramebufferSize() * 0.5f, FramebufferSize(), vec4(1, 1, 1, alpha));
+		return;
+	}
 	const vec2 margin = (FramebufferSize() - canvasSize * scale) * 0.5f;
 	const mat4 proj = glm::scale(translate(orthoProj, vec3(margin, 0)), vec3(scale, scale, 1));
 	const vec2 center = canvasSize * 0.5f;
@@ -594,13 +683,19 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 			if (phase == PagePhase::Idle) DrawHint(proj, bottomLeft.y);
 			if (directLevel) DrawChapter(proj, top, stage->GetStageTime());
 			else if (phase == PagePhase::Revealing) DrawChapter(proj, top, phaseTime);
+			else if (phase == PagePhase::FirstChapter) DrawChapter(proj, top, chapterTime - firstCardTime + phaseTime);
 			else if (phase == PagePhase::Chapter) DrawChapter(proj, top, sweepTime + phaseTime);
 		}
 	}
-	else if (screen == GameScreen::Title || screen == GameScreen::Ending) {
+	else if (screen == GameScreen::Title) {
+		Picture(proj,titleLogo,{1400,698},{437,157});
+		Text(proj,hintFont.get(),premise,{1400,571},29,ink);
+		Label(proj,letters,Keys,{1400,151},0.73f,ink);
+	}
+	else if (screen == GameScreen::Ending) {
 		Solid(proj, center, FramebufferSize() / scale, ink);
-		Picture(proj, screen == GameScreen::Title ? cover : lastPage, center, canvasSize);
-		if (screen == GameScreen::Ending && stage) {
+		Picture(proj,lastPage,center,canvasSize);
+		if (stage) {
 			const int seconds = static_cast<int>(stage->GetPlayTime());
 			const std::string clock = std::to_string(seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") + std::to_string(seconds % 60);
 			Text(proj, numbers, Pages(*stage), {1263, 511}, 58, ink);

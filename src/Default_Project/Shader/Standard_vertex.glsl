@@ -35,10 +35,23 @@ uniform mat4 proj;
 //방향광은 원래 model의 면 밝기를 유지하고, 점광원은 그려진 표면과 등불 사이의 거리를 쓴다.
 uniform mat4 unfold = mat4(1.0);
 
+uniform vec4 titleBounds; // 책 위에 보이는 반폭·반깊이, 솟는 높이 배율, 아래 절단면
+out float gl_ClipDistance[5];
+vec4 mountTitleStage(vec4 world) {
+	world.y = -1.0 + (world.y+1.0)*titleBounds.z;
+	gl_ClipDistance[0] = titleBounds.x + world.x;
+	gl_ClipDistance[1] = titleBounds.x - world.x;
+	gl_ClipDistance[2] = titleBounds.y + world.z;
+	gl_ClipDistance[3] = titleBounds.y - world.z;
+	gl_ClipDistance[4] = world.y - titleBounds.w;
+	return world;
+}
+
 void main()
 {
 	//정점 위치에 월드, 눌림, 뷰, 투영 변환 행렬을 곱하여 최종 위치를 계산
 	gl_Position = proj * view * unfold * model * vec4(vPos, 1.0f);
+	if (titleBounds.x > 0.0) gl_Position = proj * view * mountTitleStage(unfold * model * vec4(vPos,1.0));
 	out_Color = vColor;
 
 	//월드 좌표계에서의 정점 위치를 계산

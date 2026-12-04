@@ -69,6 +69,10 @@ public:
 	void ResetTo2D();					// 전환 없이 바로 2D, 카메라도 플레이어에 바로 붙인다 (다음 레벨, StageFlow가 부른다)
 
 	// ---- 책 펼침 연출: 렌더러가 그릴 때 부른다 ----
+	bool drawingTitlePage = false; // 이 패스의 바닥·앞표지는 타이틀 책 메시가 그린다.
+	void SetTitleOpening(float seconds, float idle, float aspect);
+	float TitleTableau() const;
+	float TitleRise(float order) const;
 	float GetUnfoldScale(float order) const;							// 물체 하나의 눌림 배율 s. order = 펼치는 순서(0 가장 먼저 ~ 1 가장 나중)
 	mat4 GetUnfoldMatrix(Object* obj, float xMin, float xMax) const;	// obj를 그릴 때 곱할 눌림 행렬. xMin~xMax = obj가 차지하는 x 범위
 	static mat4 UnfoldMatrixFor(Camera* activeCamera, Object* obj, float xMin, float xMax);	// 카메라에 ViewTransition이 없으면 단위 행렬(그대로)
@@ -76,6 +80,7 @@ public:
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 
 private:
+	float titleTime = -1.0f, titleIdle = 0.0f;
 	Object* targetObj = nullptr;
 	Transform* target = nullptr;
 	Camera* camera = nullptr;

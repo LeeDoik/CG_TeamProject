@@ -13,6 +13,7 @@ public:
 	//  Sprite : 밉맵 없는 GL_LINEAR + GL_CLAMP_TO_EDGE (캐릭터 같은 스프라이트. 크게 줄여 그려도 윤곽이 뭉개지지 않게)
 	enum Usage { Default, Sprite };
 
+	Texture() = default; // 화면 복사 같은 렌더 타깃은 파일 없이 GPU 텍스처를 소유한다.
 	Texture(const std::string& filePath, Usage usage = Default);
 	~Texture();
 

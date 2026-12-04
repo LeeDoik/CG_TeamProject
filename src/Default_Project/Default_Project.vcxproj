@@ -67,6 +67,7 @@
     <ClInclude Include="Script\PageFragment.h" />
     <ClInclude Include="Script\LevelArt.h" />
     <ClInclude Include="Script\GameScreens.h" />
+    <ClInclude Include="Script\TitleBook.h" />
     <ClInclude Include="Script\StageFlow.h" />
     <ClInclude Include="Script\ViewTransition.h" />
     <ClInclude Include="Script\WallFade.h" />
@@ -118,6 +119,9 @@
     <ClCompile Include="Script\PlayerController.cpp" />
     <ClCompile Include="Script\PlayerHealth.cpp" />
     <ClCompile Include="Script\PlayerSpriteAnimator.cpp" />
+    <ClCompile Include="Script\TitleBook.cpp">
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="Script\GameScreens.cpp">
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -150,6 +154,8 @@
     <None Include="Shader\Standard_vertex.glsl" />
     <None Include="Shader\UI_fragment.glsl" />
     <None Include="Shader\UI_vertex.glsl" />
+    <None Include="Shader\TitleBook_vertex.glsl" />
+    <None Include="Shader\TitleBook_fragment.glsl" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

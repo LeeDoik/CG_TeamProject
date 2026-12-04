@@ -59,6 +59,9 @@ public:
 
 	static Component* CreateFromJson(Object* obj, const json& props, const std::map<std::string, Object*>& spawnedObjects);
 
+protected:
+	void DrawSprite(Camera* activeCamera, const mat4& model);
+
 private:
 	std::optional<PaperFlip> paperFlip;	// 방향을 바꾸며 도는 캐릭터만 사용한다
 	bool MirrorUV() const { return flipX && !paperFlip; }

@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "UIComponent.h"
 #include "Font.h"
+#include "TitleBook.h"
 #include <memory>
 #include <vector>
 
@@ -12,6 +13,7 @@ class DimensionSwitch;
 class SpriteRenderer;
 class Texture;
 class Transform;
+class ViewTransition;
 
 enum class GameScreen { Title, Play, Pause, GameOver, Ending };
 enum class MenuCommand { None, Start, Resume, Checkpoint, Retry, Title, Quit, ToggleHints };
@@ -26,6 +28,11 @@ public:
 	static void MarkPlatformEdges(const AppContext& ctx, Camera& camera, glm::vec4 viewport);
 	MenuCommand HandleInput(InputManager& input);
 	void AdvancePage(float deltaTime);
+	void DrawTitleBook(float aspect);
+	void CloseTitleBook();
+	bool ShowsTitleStage() const;
+	float BookOpacity() const;
+	void EndTitleStage();
 	bool RunsWorld() const;
 	bool IsPrimingPage() const;
 	void AfterWorldUpdate();
@@ -41,7 +48,7 @@ private:
 	glm::vec2 lastMouse = glm::vec2(-10.0f);
 	int gameOvers = 0;
 	// 표지를 닫듯 화면을 덮은 뒤 장을 교체하고, 반대쪽으로 종이를 걷는다.
-	enum class PagePhase { Idle, Covering, Covered, Revealing, Chapter };
+	enum class PagePhase { Idle, Covering, Covered, Revealing, Chapter, Opening, FirstChapter, Closing };
 	PagePhase phase = PagePhase::Idle;
 	float phaseTime = 0.0f;
 	bool directLevel = false;
@@ -50,7 +57,7 @@ private:
 	DimensionSwitch* dimension = nullptr;
 	SpriteRenderer* playerSprite = nullptr;
 
-	Texture *cover = nullptr, *lastPage = nullptr, *card = nullptr, *ticket = nullptr;
+	Texture *titleLogo = nullptr, *lastPage = nullptr, *card = nullptr, *ticket = nullptr;
 	Texture *button = nullptr, *heart = nullptr, *ribbon = nullptr, *letters = nullptr, *fragment = nullptr;
 	Texture *leaf = nullptr, *fold = nullptr;
 	Font* numbers = nullptr;
@@ -66,6 +73,10 @@ private:
 	float hintOpacity = 0.0f;
 	Texture* paperFinish = nullptr;
 
+	TitleBook titleBook;
+	float titleIdle = 0.0f;
+	ViewTransition* titleView = nullptr;
+
 	void UpdateHint(float deltaTime);
 	void LayoutHint();
 	void DrawHint(const glm::mat4& projection, float bottom) const;
@@ -74,6 +85,7 @@ private:
 	MenuCommand Choose(MenuCommand command);
 	void DrawMenu(const glm::mat4& projection) const;
 	void SetPhase(PagePhase next);
+	void FinishOpening(bool skipped);
 	void DrawClear(const glm::mat4& projection) const;
 	void DrawChapter(const glm::mat4& projection, float top, float elapsed) const;
 	void DrawPageTurn(const glm::mat4& projection, glm::vec2 viewport) const;

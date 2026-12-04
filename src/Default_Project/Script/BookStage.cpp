@@ -544,6 +544,8 @@ void BookBase::Build(const LevelData& level) {
 
 void BookBase::Render(Camera* activeCamera) {
 	if (!built || !activeCamera) return;
+	auto* view = activeCamera->gameObject->GetComponent<ViewTransition>();
+	if (view && view->drawingTitlePage) return;
 	float c = CameraBlend(activeCamera);
 	mat4 unfold = ViewTransition::UnfoldMatrixFor(activeCamera, gameObject, x0, x1);
 	mat4 bed = translate(unfold, vec3(0, c * (openPageY - pageTop), 0));
