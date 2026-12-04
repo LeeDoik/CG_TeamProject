@@ -220,7 +220,7 @@ MenuCommand GameScreens::Choose(MenuCommand command) {
 }
 
 MenuCommand GameScreens::HandleInput(InputManager& input) {
-	if (phase == PagePhase::Opening || phase == PagePhase::FirstChapter || phase == PagePhase::Closing) {
+	if (phase == PagePhase::Opening || phase == PagePhase::Closing) {
 		if (input.GetKeyDown(GLFW_KEY_ENTER) || input.GetKeyDown(GLFW_KEY_SPACE) || input.GetKeyDown(GLFW_KEY_ESCAPE)) {
 			if (input.GetKeyDown(GLFW_KEY_SPACE)) input.SetKey(GLFW_KEY_SPACE, false);
 			if (phase == PagePhase::Opening) FinishOpening(true);
@@ -228,8 +228,10 @@ MenuCommand GameScreens::HandleInput(InputManager& input) {
 		}
 		return MenuCommand::None;
 	}
-	if (!directLevel && phase != PagePhase::Idle) return MenuCommand::None;
-	if (input.GetKeyDown(GLFW_KEY_R) && phase == PagePhase::Idle &&
+	if (IsPlaying() && phase == PagePhase::FirstChapter && input.GetKeyDown(GLFW_KEY_ENTER))
+		SetPhase(PagePhase::Idle);
+	if (!directLevel && !IsPageSettled()) return MenuCommand::None;
+	if (input.GetKeyDown(GLFW_KEY_R) && IsPageSettled() &&
 		(IsPlaying() || screen == GameScreen::Pause || screen == GameScreen::GameOver) && stage->RestartCurrentLevel()) {
 		Show(GameScreen::Play);
 		SetPhase(PagePhase::Covered);
@@ -280,6 +282,10 @@ MenuCommand GameScreens::HandleInput(InputManager& input) {
 	return MenuCommand::None;
 }
 
+bool GameScreens::IsPageSettled() const {
+	return phase == PagePhase::Idle || phase == PagePhase::Chapter || phase == PagePhase::FirstChapter;
+}
+
 void GameScreens::SetPhase(PagePhase next) {
 	phase = next;
 	if (phase != PagePhase::Idle) hintOpacity = 0.0f;
@@ -301,7 +307,7 @@ void GameScreens::FinishOpening(bool skipped) {
 	SetPhase(skipped ? PagePhase::Idle : PagePhase::FirstChapter);
 }
 
-// UI 시계는 월드를 멈춰 둔 새 장 소개와 엔딩에서도 흐른다.
+// 책장을 걷은 뒤에는 월드가 진행되는 동안 UI 시계로 장 리본을 지운다.
 void GameScreens::AdvancePage(float deltaTime) {
 	if (screen == GameScreen::Title && phase == PagePhase::Idle) titleIdle += deltaTime;
 	if (phase == PagePhase::Idle || screen == GameScreen::Pause) return;
@@ -366,8 +372,8 @@ void GameScreens::DrawTitleBook(float aspect) {
 
 bool GameScreens::RunsWorld() const {
 	if (phase == PagePhase::Opening) return stage->GetStageStartCount() == 0;
-	// --level은 첫 틱부터 조작하는 레벨 연습 모드다. 같은 화면을 그리되 원래 시계로 플레이한다.
-	return IsPlaying() && (directLevel || (phase != PagePhase::Revealing && phase != PagePhase::Chapter && phase != PagePhase::FirstChapter));
+	// 새 장의 출발 위치는 책장이 걷힐 때까지 유지한다. 리본만 남으면 바로 움직일 수 있다.
+	return IsPlaying() && (directLevel || phase != PagePhase::Revealing);
 }
 
 bool GameScreens::IsPrimingPage() const {
@@ -394,7 +400,7 @@ void GameScreens::AfterWorldUpdate() {
 	}
 	if (state == StageState::Ending) Show(GameScreen::Ending);
 	if (phase == PagePhase::Covered || phase == PagePhase::Covering) SetPhase(PagePhase::Revealing);
-	if (IsPlaying() && phase == PagePhase::Idle) UpdateHint(static_cast<float>(gameObject->ctx.deltaTime));
+	if (IsPlaying() && IsPageSettled()) UpdateHint(static_cast<float>(gameObject->ctx.deltaTime));
 }
 
 void GameScreens::DrawMenu(const mat4& proj) const {
@@ -680,7 +686,7 @@ void GameScreens::RenderUI(const mat4& orthoProj) {
 		DrawHUD(proj, bottomLeft);
 		if (stage->GetState() == StageState::Cleared) DrawClear(proj);
 		else if (stage->GetState() == StageState::Playing) {
-			if (phase == PagePhase::Idle) DrawHint(proj, bottomLeft.y);
+			if (IsPageSettled()) DrawHint(proj, bottomLeft.y);
 			if (directLevel) DrawChapter(proj, top, stage->GetStageTime());
 			else if (phase == PagePhase::Revealing) DrawChapter(proj, top, phaseTime);
 			else if (phase == PagePhase::FirstChapter) DrawChapter(proj, top, chapterTime - firstCardTime + phaseTime);

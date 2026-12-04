@@ -84,6 +84,7 @@ private:
 	void Show(GameScreen next);
 	MenuCommand Choose(MenuCommand command);
 	void DrawMenu(const glm::mat4& projection) const;
+	bool IsPageSettled() const;
 	void SetPhase(PagePhase next);
 	void FinishOpening(bool skipped);
 	void DrawClear(const glm::mat4& projection) const;
