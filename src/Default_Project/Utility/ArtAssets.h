@@ -11,8 +11,6 @@ class Material;
 // ======================================================================
 //  아트 에셋 연결 (PR #11 그림 → 게임 화면)
 //
-//  [AI 작성, 담당자 검토·설명] 2026-11-30  기록: docs/AI_활용_기록.md
-//
 //  - 레벨 재질 → 타일 텍스처: Paper·Card·CardDark·Wall과 움직이는 발판(Mover)에 Assets/Textures/Tiles 그림을 입힌다.
 //    엔진 구조(Material의 텍스처·uniform, MeshRenderer3D, Standard 셰이더)를 그대로 쓰고,
 //    Standard 셰이더에 더한 [타일] uniform(uvWorldTile, 띠 2개)만 켠다. 다른 재질은 전과 같다.
@@ -43,7 +41,6 @@ namespace ArtAssets {
 	Texture* Backdrop(const string& folder, const string& layer);	// 배경판 그림 한 장 (Texture::Sprite = 밉맵 없는 GL_LINEAR, 가로 REPEAT·세로 CLAMP_TO_EDGE)
 
 	// [비주얼 다듬기] 책 무대 그림(Script/BookStage). 파일이 없으면 오류 없이 nullptr / ""를 돌려주고 그 그림만 건너뛴다
-	//  2026-12-01 [AI 작성, 담당자 검토·설명]  기록: docs/AI_활용_기록.md
 	bool Exists(const string& file);	// Assets/ 아래 파일이 있나
 	Texture* Optional(const string& file, bool sprite, GLint wrapS, GLint wrapT);	// 있으면 Load, 없으면 nullptr ("텍스처 로드 실패"를 찍지 않는다)
 	// 책 그림 하나와 곱할 색. name: page, page_edge, cover_edge, table.

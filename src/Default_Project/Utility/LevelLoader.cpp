@@ -299,7 +299,6 @@ namespace {
 	}
 
 	// ---------------- 그림 (PR #11 아트 연결) ----------------
-	// [AI 작성, 담당자 검토·설명] 2026-11-30  기록: docs/AI_활용_기록.md
 	// 크기·pivot은 Assets/Sprites/manifest.json 값이다. 400px = 1칸이고, world_size_cells는 투명 여백까지 넣은 캔버스 크기다.
 	// pivot은 manifest의 pivot_uv_bottom_left(그림 왼쪽 아래 기준 UV). SpriteRenderer는 이 점을 충돌 상자 바닥 가운데(anchor)에 놓는다.
 	// 그림만 붙이고 충돌 상자·게임 스크립트는 그대로다. 레벨 오브젝트 수도 그대로다(자동 검사가 장면 오브젝트 수를 센다).
