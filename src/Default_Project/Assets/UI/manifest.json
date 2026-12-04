@@ -39,12 +39,20 @@
       "bytes": 77691
     },
     {
-      "file": "cover.jpg",
+      "file": "front_cover.jpg",
       "size": [
-        1920,
-        1080
+        640,
+        820
       ],
-      "bytes": 630102
+      "bytes": 256178
+    },
+    {
+      "file": "title_ink.png",
+      "size": [
+        511,
+        180
+      ],
+      "bytes": 15995
     },
     {
       "file": "heart.png",
