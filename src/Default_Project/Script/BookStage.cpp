@@ -645,17 +645,17 @@ void FootShadow::Render(Camera* activeCamera) {
 // ======================================================================
 
 namespace {
-	// 장식 종류: 그림 파일 이름 앞부분, 장 수, 크기 배율
+	// 장식마다 원화 캔버스 높이를 기준으로 배치한다. 텍스처 해상도를 바꿔도 크기와 발 위치가 같다.
 	//  크기 = 그림 픽셀 / 400 (manifest: 400px = 1칸, world_size_cells는 투명 여백까지 넣은 캔버스) × 배율.
 	//  나무 캔버스 5.12칸(보이는 나무 약 3.6칸)은 플레이어(1.2칸)의 3배라 0.7배(보이는 높이 약 2.5칸)로 줄였다
-	struct DecorKind { const char* prefix; int count; float scale; };
+	struct DecorKind { const char* prefix; int count; float scale; float layoutHeightPx; };
 	const DecorKind kDecorKinds[] = {
-		{ "tree_",   2, 0.70f },	// 0 나무
-		{ "bush_",   3, 1.15f },	// 1 수풀
-		{ "flower_", 3, 1.1f },	// 2 꽃 (캔버스 0.64칸, 보이는 높이 약 0.5칸)
-		{ "grass_",  2, 1.0f },	// 3 풀 (보이는 높이 약 0.45칸)
-		{ "rock_",   1, 0.6f },	// 4 돌 (캔버스 1.28칸 → 보이는 높이 약 0.4칸)
-		{ "mushroom_", 1, 1.12f }, // 5 접힌 종이버섯
+		{ "tree_",   2, 0.70f, 2048.0f },	// 0 나무
+		{ "bush_",   3, 1.15f, 512.0f },	// 1 수풀
+		{ "flower_", 3, 1.1f, 256.0f },	// 2 꽃 (캔버스 0.64칸, 보이는 높이 약 0.5칸)
+		{ "grass_",  2, 1.0f, 256.0f },	// 3 풀 (보이는 높이 약 0.45칸)
+		{ "rock_",   1, 0.6f, 512.0f },	// 4 돌 (캔버스 1.28칸 → 보이는 높이 약 0.4칸)
+		{ "mushroom_", 1, 1.12f, 256.0f }, // 5 접힌 종이버섯
 	};
 	constexpr int kKindCount = static_cast<int>(sizeof(kDecorKinds) / sizeof(kDecorKinds[0]));
 	const float kPixelsPerCell = 400.0f;
@@ -731,8 +731,8 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 			if (!tex || tex->height <= 0) continue;
 			int g = batch.AddGroup(tex->id, vec4(1.0f), 0.35f, true);
 			if (k <= 1) batch.groups[g].paperRim = 0.0048f; // 큰 수관과 수풀의 바깥 윤곽만 분리한다.
-			float h = tex->height / kPixelsPerCell * kDecorKinds[k].scale;
-			arts[k].push_back({ g, static_cast<float>(tex->width) / tex->height, h, kFootPadPixels / tex->height });
+			float h = kDecorKinds[k].layoutHeightPx / kPixelsPerCell * kDecorKinds[k].scale;
+			arts[k].push_back({ g, static_cast<float>(tex->width) / tex->height, h, kFootPadPixels / kDecorKinds[k].layoutHeightPx });
 		}
 	}
 	bool any = false;

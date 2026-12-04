@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "coordinate_system": "pixel origin top-left; UV origin bottom-left after stb vertical flip",
-  "alpha": "straight / unassociated; RGB of zero-alpha texels extended from nearest visible texel",
+  "alpha": "straight / unassociated; the loader fills zero-alpha RGB from visible texels before uploading",
   "world_size_semantics": "full canvas/quad dimensions, not opaque bounds",
   "assets": [
     {
@@ -663,8 +663,8 @@
     {
       "file": "Decor/morning/tree_01.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -672,8 +672,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -684,28 +684,28 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "morning / non-colliding tree_01",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1486621,
-      "sha256": "bd0107b9ed0eaa5c0b0efd3cb7b2e0913a979050cd8fb9d026855f3ca5c2038b",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 377824,
+      "sha256": "9de3dc6a59b1e166a72c2a42fa461ea62c9059403222264a0e192d2069d52076",
       "alpha_bbox_px": [
-        328,
-        582,
-        1720,
-        2032
+        164,
+        291,
+        860,
+        1016
       ]
     },
     {
       "file": "Decor/morning/tree_02.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -713,8 +713,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -725,21 +725,21 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "morning / non-colliding tree_02",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1226843,
-      "sha256": "6270880e20aeb2554d5d2a14ca7b5b18b053eefe766e43a76b69ac535cb9486d",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 210561,
+      "sha256": "56aecc8dc29cb6c071065a7db2fbe67a82c6ebf324c0fc6145c1d626d38dde08",
       "alpha_bbox_px": [
-        510,
-        682,
-        1537,
-        2032
+        255,
+        341,
+        769,
+        1016
       ]
     },
     {
@@ -1114,8 +1114,8 @@
     {
       "file": "Decor/afternoon/tree_01.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -1123,8 +1123,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -1135,28 +1135,28 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "afternoon / non-colliding tree_01",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1378926,
-      "sha256": "bea5387b6ebf48ff829c61cc69686ab2dea10a282ddbe7d3886dcb4b2a71b9ba",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 343268,
+      "sha256": "8a075cabc813a66b1015b5d08873cf1a00d7c04f83b7ddf6605eac1929b5c6b0",
       "alpha_bbox_px": [
-        385,
-        582,
-        1663,
-        2032
+        192,
+        291,
+        832,
+        1016
       ]
     },
     {
       "file": "Decor/afternoon/tree_02.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -1164,8 +1164,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -1176,21 +1176,21 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "afternoon / non-colliding tree_02",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1075416,
-      "sha256": "625c8fb7d75d0721e52c9e257f127fc0ab80ae4662eb7a37b4ed3be6de4df9c0",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 182963,
+      "sha256": "e02bc23c810c13c12922f2cbb1b24a58eb10a6a8102dbf459de601e9e097fa31",
       "alpha_bbox_px": [
-        534,
-        682,
-        1513,
-        2032
+        267,
+        341,
+        757,
+        1016
       ]
     },
     {
@@ -1565,8 +1565,8 @@
     {
       "file": "Decor/sunset/tree_01.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -1574,8 +1574,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -1586,28 +1586,28 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "sunset / non-colliding tree_01",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1431708,
-      "sha256": "08d2ab1807bb0895bb2bd6c088992b69b01438adbeb7a281af323ebd22aa40a9",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 345980,
+      "sha256": "f7f90adc027a653f53d272b87a7726bbb1f2247c1226adf42a0731ad006820a2",
       "alpha_bbox_px": [
-        366,
-        582,
-        1682,
-        2032
+        183,
+        291,
+        841,
+        1016
       ]
     },
     {
       "file": "Decor/sunset/tree_02.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -1615,8 +1615,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -1627,21 +1627,21 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "sunset / non-colliding tree_02",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1356108,
-      "sha256": "517d4d42b924fbdef134b02d0e7e3ea5edcdd470409dccaeb43b56c8231dff26",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 229452,
+      "sha256": "e0cfe9d35a717082c4fddea91c6696a74bdcd6ec5572cde9913af9c5591e3f0b",
       "alpha_bbox_px": [
-        429,
-        682,
-        1618,
-        2032
+        214,
+        341,
+        809,
+        1016
       ]
     },
     {
@@ -2016,8 +2016,8 @@
     {
       "file": "Decor/night/tree_01.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -2025,8 +2025,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -2037,28 +2037,28 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "night / non-colliding tree_01",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1954958,
-      "sha256": "bc297d9bf454f3e9b098f711a569d82f6622278c632b73ad621f21d5ca8cdc02",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 308995,
+      "sha256": "6f0216af01af69e379afc2e41711cdc905f7856b3f121aae59af2b71c2d3429e",
       "alpha_bbox_px": [
-        439,
-        582,
-        1608,
-        2032
+        219,
+        291,
+        804,
+        1016
       ]
     },
     {
       "file": "Decor/night/tree_02.png",
       "size_px": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -2066,8 +2066,8 @@
         5.12
       ],
       "pivot_px_top_left": [
-        1024,
-        2032
+        512,
+        1016
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -2078,21 +2078,21 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_CLAMP_TO_EDGE",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "night / non-colliding tree_02",
-      "notes": "400 px per cell. Full canvas world dimensions; visible bounds are smaller. Bottom-center foot pivot, 16 px bottom padding. Colored alpha bleed; no white outline.",
-      "bytes": 1211100,
-      "sha256": "5ea9fd192bc1d9c635b1646a9eac3b459fdffc6608def7bd78c04ad1f939230b",
+      "notes": "World size and normalized foot pivot use the original 2048 px layout. Stored texture uses OpenGL mip level 1 with reduced RGB precision; bottom padding is 8 px.",
+      "bytes": 216173,
+      "sha256": "3752731e4904c483d83f88721723678df2ee4c0d667d26aadb6233b29fdffa88",
       "alpha_bbox_px": [
-        519,
-        682,
-        1529,
-        2032
+        259,
+        341,
+        765,
+        1016
       ]
     },
     {

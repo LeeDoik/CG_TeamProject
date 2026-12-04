@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "coordinate_system": "pixel origin top-left; UV origin bottom-left after stb vertical flip",
-  "alpha": "straight / unassociated; RGB of zero-alpha texels extended from nearest visible texel",
+  "alpha": "straight / unassociated; the loader fills zero-alpha RGB from visible texels before uploading",
   "world_size_semantics": "full canvas/quad dimensions, not opaque bounds",
   "assets": [
     {
@@ -36,8 +36,8 @@
       "blend": "opaque",
       "use": "Wall cap, book paper fallback and folded scenery supports",
       "notes": "Undyed cream stock for the book and folded paper tabs.",
-      "bytes": 340715,
-      "sha256": "899b0c86735220896077e1628ec3af399b7e08abaa57da8156ba17e7e93417cb"
+      "bytes": 117241,
+      "sha256": "bdd8a7b6f2f121103173eda826261c303cfc0457305e21832fcfd61a997f725d"
     },
     {
       "file": "Tiles/card.png",
@@ -71,8 +71,8 @@
       "blend": "opaque",
       "use": "Paper and Card / warm kraft box body",
       "notes": "Fibrous ochre paper; the floor and front lane share the stock.",
-      "bytes": 475438,
-      "sha256": "bb48845de5317d3d451fd292264f84ee38083b7d91362d7e161c46850e270611"
+      "bytes": 231794,
+      "sha256": "c9d1a79b214e453ff3f008a6fde562dedc24e32a192f5569e9b3cca58c7f31d1"
     },
     {
       "file": "Tiles/card_dark.png",
@@ -106,8 +106,8 @@
       "blend": "opaque",
       "use": "block / CardDark: rear lane cardboard",
       "notes": "Deep chestnut kraft stock for the rear lane.",
-      "bytes": 458431,
-      "sha256": "db87283b112af3077549c35e9d9925725877d1e63ae1e7a5a0a54f2ae931e547"
+      "bytes": 234282,
+      "sha256": "5521f9e9b822e32dfc9dd307e90f680f628abcbb31f89ebf5efdd56e2cde5b81"
     },
     {
       "file": "Tiles/wall_wallpaper.png",
@@ -141,8 +141,8 @@
       "blend": "opaque",
       "use": "block / Wall: floral wall",
       "notes": "Large cut-paper blossoms and olive stems; repeated across the standing faces.",
-      "bytes": 411703,
-      "sha256": "dcb826c1d77f66f46a65ec9da267a1822f18381568fd326de3c5a015d8ac7454"
+      "bytes": 218788,
+      "sha256": "0f84a28d9853e3e550e5dafe2a92e9490f4f2de1d721faabfba3dd07ed14a04b"
     },
     {
       "file": "Tiles/mover_paper.png",
@@ -176,8 +176,8 @@
       "blend": "opaque",
       "use": "mover: blue front face",
       "notes": "Tile face, not baked geometry. Same grain scale for Card and CardDark.",
-      "bytes": 365942,
-      "sha256": "fe3849b14cd866572bf02954c3380cc0d27590d6145b927a1bbed73111bdd80e"
+      "bytes": 137507,
+      "sha256": "8d0b126aa4c0594fbe87df2e590eb9855aae09fc6eceb36abe11c173b6c9b751"
     },
     {
       "file": "Tiles/card_edge.png",
@@ -211,8 +211,8 @@
       "blend": "opaque",
       "use": "Paper, Card and CardDark / corrugated lower cut edge",
       "notes": "Top-left pixel origin; do not repeat vertically. Grass uses straight alpha.",
-      "bytes": 119261,
-      "sha256": "0724074d22057fbcc0957b9243644e814eb5e609c10249f187ee260a578663a4"
+      "bytes": 66260,
+      "sha256": "6b3eb3c084c76172854e943faaac006b5f74dd283b74aa94f8700a88d72d6ac8"
     },
     {
       "file": "Tiles/felt_top.png",
@@ -246,14 +246,14 @@
       "blend": "opaque",
       "use": "Paper, Card and CardDark / felt grass top",
       "notes": "Full square of dyed paper; seamless on both axes.",
-      "bytes": 396307,
-      "sha256": "9d5eb283ed316a1188764d498c51af370ad007c769c2dee9f45c20fa6bcbbc91"
+      "bytes": 208664,
+      "sha256": "6cc51c7ad93928950eb26aeb255f5433f5c825992c2e156b135b87524ebf926e"
     },
     {
       "file": "Book/page.png",
       "size_px": [
-        1024,
-        1024
+        512,
+        512
       ],
       "format": "RGB8 PNG",
       "world_size_cells": [
@@ -261,8 +261,8 @@
         4
       ],
       "pivot_px_top_left": [
-        512.0,
-        512.0
+        256,
+        256
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -273,16 +273,16 @@
         "t": true
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_REPEAT",
         "wrap_t": "GL_REPEAT"
       },
       "blend": "opaque",
       "use": "open book / pagegen",
-      "notes": "Flat texture; paper geometry and lighting supplied by renderer. Reflected repeat period.",
-      "bytes": 1504583,
-      "sha256": "9e28e5b919dbdb8038926cccf15429e317eb2f21ac172ede14b4d5430ea83aea"
+      "notes": "Flat texture; paper geometry and lighting supplied by renderer. Reflected repeat period. Stored texture uses the original OpenGL mip level 1.",
+      "bytes": 332466,
+      "sha256": "a5ba8ccf363e822c3d4a6290c90b33f3168de8e310d346afbea203f8b085a097"
     },
     {
       "file": "Book/page_edge.png",
@@ -316,8 +316,8 @@
       "blend": "opaque",
       "use": "open book / page_edge",
       "notes": "Flat texture; paper geometry and lighting supplied by renderer. Reflected repeat period.",
-      "bytes": 461172,
-      "sha256": "c911b4ff1af8bc2f0a64caa3bbd61f89db1fcbbd5c38498a88c3853c4f3c23ea"
+      "bytes": 252911,
+      "sha256": "b50919db624a2d805507ebcf824a91dab57a8df1cc141fbd9f252090a04d91e7"
     },
     {
       "file": "Book/cover_edge.png",
@@ -351,8 +351,8 @@
       "blend": "opaque",
       "use": "open book / cover_edge",
       "notes": "Flat texture; paper geometry and lighting supplied by renderer. Reflected repeat period.",
-      "bytes": 253974,
-      "sha256": "e62e39395737ff57ba6fbcd43c69c799e22be622f9e2afa5d5c6feb8770b17ff"
+      "bytes": 125181,
+      "sha256": "e8510afa1562e077efe910d19cb6c72e350fe40313ad459b637b0e3bd0b77594"
     },
     {
       "file": "Book/stitch.png",
@@ -515,8 +515,8 @@
       "blend": "opaque",
       "use": "Wall wrapping and open book footings / stacked paper",
       "notes": "Opaque horizontal repeat. Four softly deckled leaves. Use mirrored T coordinates on tall cut ends.",
-      "bytes": 121666,
-      "sha256": "247883dd23a99d56a4c61d0dc59dbd24f2a849fce46858d41a3b424091c48d6a"
+      "bytes": 67036,
+      "sha256": "eb508e61ea3bcb8cb2c2028cc0a76587cbfd5a8c84fb65edd9d5250fabfccfc0"
     }
   ]
 }

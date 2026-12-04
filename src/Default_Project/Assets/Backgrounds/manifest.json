@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "coordinate_system": "pixel origin top-left; UV origin bottom-left after stb vertical flip",
-  "alpha": "straight / unassociated; RGB of zero-alpha texels extended from nearest visible texel",
+  "alpha": "straight / unassociated; the loader fills zero-alpha RGB from visible texels before uploading",
   "world_size_semantics": "full canvas/quad dimensions, not opaque bounds",
   "assets": [
     {
@@ -71,8 +71,8 @@
       "blend": "straight_alpha",
       "use": "tutorial / far",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1167673,
-      "sha256": "bf767fb27373da7110fb318a24944e416a439f5a062936834b30fc07b6c15628",
+      "bytes": 473121,
+      "sha256": "08db0f32f5340f5144cede6d7efa369b9e6cd7c062061e8db0754ac92d5fedfb",
       "alpha_bbox_px": [
         0,
         81,
@@ -112,8 +112,8 @@
       "blend": "straight_alpha",
       "use": "tutorial / near",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1311468,
-      "sha256": "f6b44143ade5d7a5bff31c9d0b62de09b40a422d08cadf4d7e9a58e769acbfaf",
+      "bytes": 651724,
+      "sha256": "41f532a575d3ad615fe8801d3e1c708b8cccc444a039c97ffa95d2100cb36982",
       "alpha_bbox_px": [
         0,
         13,
@@ -188,8 +188,8 @@
       "blend": "straight_alpha",
       "use": "stage1 / far",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1406573,
-      "sha256": "05ea2292f687d519485a527156e682298eaf36d187a121983b105a72fce0c04f",
+      "bytes": 574843,
+      "sha256": "e60698774be5f6c25b65e449d462020d1e79090de918278c489682865dc9de1d",
       "alpha_bbox_px": [
         0,
         45,
@@ -229,8 +229,8 @@
       "blend": "straight_alpha",
       "use": "stage1 / near",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1064616,
-      "sha256": "776f4816ff4ea0be4bddac2fe9365b3d6326db7114bcd6c1db6246d4112f60cd",
+      "bytes": 570133,
+      "sha256": "da9730862135b6383bd2978cb78aec213f06e838c61fbef32f1062b4a7cbe183",
       "alpha_bbox_px": [
         0,
         24,
@@ -305,8 +305,8 @@
       "blend": "straight_alpha",
       "use": "stage2 / far",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1243646,
-      "sha256": "4543aaa863789015abedf50a50ea4399784fde7186dec4f00ba9e0f41db76403",
+      "bytes": 497442,
+      "sha256": "10957fe00ab742f2d66c5c92b2dc1d424f6cc630974f903d9ba9b440dbb25d6e",
       "alpha_bbox_px": [
         0,
         553,
@@ -346,8 +346,8 @@
       "blend": "straight_alpha",
       "use": "stage2 / near",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 927442,
-      "sha256": "b3763fc8e9cd4150a912c9db32198d084dc92cdbfe42ea13e45cd0901cb68889",
+      "bytes": 394107,
+      "sha256": "df624c7e7a93db54067b946dae1c42ee2aabfa9f0532403569105cd73d9aa2d1",
       "alpha_bbox_px": [
         0,
         642,
@@ -422,8 +422,8 @@
       "blend": "straight_alpha",
       "use": "stage3 / far",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 1283902,
-      "sha256": "e7543650419354248305a92eb7713d256a40e4e74e32036cb667f16dc628b655",
+      "bytes": 485479,
+      "sha256": "5cc980aef7d2a53ee957a8da7c8fc5bdc041b894039fdaa330643e5e083c5a67",
       "alpha_bbox_px": [
         0,
         576,
@@ -463,8 +463,8 @@
       "blend": "straight_alpha",
       "use": "stage3 / near",
       "notes": "Decorative parallax plate; world size is a shared initial 16x8 layout, not 400 px/cell. Draw sky, far, near with separate depth. Transparent layers: depth write off, sorted blend.",
-      "bytes": 879223,
-      "sha256": "54d7d7f60b93d27ed8890649ce6f8ba8a954a0ca7d55cb781bdea1e53c55c66b",
+      "bytes": 411574,
+      "sha256": "139e9da725dfea22a6a352cdec618b7dec643ebb8192c49b26a9365ccb460c2d",
       "alpha_bbox_px": [
         0,
         548,
@@ -475,8 +475,8 @@
     {
       "file": "morning/front.png",
       "size_px": [
-        2048,
-        512
+        1024,
+        256
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -484,8 +484,8 @@
         4
       ],
       "pivot_px_top_left": [
-        1024,
-        512
+        512,
+        256
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -496,28 +496,28 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_REPEAT",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "morning / foreground foliage band",
-      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
-      "bytes": 1008261,
-      "sha256": "72871fd1b28943cb5f97e8fce5ba9b907e443722fa5e26ef1b59a515140217aa",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision. Stored texture uses the original OpenGL mip level 1.",
+      "bytes": 217277,
+      "sha256": "eba6b5adc48fa425298d6fe7e758dd041a300c0c4c099afa79e04e8fb2e872b9",
       "alpha_bbox_px": [
         0,
-        253,
-        2048,
-        512
+        126,
+        1024,
+        256
       ]
     },
     {
       "file": "afternoon/front.png",
       "size_px": [
-        2048,
-        512
+        1024,
+        256
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -525,8 +525,8 @@
         4
       ],
       "pivot_px_top_left": [
-        1024,
-        512
+        512,
+        256
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -537,28 +537,28 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_REPEAT",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "afternoon / foreground foliage band",
-      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
-      "bytes": 1065050,
-      "sha256": "f6472d06435b5c3ad811f0121501f56ff72099ab1a035a2edc762d0269f65f4d",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision. Stored texture uses the original OpenGL mip level 1.",
+      "bytes": 231674,
+      "sha256": "6404e0559c7d01392433a8d8cb93e52d30f110c4be3a0beec8d277c2de462ad2",
       "alpha_bbox_px": [
         0,
-        243,
-        2048,
-        512
+        121,
+        1024,
+        256
       ]
     },
     {
       "file": "sunset/front.png",
       "size_px": [
-        2048,
-        512
+        1024,
+        256
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -566,8 +566,8 @@
         4
       ],
       "pivot_px_top_left": [
-        1024,
-        512
+        512,
+        256
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -578,28 +578,28 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_REPEAT",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "sunset / foreground foliage band",
-      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
-      "bytes": 977913,
-      "sha256": "11e14f7a3da6818f60adac6265fe27ab5f49899a105f057940ebef64bb8e39a7",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision. Stored texture uses the original OpenGL mip level 1.",
+      "bytes": 220778,
+      "sha256": "efcd1bf2232cb7330803d3d527ef1c00899bf0f9ccb48ecd1deec9659b2731cf",
       "alpha_bbox_px": [
         0,
-        260,
-        2048,
-        512
+        130,
+        1024,
+        256
       ]
     },
     {
       "file": "night/front.png",
       "size_px": [
-        2048,
-        512
+        1024,
+        256
       ],
       "format": "RGBA8 PNG",
       "world_size_cells": [
@@ -607,8 +607,8 @@
         4
       ],
       "pivot_px_top_left": [
-        1024,
-        512
+        512,
+        256
       ],
       "pivot_uv_bottom_left": [
         0.5,
@@ -619,21 +619,21 @@
         "t": false
       },
       "sampler": {
-        "min": "GL_LINEAR",
+        "min": "GL_LINEAR_MIPMAP_LINEAR",
         "mag": "GL_LINEAR",
         "wrap_s": "GL_REPEAT",
         "wrap_t": "GL_CLAMP_TO_EDGE"
       },
       "blend": "straight_alpha",
       "use": "night / foreground foliage band",
-      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision.",
-      "bytes": 969884,
-      "sha256": "4d914f62a855b0e110279cababe14f3fbe831997ca07bad3f011deba85abd27a",
+      "notes": "Bottom anchored front layer; top transparent; reflected seamless horizontal repeat. Use depth write off and sorted blending. No collision. Stored texture uses the original OpenGL mip level 1.",
+      "bytes": 215170,
+      "sha256": "f855eb3671c5c6cd2d2408309d511543f76782cd38864528c11557b32dbd4e12",
       "alpha_bbox_px": [
         0,
-        229,
-        2048,
-        512
+        115,
+        1024,
+        256
       ]
     }
   ]
