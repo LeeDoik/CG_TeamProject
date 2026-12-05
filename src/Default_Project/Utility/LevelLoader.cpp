@@ -1,5 +1,4 @@
-﻿// windows.h는 UTF-8 글자를 콘솔 글자로 바꾸는 데(MultiByteToWideChar)만 쓴다.
-// 다른 헤더의 using namespace std, min/max와 부딪히지 않도록 맨 먼저, 필요한 부분만 넣는다.
+﻿// Windows 문자 변환 헤더가 다른 헤더의 min/max와 충돌하지 않게 먼저 포함한다.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -31,25 +30,22 @@
 #include <iostream>
 #include <algorithm>
 
-// main.cpp에서 만든 메시·재질 캐시 (MeshRenderer3D.cpp와 같은 방식)
+// 공용 메시와 재질 캐시
 extern map<string, Mesh*> meshChache;
 extern map<string, Material*> materialChache;
 
 namespace {
-	const char* kDefaultMaterial = "Paper";		// 재질을 안 적었거나 엔진에 없는 이름일 때. 기획서 5.3의 기본 고정 발판이 종이 발판이다
-	const size_t kAnyCount = SIZE_MAX;			// name, hint처럼 문장이라 단어 수가 정해지지 않은 경우
+	const char* kDefaultMaterial = "Paper";		// 재질을 생략하거나 찾지 못했을 때 쓸 종이 재질
+	const size_t kAnyCount = SIZE_MAX;			// 단어 수가 정해지지 않은 문장
 
-	// ---------------- 글자 ----------------
 
-	// 레벨 파일은 UTF-8로 읽는다. 메모장에서 ANSI(CP949)로 저장한 한글 줄은 여기서 걸러진다.
+	// CP949 등 UTF-8이 아닌 레벨 입력을 걸러 낸다.
 	bool IsUtf8(const string& s) {
 		if (s.empty()) return true;
 		return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s.data(), (int)s.size(), nullptr, 0) > 0;
 	}
 
-	// 파일의 UTF-8 글자를 콘솔에 찍을 글자로 바꾼다.
-	// 엔진 소스의 한글 문자열은 컴파일할 때 시스템 코드 페이지(한국어 Windows는 CP949)로 바뀌므로,
-	// 레벨 파일에서 온 글자도 같은 코드 페이지로 맞춰야 한 줄 안에서 깨지지 않는다.
+	// UTF-8 레벨 문구를 엔진 로그와 같은 Windows 코드 페이지로 출력한다.
 	string ToConsole(const string& utf8) {
 		int wideLen = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), nullptr, 0);
 		if (wideLen <= 0) return utf8;
@@ -62,7 +58,7 @@ namespace {
 		return out;
 	}
 
-	// 앞뒤 공백·탭과 줄 끝의 \r(Windows 줄바꿈)을 지운다
+	// 줄 끝의 CR과 앞뒤 공백을 제거한다.
 	string Trim(const string& s) {
 		const char* spaces = " \t\r\n";
 		size_t begin = s.find_first_not_of(spaces);
@@ -71,7 +67,7 @@ namespace {
 		return s.substr(begin, end - begin + 1);
 	}
 
-	// 줄에서 앞 단어 count개를 건너뛴 나머지. 문장 안의 띄어쓰기는 그대로 둔다
+	// 앞의 count개 단어를 빼되 나머지 문장의 띄어쓰기는 보존한다.
 	string TextAfterWords(const string& line, int count) {
 		size_t pos = 0;
 		for (int i = 0; i < count && pos != string::npos; ++i) {
@@ -82,9 +78,8 @@ namespace {
 		return Trim(line.substr(pos));
 	}
 
-	// ---------------- 값 검사 ----------------
 
-	// "1.5", "-7", "2e3"만 숫자로 본다. "1.5m", "0,5", inf, nan은 숫자가 아니다
+	// 끝까지 읽힌 유한한 수만 허용한다.
 	bool ToFloat(const string& s, float& out) {
 		auto [end, ec] = from_chars(s.data(), s.data() + s.size(), out);
 		return ec == errc{} && end == s.data() + s.size() && std::isfinite(out);
@@ -95,14 +90,14 @@ namespace {
 		return ec == errc{} && end == s.data() + s.size();
 	}
 
-	// 값 개수 검사. 틀리면 올바른 형식(usage)을 error에 적는다
+	// 값 개수가 틀리면 필요한 형식을 돌려준다.
 	bool CheckCount(const vector<string>& args, size_t minCount, size_t maxCount, const string& usage, string& error) {
 		if (args.size() >= minCount && args.size() <= maxCount) return true;
 		error = "값 개수가 틀렸습니다(" + to_string(args.size()) + "개). 형식: " + usage;
 		return false;
 	}
 
-	// args[first]부터 count개를 숫자로 읽는다. 틀리면 몇 번째 값인지 error에 적는다
+	// 숫자 변환이 실패하면 해당 값의 위치를 알려 준다.
 	bool ReadNumbers(const vector<string>& args, size_t first, size_t count, float* out, string& error) {
 		for (size_t i = 0; i < count; ++i) {
 			if (!ToFloat(args[first + i], out[i])) {
@@ -113,31 +108,28 @@ namespace {
 		return true;
 	}
 
-	// 크기가 0 이하이면 scale이 0이나 음수가 되어 그리기·충돌이 망가진다
+	// 충돌 상자와 메시에는 양수 크기만 허용한다.
 	bool CheckSize(vec3 size, string& error) {
 		if (size.x > 0.0f && size.y > 0.0f && size.z > 0.0f) return true;
 		error = "크기 w h d는 0보다 커야 합니다";
 		return false;
 	}
 
-	// ---------------- 한 줄 읽기 ----------------
 
-	// 키워드마다 값 개수와 숫자를 검사하고 LevelData에 넣는다.
-	// 틀리면 이유를 error에 적고 false를 돌려준다. 이때 LevelData는 바뀌지 않는다.
+	// 한 줄의 값을 모두 검사한 뒤 레벨에 추가한다.
 	bool ParseLine(const string& line, int lineNo, LevelData& level, string& error) {
 		if (!IsUtf8(line)) {
 			error = "UTF-8이 아닌 글자가 있습니다. 파일을 UTF-8로 저장하세요";
 			return false;
 		}
 
-		// 첫 단어가 키워드, 나머지는 공백으로 나눈 값
 		istringstream words{ line };
 		string keyword;
 		words >> keyword;
 		vector<string> args;
 		for (string word; words >> word; ) args.push_back(word);
 
-		float v[10];	// 숫자를 잠시 담는 곳 (mover가 숫자 10개로 가장 많다)
+		float v[10];	// mover 한 줄에 필요한 숫자는 최대 10개다.
 
 		if (keyword == "name" || keyword == "subtitle") {
 			// 키워드 뒤 전체가 문장
@@ -178,7 +170,7 @@ namespace {
 			level.hasStart = true;
 		}
 		else if (keyword == "block" || keyword == "spike") {
-			// 재질은 적어도 되고 안 적어도 된다 → 값 6개 또는 7개
+			// 일곱 번째 재질 이름은 생략할 수 있다.
 			if (!CheckCount(args, 6, 7, keyword + " x y z w h d [재질]", error) || !ReadNumbers(args, 0, 6, v, error)) return false;
 			LevelBox box{ vec3(v[0], v[1], v[2]), vec3(v[3], v[4], v[5]), args.size() == 7 ? args[6] : "", lineNo };
 			if (!CheckSize(box.size, error)) return false;
@@ -186,7 +178,7 @@ namespace {
 			else level.spikes.push_back(box);
 		}
 		else if (keyword == "mover") {
-			// 7번째 값이 재질(반드시 적음), 그 뒤에 진폭 3개와 주기
+			// mover는 재질 이름 뒤에 진폭과 주기가 온다.
 			if (!CheckCount(args, 11, 11, "mover x y z w h d 재질 ax ay az 주기", error)
 				|| !ReadNumbers(args, 0, 6, v, error) || !ReadNumbers(args, 7, 4, v + 6, error)) return false;
 			LevelMover mover{ vec3(v[0], v[1], v[2]), vec3(v[3], v[4], v[5]), args[6], vec3(v[6], v[7], v[8]), v[9], lineNo };
@@ -223,17 +215,14 @@ namespace {
 		return true;
 	}
 
-	// ---------------- 장면 만들기 ----------------
 
-	// 장면에 빈 오브젝트를 하나 만든다.
-	// Hierarchy가 아니라 pendingHierarchy에 넣는다. 이유는 LevelLoader.h 맨 위 설명(게임 도중 다음 레벨 불러오기)
+	// 씬을 순회하는 도중에도 불러올 수 있도록 새 오브젝트는 대기 목록에 둔다.
 	Object* NewObject(AppContext& ctx, const string& name) {
 		ctx.pendingHierarchy.push_back(make_unique<Object>(ctx, name));
 		return ctx.pendingHierarchy.back().get();
 	}
 
-	// 중심 center, 크기 size인 큐브. Default_Cube.obj는 -1~1(한 변 2칸)이라 scale = size / 메시 크기.
-	// SceneLoader처럼 Transform을 먼저 정하고 컴포넌트를 붙인다.
+	// 원본 큐브의 한 변은 2이므로 필요한 크기를 메시 크기로 나눠 스케일을 구한다.
 	Object* CreateBox(AppContext& ctx, const string& name, vec3 center, vec3 size, Material* material) {
 		Object* obj = NewObject(ctx, name);
 		Mesh* cube = meshChache["Cube"];
@@ -247,14 +236,12 @@ namespace {
 		return obj;
 	}
 
-	// worm·checkpoint·fragment·lamp처럼 위치만 적는 줄은 y가 바닥(발) 기준이다(start와 같은 규칙).
-	// 상자 높이의 절반만큼 올려서 그 바닥 위에 서게 한다.
+	// 소품 좌표는 발 기준이다. 상자 중심을 높이의 절반만큼 올린다.
 	Object* CreateOnFloor(AppContext& ctx, const string& name, vec3 foot, vec3 size, Material* material) {
 		return CreateBox(ctx, name, foot + vec3(0.0f, 0.5f * size.y, 0.0f), size, material);
 	}
 
-	// 재질 이름으로 엔진 Material(main.cpp의 materialChache)을 찾는다.
-	// 안 적었으면 기본 재질, 엔진에 없는 이름이면 경고를 찍고 기본 재질을 쓴다(그 줄은 살린다).
+	// 재질을 찾지 못해도 해당 블록은 기본 재질로 만든다.
 	Material* FindMaterial(const string& name, const LevelData& level, int line) {
 		if (!name.empty()) {
 			auto it = materialChache.find(name);
@@ -265,9 +252,7 @@ namespace {
 		return materialChache[kDefaultMaterial];
 	}
 
-	// start(발 위치)에 플레이어를 놓는다.
-	// 플레이어 Transform 위치는 충돌 상자의 중심이므로, 발에서 중심까지(상자 높이의 절반)만큼 올린다.
-	// 플레이어에는 메시가 없어 상자 높이 = 1 × size.y × scale.y이다 (BoxCollider::RecalculateCollision 참고).
+	// 레벨의 start는 발 위치이므로 충돌 상자의 반높이를 더해 중심을 놓는다.
 	void PlacePlayer(AppContext& ctx, const LevelData& level) {
 		for (auto& obj : ctx.Hierarchy) {
 			if (!obj->GetComponent<PlayerController>()) continue;
@@ -283,7 +268,7 @@ namespace {
 		cout << "[레벨] 경고: PlayerController가 붙은 오브젝트가 없어 start를 쓰지 못했습니다" << endl;
 	}
 
-	// 불러온 결과를 콘솔에 한 번 보여 준다. 한글(name, hint)이 깨지지 않았는지 여기서 볼 수 있다.
+	// 불러온 레벨과 힌트를 콘솔에 표시한다.
 	void PrintSummary(const LevelData& level, int skippedLines) {
 		cout << "[레벨] " << level.file << ": " << ToConsole(level.name) << " / " << ToConsole(level.subtitle)
 			<< " / page " << level.page << " / theme " << level.theme
@@ -298,14 +283,11 @@ namespace {
 		}
 	}
 
-	// ---------------- 그림 (PR #11 아트 연결) ----------------
-	// 크기·pivot은 Assets/Sprites/manifest.json 값이다. 400px = 1칸이고, world_size_cells는 투명 여백까지 넣은 캔버스 크기다.
-	// pivot은 manifest의 pivot_uv_bottom_left(그림 왼쪽 아래 기준 UV). SpriteRenderer는 이 점을 충돌 상자 바닥 가운데(anchor)에 놓는다.
-	// 그림만 붙이고 충돌 상자·게임 스크립트는 그대로다. 레벨 오브젝트 수도 그대로다(자동 검사가 장면 오브젝트 수를 센다).
+	// 소품은 400픽셀이 월드 한 칸이다. 그림의 발 피벗을 상자 바닥 가운데에 맞춘다.
 
-	const float kWormArtScale = 0.8f;	// 책벌레 그림 배율. 아래 AddWormArt 설명
+	const float kWormArtScale = 0.8f;	// 책벌레 그림의 더듬이 끝을 충돌 상자 높이에 맞춘다.
 
-	// 소품 그림 한 장을 오브젝트에 붙인다. 그림을 읽지 못하면 붙이지 않고 nullptr
+	// 텍스처가 있을 때만 소품 그림을 붙인다.
 	SpriteRenderer* AddSprite(Object* obj, const string& file, vec2 worldSize, vec2 pivot) {
 		Texture* tex = ArtAssets::Sprite(file);
 		if (!tex) return nullptr;
@@ -316,17 +298,14 @@ namespace {
 		return sr;
 	}
 
-	// 임시 상자를 감춘다(그리지만 않는다). MeshRenderer3D는 지우지 않는다:
-	//  BoxCollider가 같은 오브젝트의 메시 크기(-1 ~ 1)로 충돌 범위를 정하므로, 지우면 충돌 상자가 절반으로 줄어든다
+	// 충돌 범위가 메시 크기에 의존하므로 대체 상자는 렌더링만 끈다.
 	void HideBox(Object* obj) {
 		MeshRenderer3D* mr = obj->GetComponent<MeshRenderer3D>();
 		if (mr) mr->isValid = false;
 	}
 
-	// 가시: 붉은 종이 가시 띠를 상자 폭만큼 가로로 되풀이한다.
-	//  그림 한 장(512×256)의 가운데 400px(가시 3개, 1칸)만 잇는다(uvRect). 좌우 56px는 투명 여백이라 그대로 되풀이하면 틈이 생긴다.
-	//  3D에서 가시 바닥 전체가 위험해 보이게, 상자 깊이를 약 0.5칸 간격으로 나눠 줄마다 한 장씩 세운다(뒤 → 앞 순서로 그린다).
-	//  2D에서는 줄이 모두 겹쳐 한 줄로 보인다. 충돌 상자(높이 0.5)와 그림 높이(0.45칸)는 거의 같다.
+	// 좌우 투명 여백을 빼고 가운데 400픽셀만 이어 가시 한 줄을 만든다.
+	// 깊은 상자에는 뒤에서 앞 순서로 가시 줄을 세운다.
 	void AddSpikeArt(Object* obj, const LevelBox& s) {
 		int rows = std::max(1, static_cast<int>(std::lround(s.size.z / 0.5f)));
 		bool any = false;
@@ -342,10 +321,7 @@ namespace {
 		if (any) HideBox(obj);
 	}
 
-	// 책벌레: 걷기 4장(BookWormArt가 넘긴다), 처치되면 Level 오브젝트의 WormSquashFx가 납작한 그림을 잠깐 보여 준다.
-	//  manifest 캔버스 1.28×0.64칸, 발 pivot (256,240). 그대로 쓰면 몸통 폭 0.88칸·더듬이 끝 0.5칸으로 충돌 상자(0.6×0.4)보다 크다.
-	//  충돌 상자는 그대로 두고 그림을 0.8배로 줄였다: 몸통 폭 0.70칸(상자보다 양쪽 0.05칸 넓음), 더듬이 끝 0.40칸 = 상자 윗면,
-	//  동그란 몸통 윗면 0.29칸. 옆에서 닿는 판정은 그림보다 조금 안쪽이라 억울하게 맞는 일은 없다.
+	// 책벌레 그림의 발과 더듬이가 충돌 상자 높이에 맞도록 배율을 줄인다.
 	SpriteRenderer* AddWormArt(Object* obj) {
 		SpriteRenderer* sr = AddSprite(obj, "bookworm_walk_01.png", vec2(1.28f, 0.64f) * kWormArtScale, vec2(0.5f, 0.0625f));
 		if (!sr) return nullptr;
@@ -356,8 +332,7 @@ namespace {
 		return sr;
 	}
 
-	// 체크포인트 깃발: 꺼짐 그림. 저장되면 Checkpoint::SetActive가 켜짐 그림으로 바꾼다.
-	//  두 그림의 황동 핀과 접힌 받침은 같은 발 pivot을 쓴다. 판정은 원래 상자에 둔다.
+	// 켜진 깃발과 꺼진 깃발은 같은 발 피벗을 쓴다.
 	void AddFlagArt(Object* obj) {
 		if (SpriteRenderer* flag = AddSprite(obj, "flag_off.png", vec2(1.52f), vec2(0.5f, 0.0625f))) {
 			flag->paperRim = 0.002f; // 그림에 이미 흰 오림 여백이 있다.
@@ -365,9 +340,7 @@ namespace {
 		}
 	}
 
-	// 페이지 조각: 조각 그림 + 반짝이 4장(10fps). 가운데 pivot이라 FragmentArt가 충돌 상자 가운데(바닥 + 0.2)로 올리고 살짝 흔든다.
-	//  manifest 캔버스 0.64칸이면 보이는 조각이 0.5×0.34칸이라 크림색 배경에서 잘 안 띈다. 목표물이라 1.25배(0.62×0.42칸)로 키웠다.
-	//  충돌 상자(0.4칸)보다 조금 크지만 닿는 판정은 그대로다
+	// 조각과 반짝이는 같은 충돌 상자 위에 겹쳐 그린다.
 	void AddFragmentArt(Object* obj) {
 		SpriteRenderer* page = AddSprite(obj, "fragment.png", vec2(0.8f), vec2(0.5f));
 		if (!page) return;
@@ -377,7 +350,7 @@ namespace {
 		HideBox(obj);
 	}
 
-	// 레벨 좌표는 등불 아래 끝이다. 그림의 유리 중심을 오브젝트 원점으로 삼아 점광원과 그림이 함께 펼쳐지게 한다.
+	// 등불 그림과 점광원이 함께 펼쳐지도록 유리 가운데를 원점으로 삼는다.
 	void AddLamp(AppContext& ctx, const LevelLamp& lamp) {
 		Object* obj = NewObject(ctx, "lamp:" + to_string(lamp.line));
 		const vec2 size(0.64f, 1.28f);
@@ -405,18 +378,13 @@ namespace {
 			glow->additive = true;
 			glow->depthWrite = false;
 			glow->alphaCutoff = 0.004f;
-			// 더해서 섞으면 가운데가 하얗게 날아가 등불 그림이 묻히므로 진하기를 밝기의 0.6배로 둔다
+			// 빛무리가 가운데 등불을 덮지 않게 가산광을 낮춘다.
 			glow->tint = vec4(1.0f, 1.0f, 1.0f, 0.6f * std::clamp(lamp.brightness, 0.0f, 1.0f));
 		}
 	}
 
-	// 배경판 3겹 (theme → Assets/Backgrounds/<폴더>/sky·far·near.png). 숫자는 화면을 보며 맞춘 값이다(바닥 윗면 y 0 기준).
-	//  2D(직교, 세로 11.2칸): 바닥 뒤로 덤불, 그 위로 언덕, 화면 위쪽 1/3에 하늘과 해가 오게 했다.
-	//   y -1.6(바닥 블록 아래) 밑은 그리지 않는다 → 그 아래는 책 무대(BookStage)의 둥근 종이 가장자리·책장 단면·표지가 덮는다.
-	//  3D(원근, 40° 내려다봄): 카메라가 바닥에서 9칸 위, 판까지 24 ~ 36칸이다. 화면 위 끝(아래로 16°)이 판의 y 2 ~ -1 근처를 보고
-	//   판이 2D보다 2 ~ 3배 작게 보이므로, 그림을 2 ~ 2.5배로 키우고 내려서 위에서부터 하늘(해) → 언덕 → 덤불이 오고
-	//   덤불이 바닥 뒤 끝(z -5) 높이까지 내려오게 했다. 하늘 그림 폭 60칸 > 3D 화면 폭(약 55칸)이라 해는 한 번만 보인다.
-	//   3D에서는 판마다 그림 아랫변에서 자른다. 그 아래로 늘이면 맨 아랫줄이 세로 줄무늬로 늘어나 보인다.
+	// 3D에서는 배경판이 멀어져 작아 보이므로 확대하고 낮춘다.
+	// 각 판의 아랫줄이 늘어나지 않도록 그림 아래를 잘라 낸다.
 	struct BackdropSpec {
 		const char* layer;
 		float depth;			// 판 z
@@ -430,27 +398,18 @@ namespace {
 		float clipTop3D;		// 3D 사각형 윗변 y
 	};
 	const BackdropSpec kBackdrops[] = {
-		// 하늘: 2D에서도 해가 한 화면에 하나만 보이게 그림 폭(24칸)을 2D 화면 폭(약 20칸)보다 넓게. 위로는 맨 윗줄 하늘색이 이어진다
-		//  3D 아랫변 -11은 언덕·덤불 판 뒤에 숨는 높이다(그 아래로 하늘이 보이지 않게).
-	//  하늘판만 세로로 카메라를 따라간다(followY = 1, 아래 AddLevelArt). 위 숫자는 바닥(y 0)에 섰을 때 값이다
+		// 하늘은 한 화면에 해가 하나만 보일 만큼 넓게 잡는다.
 		{ "sky",  -26.0f, 0.05f, vec2(24.0f, 12.0f), -4.8f, 40.0f, 2.5f, -28.1f, -11.0f, 60.0f },
 		{ "far",  -20.0f, 0.2f,  vec2(20.0f, 10.0f), -1.4f, 8.6f,  2.2f, -9.1f,  -9.1f,  12.9f },
 		{ "near", -14.0f, 0.45f, vec2(16.0f, 8.0f),  -1.8f, 6.2f,  2.0f, -6.7f,  -6.7f,  9.3f },
 	};
 	const float kBackdropClipBottom = -1.6f;
 
-	// Level 오브젝트에 붙이는 그림: 책, 배경판(뒤 → 앞), 그림자·장식·앞 수풀, 밟힌 책벌레.
-	//  Level에 SpriteRenderer가 붙으므로 main.cpp DrawScene에서 스프라이트 묶음(불투명 물체 다음)에 들어간다.
-	//  그 묶음은 z가 작은 것부터 그리므로 Level을 z -100에 두어 배경판을 다른 스프라이트(캐릭터 등)보다 먼저 그린다.
-	//  나중에 그리면 캐릭터 가장자리의 반투명 픽셀이 이미 깊이를 써서, 그 뒤 배경이 빠지고 크림색 테두리가 남는다.
-	//  Level의 위치는 이 순서에만 쓰인다(LevelInfo는 위치를 쓰지 않는다).
+	// Level을 스프라이트 중 먼저 그려 인형의 반투명 테두리 뒤로 배경이 비치게 한다.
 	void AddLevelArt(Object* levelObj, const LevelData& level, const vector<pair<BookWorm*, SpriteRenderer*>>& wormArts) {
 		levelObj->GetComponent<Transform>()->SetLocalPosition(vec3(0.0f, 0.0f, -100.0f));
 
-		// 책 펼침 연출(UnfoldLayer): 배경판과 책 바닥은 가장 먼저 펼치고 가장 늦게 접는다(order 0), 실제 깊이까지 편다(depthScale 1).
-		//  기본 규칙(플레이어와 x로 가까운 것부터)에서는 순서가 판 사각형 위치에 따라 정해지므로 명시한다.
-		//  늦게 펼치면 아직 눌려 있는 판(플레이어 깊이 근처)이 먼저 펼쳐진 안쪽 줄 발판(z -6)을 가리는 순간이 생긴다.
-		//  같은 오브젝트의 밟힌 책벌레 그림(WormSquashFx)도 이 값을 따른다(0.5초짜리라 전환과 거의 겹치지 않고, 2D·3D 끝 모습은 같다)
+		// 눌린 배경판이 뒷줄 발판을 가리지 않도록 책 바닥과 배경부터 펼친다.
 		UnfoldLayer* unfold = levelObj->AddComponent<UnfoldLayer>();
 		unfold->order = 0.0f;
 		unfold->depthScale = 1.0f;
@@ -461,7 +420,7 @@ namespace {
 		string folder = ArtAssets::BackdropFolder(level.theme);
 		if (!folder.empty()) {
 			for (const BackdropSpec& spec : kBackdrops) {
-				// 가로 REPEAT · 세로 CLAMP_TO_EDGE, 밉맵 없는 GL_LINEAR (manifest). main.cpp 시작 때 미리 읽어 두었다(ArtAssets::PreloadBackdrops)
+				// 배경판은 가로로 반복하고 세로 끝은 고정한다.
 				Texture* tex = ArtAssets::Backdrop(folder, spec.layer);
 				if (!tex) continue;
 				BackdropLayer* layer = levelObj->AddComponent<BackdropLayer>();
@@ -477,12 +436,11 @@ namespace {
 				layer->imageBottom3D = spec.imageBottom3D;
 				layer->clipBottom3D = spec.clipBottom3D;
 				layer->clipTop3D = spec.clipTop3D;
-				// 하늘판은 세로로 카메라를 따라간다. 월드에 고정하면 카메라가 높을 때(기둥·선반 위) 그림 위 끝을 넘어
-				// 맨 윗줄이 세로 줄무늬로 늘어나 보인다. 아주 먼 하늘이라 따라가도 어색하지 않다
+				// 높은 곳에서도 하늘 윗줄이 늘어나지 않게 하늘판은 카메라 높이를 따라간다.
 				if (layer->layer == "sky") layer->followY = 1.0f;
 				else if (layer->layer == "far") layer->followY = 0.50f;
 				else layer->followY = 0.25f; // 높은 기둥에서도 먼 언덕이 하늘 아래에 남는다.
-				layer->depthPull2D = 0.0f;		// 2D에서도 실제 깊이 → 언제나 발판 뒤
+				layer->depthPull2D = 0.0f;		// 접힌 책에서도 발판 뒤에 놓는다.
 				layer->depthWrite = false;		// 가장 뒤의 판이라 깊이를 쓸 필요가 없다
 				layer->alphaCutoff = 0.004f;	// 반투명 가장자리를 남긴다
 			}
@@ -511,7 +469,7 @@ bool LevelLoader::Load(AppContext& ctx, const string& file) {
 }
 
 bool LevelLoader::Parse(const string& file, LevelData& level) {
-	// ifstream은 글자를 바꾸지 않고 바이트 그대로 읽는다 → 한글은 UTF-8 그대로 LevelData에 들어간다
+	// 파일에서 읽은 UTF-8은 LevelData에 그대로 보관한다.
 	ifstream in{ file };
 	if (!in) {
 		cout << "[레벨] 파일을 열지 못했습니다: " << file << endl;
@@ -524,10 +482,10 @@ bool LevelLoader::Parse(const string& file, LevelData& level) {
 
 	string raw;
 	for (int lineNo = 1; getline(in, raw); ++lineNo) {
-		// 메모장에서 "UTF-8(BOM)"으로 저장하면 첫 줄 앞에 EF BB BF 3바이트가 붙는다
+		// 첫 줄에는 UTF-8 BOM이 올 수 있다.
 		if (lineNo == 1 && raw.starts_with("\xEF\xBB\xBF")) raw.erase(0, 3);
 
-		// 빈 줄과 #으로 시작하는 줄은 건너뛴다. 줄 중간의 #은 주석이 아니다 (형식 규칙)
+		// 첫 글자가 #일 때만 주석이다. 문장 안의 #은 보존한다.
 		string line = Trim(raw);
 		if (line.empty() || line[0] == '#') continue;
 
@@ -541,17 +499,17 @@ bool LevelLoader::Parse(const string& file, LevelData& level) {
 }
 
 void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
-	size_t firstNew = ctx.pendingHierarchy.size();	// 이번 Build가 만드는 오브젝트는 pendingHierarchy의 이 자리부터 쌓인다
+	size_t firstNew = ctx.pendingHierarchy.size();	// 이번 장의 첫 오브젝트가 들어갈 위치
 
-	// 고정 발판·벽: 큐브 + BoxCollider. Game_Scene.json의 Ground와 같은 구성이라 충돌은 엔진 그대로다
+	// 고정 지형은 보이는 큐브와 같은 크기의 충돌 상자를 쓴다.
 	for (const LevelBox& b : level.blocks) {
 		Object* obj = CreateBox(ctx, "block:" + to_string(b.line), b.center, b.size, FindMaterial(b.material, level, b.line));
 		obj->AddComponent<BoxCollider>();
 	}
 
-	// 움직이는 발판: 고정 발판 + MovingPlatform(이동만). 위에 탄 플레이어도 같이 옮긴다(PlayerController::RideAlong, 기획서 4.3)
+	// 이동 발판은 위에 선 플레이어를 함께 옮긴다.
 	for (const LevelMover& m : level.movers) {
-		// [아트] 재질이 타일 그림이 없는 임시 색(Orange 등)이면 움직이는 발판 종이(mover_paper)로 그린다. 충돌·움직임은 같다
+		// 타일이 없는 발판 재질은 전용 종이 텍스처로 대체한다.
 		Material* moverMat = FindMaterial(m.material, level, m.line);
 		if (!ArtAssets::HasTile(moverMat) && ArtAssets::MoverMaterial()) moverMat = ArtAssets::MoverMaterial();
 		Object* obj = CreateBox(ctx, "mover:" + to_string(m.line), m.center, m.size, moverMat);
@@ -559,13 +517,9 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		obj->AddComponent<MovingPlatform>(m.center, m.amplitude, m.period);
 	}
 
-	// ---- 아래 소품은 모두 플레이어를 막지 않는다(막는 충돌체가 없거나 트리거) ----
-	//  [아트] 상자 모양은 충돌 범위를 정하는 데만 남기고 감춘 뒤 그림(SpriteRenderer)을 붙인다(아래 Add...Art). 그림을 못 읽으면 상자가 그대로 보인다
+	// 소품 텍스처가 없으면 충돌 상자 크기의 메시를 대신 그린다.
 
-	// 가시: 주황 상자 + 트리거 충돌 상자 + Spike 표시. 적힌 재질은 LevelData에만 남긴다
-	//  트리거라서 플레이어를 막지 않는다(PlayerController::GetSolids가 뺀다). 상자는 닿음 판정에 쓸 범위(minPos/maxPos)만 준다.
-	//  3D → 2D 전환 검사(PlayerController::OverlapsAny2D)에서는 Spike 표시를 보고 벽처럼 센다.
-	//  닿으면 PlayerHealth가 HP -1, 마지막 체크포인트로 보낸다(기획서 4.4)
+	// 가시는 이동을 막지 않지만 2D 전환 때는 벽처럼 겹침을 검사한다.
 	for (const LevelBox& s : level.spikes) {
 		Object* obj = CreateBox(ctx, "spike:" + to_string(s.line), s.center, s.size, materialChache["Orange"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
@@ -573,9 +527,8 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		AddSpikeArt(obj, s);
 	}
 
-	// 책벌레: 납작한 보라 상자 + 트리거 충돌 상자 + BookWorm(x ± range를 speed로 왕복, 기획서 5.2)
-	//  밟기·피해 판정은 PlayerHealth가 한다(기획서 4.4)
-	vector<pair<BookWorm*, SpriteRenderer*>> wormArts;	// 밟힌 그림(WormSquashFx)을 Level 오브젝트에 붙일 때 쓴다
+	// 책벌레의 순찰은 BookWorm이, 밟기와 피격은 PlayerHealth가 맡는다.
+	vector<pair<BookWorm*, SpriteRenderer*>> wormArts;	// 밟힌 그림을 Level에서 그릴 때 쓸 원본
 	for (const LevelWorm& w : level.worms) {
 		Object* obj = CreateOnFloor(ctx, "worm:" + to_string(w.line), w.position, vec3(0.6f, 0.4f, 0.4f), materialChache["Purple"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
@@ -584,9 +537,7 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		if (art) wormArts.push_back({ worm, art });
 	}
 
-	// 체크포인트: 가는 초록 기둥 (기획서 4.4)
-	//  닿음 판정에 쓸 범위(minPos/maxPos)를 주려고 트리거 충돌 상자를 붙인다. 트리거라서 플레이어를 막지 않는다(PlayerController::GetSolids가 뺀다).
-	//  닿으면 PlayerHealth가 위치를 저장하고 Checkpoint가 색을 바꾼다
+	// 체크포인트 깃발은 통과할 수 있는 트리거다.
 	for (const LevelPoint& c : level.checkpoints) {
 		Object* obj = CreateOnFloor(ctx, "checkpoint:" + to_string(c.line), c.position, vec3(0.15f, 1.0f, 0.15f), materialChache["Green"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
@@ -594,9 +545,7 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 		AddFlagArt(obj);
 	}
 
-	// 페이지 조각: 작은 주황 상자 (기획서 3.3·5.3)
-	//  체크포인트와 같이 닿음 판정에 쓸 트리거 충돌 상자를 붙인다. 트리거라서 플레이어를 막지 않는다.
-	//  닿으면 StageFlow가 조각을 숨기고 스테이지를 클리어한다
+	// 조각 트리거에 닿으면 StageFlow가 장을 끝낸다.
 	for (const LevelPoint& f : level.fragments) {
 		Object* obj = CreateOnFloor(ctx, "fragment:" + to_string(f.line), f.position, vec3(0.4f), materialChache["Orange"]);
 		obj->AddComponent<BoxCollider>()->isTrigger = true;
@@ -608,9 +557,7 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 	bool hasLitLamp = std::any_of(level.lamps.begin(), level.lamps.end(), [](const LevelLamp& lamp) { return lamp.brightness > 0.0f; });
 	ArtAssets::SetLevelPaperTone(level.theme, hasLitLamp);
 
-	// hint, killY, theme, page, next, name, subtitle은 장면에 보이는 것이 없어 LevelInfo에만 둔다
-	// killY는 PlayerHealth가, page·next·name·subtitle은 StageFlow가 읽는다(기획서 3.3·4.4)
-	// [연결 지점] 힌트 구간 → 창 제목 (기획서 5.3)
+	// 화면에 직접 놓지 않는 힌트와 장 진행 정보는 LevelInfo에 보관한다.
 
 	if (level.hasStart) PlacePlayer(ctx, level);
 	else cout << "[레벨] 경고: " << level.file << "에 start가 없어 플레이어를 Game_Scene.json 위치에 둡니다" << endl;
@@ -618,9 +565,8 @@ void LevelLoader::Build(AppContext& ctx, const LevelData& level) {
 	Object* levelObj = NewObject(ctx, "Level");
 	LevelInfo* info = levelObj->AddComponent<LevelInfo>();
 	info->data = level;
-	AddLevelArt(levelObj, level, wormArts);	// [아트] 배경판 3겹(theme), 밟힌 책벌레 그림
+	AddLevelArt(levelObj, level, wormArts);
 
-	// 이번 Build가 만든 오브젝트를 적어 둔다. NewObject가 pendingHierarchy 끝에 차례로 넣었으므로 firstNew부터 끝까지가 모두 이번 것이다.
-	// 다음 레벨로 갈 때 StageFlow가 이 목록만 지우고 카메라·조명·플레이어는 남긴다.
+	// 다음 장에서 이번 오브젝트만 지울 수 있도록 대기 목록의 추가 구간을 저장한다.
 	for (size_t i = firstNew; i < ctx.pendingHierarchy.size(); ++i) info->objects.push_back(ctx.pendingHierarchy[i].get());
 }
