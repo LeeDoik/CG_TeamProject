@@ -12,15 +12,13 @@
 #include <algorithm>
 #include <string>
 
-// ---------------- 배경판 ----------------
 
 void BackdropLayer::Render(Camera* activeCamera) {
 	if (!activeCamera || !texture) return;
 	Transform* camTr = activeCamera->gameObject->GetComponent<Transform>();
 	if (!camTr) return;
 
-	// 2D 배치와 3D 배치를 섞는다. 카메라가 얼마나 3D인지(ViewTransition::GetCameraBlend, 카메라 각도·거리와 같은 값)를 따른다.
-	//  판의 깊이(depth)는 SpriteRenderer::GetModelMatrix가 책 펼침 눌림 행렬로 누른다(2D에서는 플레이어 깊이 쪽으로 납작)
+	// 카메라 각도에 맞춰 배경판 위치와 크기를 보간한다.
 	float s = 0.0f;
 	ViewTransition* view = activeCamera->gameObject->GetComponent<ViewTransition>();
 	if (view) s = view->GetCameraBlend();
@@ -34,21 +32,19 @@ void BackdropLayer::Render(Camera* activeCamera) {
 	float top = mix(clipTop, clipTop3D, s) + follow;
 	float x0 = camX - 0.5f * coverWidth;
 
-	// 사각형: 가로는 카메라 x 가운데, 세로는 clip 사이. pivot (0,0) = 왼쪽 아래
+	// 피벗은 왼쪽 아래이고 판의 중심은 카메라 x를 따른다.
 	pivot = vec2(0.0f, 0.0f);
 	worldSize = vec2(coverWidth, top - bottom);
 	offset = vec3(x0, bottom, depth) - GetAnchor();
 
-	// 그림 좌표: 화면 가운데(camX)의 그림 가로 좌표 = camX × scroll / 2D 그림 폭.
-	//  2D에서는 u = (x - camX × (1 - scroll)) / 그림 폭 → scroll = 1이면 월드에 고정, 0이면 카메라에 붙는다.
-	//  그림 크기가 바뀌는 전환 중에도 화면 가운데를 기준으로 커져서 옆으로 미끄러지지 않는다
+	// 화면 가운데를 기준으로 UV를 잡아 전환 중 그림이 옆으로 밀리지 않게 한다.
 	float uCenter = camX * scroll / imageSize.x;
 	uvScale = vec2(coverWidth / size.x, (top - bottom) / size.y);
 	uvOffset = vec2(uCenter - 0.5f * coverWidth / size.x, (bottom - imgBottom) / size.y);
 
 	const float miniature = view ? view->TitleTableau() : 0.0f;
 	if (miniature > 0.0f) {
-		// 같은 배경판을 속지에 붙인 세 종이로 접는다. 입장 끝에서는 원래 판의 UV·크기·발 위치와 일치한다.
+		// 타이틀 연출의 세 종이는 다 펴지면 원래 배경판과 이어진다.
 		const int index = layer == "sky" ? 0 : (layer == "far" ? 1 : 2);
 		const float order = index*0.38f;
 		const float rise = view->TitleRise(order);
@@ -69,7 +65,6 @@ void BackdropLayer::Render(Camera* activeCamera) {
 	SpriteRenderer::Render(activeCamera);
 }
 
-// ---------------- 책벌레 ----------------
 
 void BookWormArt::Start() {
 	worm = gameObject->GetComponent<BookWorm>();
@@ -83,7 +78,7 @@ void BookWormArt::Update(float deltaTime) {
 	Transform* tr = gameObject->GetComponent<Transform>();
 	if (!tr) return;
 
-	// BookWorm::Update가 먼저 움직였다(같은 오브젝트에서 앞에 붙은 컴포넌트). 움직인 프레임에만 그림을 넘긴다
+	// BookWorm이 움직인 프레임에만 걷기 그림을 넘긴다.
 	float x = tr->worldPosition.x;
 	bool moved = hasLastX && std::abs(x - lastX) > 1e-5f;
 	lastX = x;
@@ -100,14 +95,14 @@ void WormSquashFx::Update(float deltaTime) {
 
 	bool alive = worm->IsAlive();
 	if (alive) {
-		// 살아 있는 동안 마지막 자리·방향·크기를 따라 둔다
+		// 밟힌 그림에 쓸 마지막 위치와 방향을 기억한다.
 		lastFoot = wormSprite->GetAnchor() + wormSprite->offset;
 		flipX = wormSprite->flipX;
 		worldSize = wormSprite->worldSize;
 		pivot = wormSprite->pivot;
 		timer = 0.0f;
 		tint.a = 1.0f;
-		texture = nullptr;	// 숨김 (SpriteRenderer::Render는 texture가 없으면 그리지 않는다)
+		texture = nullptr;	// 텍스처가 없으면 그리지 않는다.
 	}
 	else if (wasAlive) {
 		timer = showTime;	// 방금 밟혔다
@@ -123,10 +118,9 @@ void WormSquashFx::Update(float deltaTime) {
 	offset = lastFoot - GetAnchor();
 }
 
-// ---------------- 페이지 조각 ----------------
 
 void FragmentArt::Start() {
-	// LevelLoader가 붙인 순서: 첫 SpriteRenderer = 조각, 둘째 = 반짝이
+	// 조각 그림 다음에 반짝이 스프라이트가 붙는다.
 	for (auto& comp : gameObject->components) {
 		SpriteRenderer* sr = dynamic_cast<SpriteRenderer*>(comp.get());
 		if (!sr) continue;

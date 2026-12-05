@@ -12,28 +12,27 @@ uniform vec3 viewPos;
 uniform sampler2D mainTex;
 uniform bool useTexture;
 
-//[타일] 레벨 블록 타일 (ArtAssets::SetupTileMaterials가 레벨 재질에만 켠다. 모두 0이면 전과 같다)
+// 레벨 블록의 타일 재질
 in vec3 BoxPos;
 flat in vec3 BoxSize;
 flat in vec3 BoxNormal;
-uniform float uvWorldTile;			//> 0: mainTex 한 장 = 월드 uvWorldTile칸. 상자 면마다 월드 크기 기준으로 되풀이 (큰 블록에서 늘어나지 않게)
+uniform float uvWorldTile;			// 타일 한 장의 월드 길이(칸)
 uniform sampler2D topPaperTex;		// 넓은 윗면에 두 방향으로 반복하는 펠트 종이
 uniform float topPaperTile;			// 한 장의 월드 폭. 0이면 윗면도 mainTex를 쓴다
 uniform sampler2D bottomStripTex;	//옆면 아래 가장자리 띠 (골판지 단면)
 uniform float cutEndPitch;       // 잘린 좌우 끝 한 겹의 높이(칸). 지형에만 켠다
-uniform float bottomStripHeight;	//> 0이면 켠다
+uniform float bottomStripHeight;	// 아래 띠의 높이. 0이면 생략한다.
 
 // 앞면 끝으로 늘어진 둥근 펠트 띠.
 uniform sampler2D grassLipTex;
-uniform float grassLipHeight;		//> 0이면 켠다. 띠 높이(월드 칸)
+uniform float grassLipHeight;		// 앞면 펠트 띠의 높이(칸)
 
-//[오림 테두리] 옆면 둘레에 흰 오림 여백 + 점선 (paper_cut_border.png, 9-slice). 0이면 전과 같다 (2026-12-01 비주얼 다듬기)
+// 옆면의 흰 오림선과 점선에 쓸 9-slice 텍스처
 uniform sampler2D borderTex;
-uniform float borderWidth;			//> 0이면 켠다. 테두리 폭(월드 칸)
-uniform float borderSlice;			//그림 한쪽 테두리 칸이 그림에서 차지하는 비율(UV)
+uniform float borderWidth;			// 테두리 폭(칸). 0이면 생략한다.
+uniform float borderSlice;			// 텍스처에서 테두리 한쪽이 차지하는 비율
 
-//[오림 테두리] 면 위 거리 p(0 ~ len, 월드 칸) → 9-slice 그림 좌표.
-//양 끝 borderWidth 안은 그림의 가장자리 칸을 그대로, 가운데는 그림 가운데 칸을 같은 배율로 되풀이한다(점선 간격이 블록 크기와 상관없이 같다)
+// 양끝 폭을 고정하고 가운데만 반복해 블록이 길어져도 점선 간격을 유지한다.
 float SliceCoord(float p, float len)
 {
 	float w = min(borderWidth, 0.5 * len);
@@ -44,13 +43,12 @@ float SliceCoord(float p, float len)
 	return borderSlice + fract((p - w) / period) * mid;
 }
 
-//[타일] 상자 면에 맞춰 그림 색을 고른다. 면은 물체 공간 법선으로 가린다(면 하나 안에서는 같은 값이라 분기가 갈리지 않는다)
+// 로컬 법선으로 상자 면을 구분해 텍스처를 고른다.
 vec4 TileColor()
 {
 	vec3 n = abs(BoxNormal);
 
-	//[오림 테두리] 밉맵 단계는 되풀이(fract)로 끊기지 않는 면 좌표의 기울기로 고른다 → 가운데 칸 이음매에 선이 생기지 않는다.
-	//면마다 갈리는 분기 밖(여기)에서 미분해야 면 경계 픽셀에서도 값이 정해진다
+	// 반복 이음매의 밉맵이 튀지 않도록 분기와 fract 전에 원래 좌표의 기울기를 구한다.
 	vec2 faceCoord = vec2((n.z > 0.5) ? BoxPos.x : BoxPos.z, BoxPos.y) * (borderSlice / max(borderWidth, 1e-4));
 	vec2 faceDx = dFdx(faceCoord), faceDy = dFdy(faceCoord);
 
@@ -75,7 +73,7 @@ vec4 TileColor()
 		return vec4(paper, 1.0);
 	}
 
-	//옆면: 가로는 앞뒤 면이면 x, 좌우 면이면 z. 세로는 윗면에서 아래로 잰다 → 윗면이 언제나 타일 경계라 블록 높이가 달라도 윗줄이 같다
+	// 옆면의 세로 UV는 블록 높이에 관계없이 윗변부터 잰다.
 	float across = (n.z > 0.5) ? BoxPos.x : BoxPos.z;
 	float fromTop = BoxSize.y - BoxPos.y;
 	float faceW = (n.z > 0.5) ? BoxSize.x : BoxSize.z;
@@ -83,7 +81,7 @@ vec4 TileColor()
 	float printOffset = wallpaper ? 0.5 * max(uvWorldTile - faceW, 0.0) : 0.0;
 	vec3 color = texture(mainTex, vec2(across + printOffset, -fromTop) / uvWorldTile).rgb;
 
-	//아래 띠: 그림 아랫줄이 블록 바닥에 온다. 띠 밖은 섞지 않는다(step)
+	// 아래 띠의 아랫줄은 블록 바닥에 맞춘다.
 	if (bottomStripHeight > 0.0) {
 		float h = bottomStripHeight;
 		float y = BoxPos.y - (grassLipHeight > 0.0 ? 0.10 : 0.0); // 흰 밑단 위로 물결 구멍이 온전히 보인다.
@@ -106,7 +104,7 @@ vec4 TileColor()
 		color = mix(color, lip.rgb, lip.a * step(fromTop, grassLipHeight));
 	}
 	if (wallpaper) {
-		// 판정과 외곽은 사각형 그대로 두고, 꽃종이 안쪽 모서리만 둥글게 오린다.
+		// 꽃무늬 안쪽만 둥글게 잘라 사각 외곽을 유지한다.
 		vec2 inset = min(vec2(across, BoxPos.y), vec2(faceW - across, fromTop));
 		float radius = min(0.15, 0.5 * min(faceW, BoxSize.y));
 		float d = radius - length(max(vec2(radius) - inset, 0.0));
@@ -132,8 +130,7 @@ struct Light {
 uniform Light lights[MAX_LIGHTS]; // 빛 정보 배열
 uniform int numLights;            // 현재 씬에 존재하는 활성화된 빛의 개수
 
-//[종이 무광] 지형(레벨 블록) 재질만 켠다(ArtAssets::SetupTileMaterials). 0이면 전과 같다 (2026-12-01 비주얼 다듬기)
-//빛 방향에 따른 밝기 차이를 (1 - paperMatte)만 남기고 나머지는 고른 밝기 paperTone으로 당긴다 → 블록 앞면·옆면이 회색으로 어두워지지 않는다
+// 무광 종이는 면마다 밝기가 지나치게 달라지지 않도록 paperTone에 가깝게 맞춘다.
 uniform float paperMatte;
 uniform float paperTone;
 
@@ -165,7 +162,7 @@ void main()
 {
 	vec4 baseColor = tColor;
 	if (useTexture) {
-		if (uvWorldTile > 0.0) baseColor *= TileColor();	//[타일] 레벨 블록
+		if (uvWorldTile > 0.0) baseColor *= TileColor();	// 레벨 블록에만 타일을 입힌다.
 		else baseColor *= texture(mainTex, TexCoord);
 	}
 
@@ -240,7 +237,7 @@ void main()
 		finalSpecular += specular;
 	}
 
-	//[종이 무광]
+	// 무광 종이의 밝기 보정
 	if (paperMatte > 0.0) finalAmbientDiffuse = mix(finalAmbientDiffuse, vec3(paperTone), paperMatte);
 
 	vec3 result = (finalAmbientDiffuse * vec3(baseColor)) + (finalAmbientDiffuse * 0.1) + finalSpecular;

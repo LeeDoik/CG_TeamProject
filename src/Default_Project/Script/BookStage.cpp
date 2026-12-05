@@ -20,7 +20,7 @@ extern map<string, GLuint> shaders;
 namespace {
 	const float kPi = 3.14159265f;
 
-	// ---------------- Sprite 셰이더 uniform 자리 (SpriteRenderer와 같은 셰이더) ----------------
+	// 스프라이트 셰이더의 uniform 위치
 	struct SpriteUniforms {
 		GLuint program = 0;
 		GLint model = -1, view = -1, proj = -1, flipX = -1, tint = -1, alphaCutoff = -1, depthScale = -1, spriteTex = -1;
@@ -51,7 +51,7 @@ namespace {
 		return &u;
 	}
 
-	// 카메라가 얼마나 3D인지 (0 = 2D 정면 직교, 1 = 3D). BackdropLayer·SpriteRenderer와 같은 값
+	// 직교 정면은 0, 펼친 3D 시점은 1이다.
 	float CameraBlend(Camera* cam) {
 		ViewTransition* view = cam->gameObject->GetComponent<ViewTransition>();
 		if (view) return view->GetCameraBlend();
@@ -60,7 +60,7 @@ namespace {
 
 	GLuint TexId(Texture* t) { return t ? t->id : 0; }
 
-	// 그림자 그림이 없을 때 쓰는 부드러운 타원 (가운데 진하고 가장자리로 갈수록 투명). 한 번만 만든다
+	// 그림자 텍스처가 없으면 가장자리가 투명한 타원으로 대신한다.
 	GLuint FallbackBlob() {
 		static GLuint id = 0;
 		if (id != 0) return id;
@@ -68,13 +68,13 @@ namespace {
 		vector<unsigned char> px(W * H * 4);
 		for (int y = 0; y < H; ++y) {
 			for (int x = 0; x < W; ++x) {
-				// shadow_blob.png와 비슷하게: 보이는 타원이 가로 67%, 세로 22%
+				// 원본 그림과 같은 타원 비율
 				float dx = ((x + 0.5f) / W * 2.0f - 1.0f) / 0.67f, dy = ((y + 0.5f) / H * 2.0f - 1.0f) / 0.22f;
 				float r = std::sqrt(dx * dx + dy * dy);
 				float a = std::clamp(1.0f - r, 0.0f, 1.0f);
 				unsigned char* p = &px[(y * W + x) * 4];
 				p[0] = p[1] = p[2] = 40;
-				p[3] = static_cast<unsigned char>(0.45f * 255.0f * a * a * (3.0f - 2.0f * a));	// 가운데 알파 0.45 (그림과 같게)
+				p[3] = static_cast<unsigned char>(0.45f * 255.0f * a * a * (3.0f - 2.0f * a));
 			}
 		}
 		glGenTextures(1, &id);
@@ -88,14 +88,14 @@ namespace {
 		return id;
 	}
 
-	// ---------------- 정해진 무작위 (레벨 이름이 씨앗) ----------------
+	// 레벨 이름을 시드로 쓰는 장식 배치
 	uint64_t Fnv1a(const string& s) {
 		uint64_t h = 1469598103934665603ull;
 		for (unsigned char c : s) { h ^= c; h *= 1099511628211ull; }
 		return h;
 	}
 
-	// SplitMix64: 씨앗 하나로 같은 수열을 낸다(컴파일러·표준 라이브러리와 상관없이 같다)
+	// SplitMix64는 같은 시드에서 항상 같은 배치를 만든다.
 	struct Rng {
 		uint64_t state;
 		uint64_t Next() {
@@ -123,7 +123,7 @@ namespace {
 		return a.lo.x < b.hi.x && a.hi.x > b.lo.x && a.lo.y < b.hi.y && a.hi.y > b.lo.y && a.lo.z < b.hi.z && a.hi.z > b.lo.z;
 	}
 	Box CenterBox(vec3 c, vec3 size) { return { c - 0.5f * size, c + 0.5f * size }; }
-	// 종이 밑받침은 실제 바닥의 바깥 둘레에만 보인다. 이웃 발판이 더 낮으면 높이 차만 보인다.
+	// 발판이 맞닿은 곳에서는 높이 차만큼만 종이 단면이 드러난다.
 	void BuildFootings(PaperBatch& mesh, const LevelData& level, float pageTop, float bed, GLuint texture, vec3 light) {
 		vector<Box> blocks;
 		vector<float> xs, zs;
@@ -144,7 +144,7 @@ namespace {
 		// 모든 블록 경계에서 잘랐으므로 칸의 중앙 한 점으로 전체 칸의 지지 여부를 알 수 있다.
 		struct Column { float underside, top; };
 		int nx = static_cast<int>(xs.size()) - 1, nz = static_cast<int>(zs.size()) - 1;
-		int stride = nx + 2; // 빈 테두리 한 칸을 두어 무대 바깥도 같은 방법으로 비교한다
+		int stride = nx + 2; // 빈 테두리 한 칸은 무대 바깥이다.
 		vector<Column> columns(stride * (nz + 2), { bed, bed });
 		for (int z = 0; z < nz; ++z) for (int x = 0; x < nx; ++x) {
 			float cx = (xs[x] + xs[x + 1]) * 0.5f, cz = (zs[z] + zs[z + 1]) * 0.5f;
@@ -175,7 +175,7 @@ namespace {
 					vec3(b.x, hi, b.y), vec3(a.x, hi, a.y), vec2(u, lowV), vec2(v, lowV), vec2(v, highV), vec2(u, highV));
 			}
 		};
-		// 그림자 그림 중앙에서 가장자리까지를 좁은 띠로 써서, 밑종이에 닿는 단면 아래만 부드럽게 어둡힌다.
+		// 타원 그림의 가운데부터 가장자리까지를 접촉 그림자에 쓴다.
 		int shade = mesh.AddGroup(TexId(ArtAssets::ShadowTexture()), vec4(1, 1, 1, 0.78f), 0.003f, false, true);
 		auto edge = [&](const Column& c, const Column& neighbor, vec2 a, vec2 b, vec2 outward) {
 			face(a, b, neighbor.top, c.underside, outward.y != 0.0f);
@@ -198,9 +198,6 @@ namespace {
 
 }
 
-// ======================================================================
-//  PaperBatch
-// ======================================================================
 
 PaperBatch::~PaperBatch() {
 	if (vbo != 0) glDeleteBuffers(1, &vbo);
@@ -249,7 +246,7 @@ void PaperBatch::Upload(bool everyFrame) {
 		glGenBuffers(1, &vbo);
 		glBindVertexArray(vao);
 		glBindBuffer(GL_ARRAY_BUFFER, vbo);
-		// SpriteRenderer 사각형과 같은 형식: 위치(속성 0), UV(속성 1)
+		// SpriteRenderer와 같은 정점 형식
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)0);
 		glEnableVertexAttribArray(0);
 		glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
@@ -271,7 +268,7 @@ void PaperBatch::Draw(Camera* camera, const mat4& model, float castOpacity) {
 	if (u->view != -1) glUniformMatrix4fv(u->view, 1, GL_FALSE, value_ptr(camera->GetViewMatrix()));
 	if (u->proj != -1) glUniformMatrix4fv(u->proj, 1, GL_FALSE, value_ptr(camera->GetProjectionMatrix()));
 	if (u->flipX != -1) glUniform1i(u->flipX, 0);
-	if (u->depthScale != -1) glUniform1f(u->depthScale, 1.0f);	// 깊이 당기기 없음: 실제 깊이(책 펼침 눌림만)
+	if (u->depthScale != -1) glUniform1f(u->depthScale, 1.0f);	// 무대는 실제 깊이로 그린다.
 	if (u->spriteTex != -1) glUniform1i(u->spriteTex, 0);
 	if (u->uvScale != -1) glUniform2f(u->uvScale, 1.0f, 1.0f);
 	if (u->uvOffset != -1) glUniform2f(u->uvOffset, 0.0f, 0.0f);
@@ -317,9 +314,6 @@ void PaperBatch::Draw(Camera* camera, const mat4& model, float castOpacity) {
 	if (!blendWasOn) glDisable(GL_BLEND);
 }
 
-// ======================================================================
-//  1. BookBase
-// ======================================================================
 
 void BookBase::Build(const LevelData& level) {
 	built = false;
@@ -331,7 +325,7 @@ void BookBase::Build(const LevelData& level) {
 	profile.clear();
 	if (level.blocks.empty()) return;
 
-	// ---- 무대 범위: 블록·움직이는 발판(움직이는 범위까지)·가시 ----
+	// 발판의 이동 범위까지 책 크기에 포함한다.
 	vec3 lo(1e9f), hi(-1e9f);
 	auto extend = [&](vec3 a, vec3 b) { lo = min(lo, a); hi = max(hi, b); };
 	for (const LevelBox& b : level.blocks) extend(b.center - 0.5f * b.size, b.center + 0.5f * b.size);
@@ -343,8 +337,7 @@ void BookBase::Build(const LevelData& level) {
 	stageLeft = lo.x; stageRight = hi.x;
 	stageBack = lo.z; stageFront = hi.z;
 
-	// ---- 종이 면 높이: 바닥 발판(높이 2칸 이하) 아랫면 중 가장 넓게 깔린 높이 ----
-	//  기둥·벽(키 큰 블록)은 아랫면이 제각각이라 빼고 센다. 바닥 발판이 없으면 가장 낮은 윗면보다 1칸 아래
+	// 낮은 블록의 아랫면이 가장 넓게 깔린 높이를 책장 높이로 삼는다.
 	map<long, float> area;
 	float minTop = 1e9f;
 	for (const LevelBox& b : level.blocks) {
@@ -365,7 +358,7 @@ void BookBase::Build(const LevelData& level) {
 	pageBottom = pageTop - curveDrop - pageThickness;
 	coverBottom = pageBottom - coverThickness;
 
-	// ---- 종이 면 단면 (z, y): 뒤 끝 → 평평한 끝 → 사분 타원으로 둥글게 내려가 앞 끝(아래로 수직) ----
+	// 책장 앞 가장자리는 사분 타원으로 내려간다.
 	profile.push_back(vec2(backZ, pageTop));
 	profile.push_back(vec2(flatEnd, pageTop));
 	const int curveSteps = 8;
@@ -394,8 +387,7 @@ void BookBase::Build(const LevelData& level) {
 		else lowSpans.push_back(r);
 	}
 
-	// ---- 그림 ----
-	//  그림이 아직 없으면 기존 타일 그림을 색만 바꿔 쓴다(ArtAssets::BookTexture). 조명 대신 면마다 밝기(tint)를 조금씩 달리해 입체를 낸다
+	// 책 재질이 없으면 타일을 대신 쓰고 면마다 밝기를 달리한다.
 	Texture* pageTex = nullptr; vec4 pageTint;
 	Texture* edgeTex = nullptr; vec4 edgeTint;
 	Texture* coverTex = nullptr; vec4 coverTint;
@@ -407,7 +399,7 @@ void BookBase::Build(const LevelData& level) {
 	Texture* stitchTex = ArtAssets::BookStitch();
 	if (!pageTex || !edgeTex || !coverTex) return;
 
-	// theme 빛: 종이·책장·책상은 그림 색 그대로면 밤하늘 아래에서 낮처럼 밝아 보여 조금 푸르고 어둡게, 노을은 조금 따뜻하게
+	// 밤 무대는 푸르게, 노을 무대는 따뜻하게 물들인다.
 	vec3 themeLight(1.0f);
 	if (level.theme == "night") themeLight = vec3(0.84f, 0.86f, 0.96f);
 	else if (level.theme == "sunset") themeLight = vec3(1.0f, 0.93f, 0.88f);
@@ -427,11 +419,11 @@ void BookBase::Build(const LevelData& level) {
 	const int gTableFront = tableTex ? batch.AddGroup(TexId(tableTex), shade(tableTint, 0.80f), 0.0f, true) : -1;
 	const int gStitch = stitchTex ? batch.AddGroup(TexId(stitchTex), vec4(1.0f), 0.05f, false, true) : -1;
 
-	lowPage.groups = batch.groups; // 정점이 들어가기 전, 같은 그림 묶음 번호를 쓴다
+	lowPage.groups = batch.groups; // 두 묶음의 텍스처 번호를 맞춘다.
 	if (openPageY < pageTop) {
 		Texture* layers = ArtAssets::Optional("Textures/Tiles/layered_edge.png", false, GL_REPEAT, GL_CLAMP_TO_EDGE);
 		BuildFootings(footings, level, pageTop, openPageY, TexId(layers ? layers : edgeTex), themeLight);
-		// 뒤쪽 접힌 종이가 배경판 아랫선까지 닿아, 책이 내려가도 그 사이로 배경색이 새지 않는다.
+		// 뒷종이가 배경판 아래까지 닿아야 책을 내려도 틈이 보이지 않는다.
 		int hinge = footings.AddGroup(TexId(pageTex), pageTint * vec4(0.61f, 0.57f, 0.41f, 1), 0, false);
 		float lip = (pageTop - openPageY) / pageTile;
 		footings.Quad(hinge, vec3(x0, openPageY, backZ), vec3(x1, openPageY, backZ),
@@ -442,7 +434,7 @@ void BookBase::Build(const LevelData& level) {
 
 	const float yEdgeTop = profile.back().y;
 	const float T = pageTile;
-	// 한 x 구간의 종이 면과 둥근 테두리. 열린 책의 밑판은 모든 구간에서 한 높이다.
+	// 열린 책의 밑판은 어느 구간에서나 높이가 같다.
 	auto pageSurface = [&](PaperBatch& dest, float a, float b) {
 		for (size_t k = 0; k + 1 < profile.size(); ++k) {
 			vec2 p = profile[k], q = profile[k + 1];
@@ -450,7 +442,7 @@ void BookBase::Build(const LevelData& level) {
 				vec2(a / T, arc[k] / T), vec2(b / T, arc[k] / T), vec2(b / T, arc[k + 1] / T), vec2(a / T, arc[k + 1] / T));
 		}
 	};
-	// 수직 면 (z 고정) x a~b, y lo~hi. 단면 그림은 가로로 되풀이, 세로는 면 높이에 한 장
+	// 단면 텍스처는 가로로 반복하고 세로는 면 높이에 맞춘다.
 	auto frontFace = [&](PaperBatch& dest, int g, float z, float a, float b, float ylo, float yhi, float tile) {
 		if (yhi <= ylo + 1e-4f || b <= a) return;
 		dest.Quad(g, vec3(a, ylo, z), vec3(b, ylo, z), vec3(b, yhi, z), vec3(a, yhi, z),
@@ -483,11 +475,11 @@ void BookBase::Build(const LevelData& level) {
 	}
 	leaf(batch, cur, x1);
 
-	// 책 양 끝 (책장 단면)
+	// 책 양 끝의 단면
 	sideWall(x0);
 	sideWall(x1);
 
-	// 표지: 책장보다 coverLip만큼 넓은 판. 윗면 테두리(앞·양옆), 앞면, 양 옆면
+	// 책장 밖으로 나온 표지 가장자리
 	const float cx0 = x0 - coverLip, cx1 = x1 + coverLip, cz1 = frontZ + coverLip;
 	auto coverTop = [&](float a, float b, float za, float zb) {
 		batch.Quad(gCoverTop, vec3(a, pageBottom, za), vec3(b, pageBottom, za), vec3(b, pageBottom, zb), vec3(a, pageBottom, zb),
@@ -502,8 +494,7 @@ void BookBase::Build(const LevelData& level) {
 			vec2(backZ / coverTile, 0.0f), vec2(cz1 / coverTile, 0.0f), vec2(cz1 / coverTile, 1.0f), vec2(backZ / coverTile, 1.0f));
 	}
 
-	// 책상: 표지 아랫면 높이의 넓은 면 + 앞면. 뒤로는 가까운 배경판(backZ)까지만 깐다
-	//  (배경판은 깊이를 쓰지 않아서, 더 뒤까지 깔면 배경판 앞에 있어야 할 그림을 책상이 덮는다)
+	// 배경판이 깊이를 쓰지 않으므로 책상은 가장 가까운 배경판까지만 그린다.
 	if (gTableTop >= 0) {
 		const float tx0 = x0 - 80.0f, tx1 = x1 + 80.0f, tz1 = cz1 + 30.0f, tt = 3.0f;
 		batch.Quad(gTableTop, vec3(tx0, coverBottom, backZ), vec3(tx1, coverBottom, backZ), vec3(tx1, coverBottom, tz1), vec3(tx0, coverBottom, tz1),
@@ -513,7 +504,7 @@ void BookBase::Build(const LevelData& level) {
 			vec2(tx0 / tt, yLow / tt), vec2(tx1 / tt, yLow / tt), vec2(tx1 / tt, coverBottom / tt), vec2(tx0 / tt, coverBottom / tt));
 	}
 
-	// 실밥(점선): 둥근 가장자리를 따라 stitchDrop 높이에. 앞 끝까지 판 낮은 바닥은 끊는다. 면 위에 얹어 그린다(overlay)
+	// 실밥은 굽은 가장자리를 따르되 낮게 파인 구간에서 끊는다.
 	if (gStitch >= 0) {
 		float c = std::clamp(1.0f - stitchDrop, 0.0f, 1.0f);
 		float a = std::acos(c);
@@ -563,14 +554,11 @@ void BookBase::Render(Camera* activeCamera) {
 	if (c > 0.0f && openPageY < pageTop) footings.Draw(activeCamera, unfold);
 }
 
-// ======================================================================
-//  2. FootShadow
-// ======================================================================
 
 void FootShadow::Render(Camera* activeCamera) {
 	if (!activeCamera) return;
 	float c = CameraBlend(activeCamera);
-	if (c <= 0.001f) return;	// 2D에서는 그리지 않는다
+	if (c <= 0.001f) return;
 
 	if (!player) {
 		for (auto& obj : gameObject->ctx.Hierarchy) {
@@ -606,7 +594,7 @@ void FootShadow::Render(Camera* activeCamera) {
 
 	batch.groups.clear();
 	for (const Caster& cs : casters) {
-		// 발 아래 가장 높은 바닥: 발바닥(충돌 상자 바닥)과 겹치는 블록 윗면 중 발 높이 이하
+		// 발 아래에서 가장 높은 블록 윗면에 그림자를 놓는다.
 		vec3 f = cs.foot;
 		float floorY = -1e9f;
 		vec4 rect(0.0f);	// 바닥 윗면 범위 (xMin, zMin, xMax, zMax)
@@ -623,7 +611,7 @@ void FootShadow::Render(Camera* activeCamera) {
 		float alpha = maxAlpha * (1.0f - t) * c;
 		if (alpha < 0.005f) continue;
 		float size = cs.size * mix(1.0f, farScale, t);
-		float hx = 0.5f * size, hz = 0.5f * size * depthRatio;	// 바닥에 눕힌 그림 (x 가로, z 앞뒤)
+		float hx = 0.5f * size, hz = 0.5f * size * depthRatio;	// 그림자 크기는 바닥의 xz 평면 기준이다.
 
 		// 바닥 윗면 밖으로 나가는 부분은 잘라 낸다(UV도 같이)
 		float ax = std::max(f.x - hx, rect.x), bx = std::min(f.x + hx, rect.z);
@@ -631,7 +619,7 @@ void FootShadow::Render(Camera* activeCamera) {
 		if (ax >= bx || az >= bz) continue;
 		auto uv = [&](float x, float z) { return vec2((x - (f.x - hx)) / (2.0f * hx), (z - (f.z - hz)) / (2.0f * hz)); };
 
-		// 책 펼침: 그 물체(플레이어·책벌레)의 그림과 같은 눌림. 3D에 머물러 있으면 그대로다
+		// 그림자와 본체는 같은 깊이 배율로 펼친다.
 		mat4 m = ViewTransition::UnfoldMatrixFor(activeCamera, cs.obj, f.x - hx, f.x + hx);
 		auto P = [&](float x, float z) { return vec3(m * vec4(x, floorY, z, 1.0f)); };
 		int g = batch.AddGroup(tex, vec4(1.0f, 1.0f, 1.0f, alpha), 0.002f, false, true);
@@ -642,28 +630,23 @@ void FootShadow::Render(Camera* activeCamera) {
 	batch.Draw(activeCamera, mat4(1.0f));
 }
 
-// ======================================================================
-//  3. StageDecor
-// ======================================================================
 
 namespace {
-	// 장식 종류: 그림 파일 이름 앞부분, 장 수, 크기 배율
-	//  크기 = 그림 픽셀 / 400 (manifest: 400px = 1칸, world_size_cells는 투명 여백까지 넣은 캔버스) × 배율.
-	//  나무 캔버스 5.12칸(보이는 나무 약 3.6칸)은 플레이어(1.2칸)의 3배라 0.7배(보이는 높이 약 2.5칸)로 줄였다
+	// 장식의 월드 크기는 투명 여백을 포함한 원본 400픽셀을 한 칸으로 환산한다.
 	struct DecorKind { const char* prefix; int count; float scale; };
 	const DecorKind kDecorKinds[] = {
-		{ "tree_",   2, 0.70f },	// 0 나무
-		{ "bush_",   3, 1.15f },	// 1 수풀
-		{ "flower_", 3, 1.1f },	// 2 꽃 (캔버스 0.64칸, 보이는 높이 약 0.5칸)
-		{ "grass_",  2, 1.0f },	// 3 풀 (보이는 높이 약 0.45칸)
-		{ "rock_",   1, 0.6f },	// 4 돌 (캔버스 1.28칸 → 보이는 높이 약 0.4칸)
-		{ "mushroom_", 1, 1.12f }, // 5 접힌 종이버섯
+		{ "tree_",   2, 0.70f },
+		{ "bush_",   3, 1.15f },
+		{ "flower_", 3, 1.1f },
+		{ "grass_",  2, 1.0f },
+		{ "rock_",   1, 0.6f },
+		{ "mushroom_", 1, 1.12f },
 	};
 	constexpr int kKindCount = static_cast<int>(sizeof(kDecorKinds) / sizeof(kDecorKinds[0]));
 	const float kPixelsPerCell = 400.0f;
-	const float kFootPadPixels = 16.0f;	// 그림 아래 투명 여백(manifest notes "16 px bottom padding") → 이만큼 내려 발이 바닥에 닿게
-	const float kSolidWidth = 0.75f;	// 겹침 검사에 쓰는 가로 = 캔버스 가로 × 이 값 (캔버스 양옆은 투명 여백)
-	// 자리마다 종류 비율 (나무, 수풀, 꽃, 풀, 돌)
+	const float kFootPadPixels = 16.0f;	// 원본 그림 아래의 투명 여백(픽셀)
+	const float kSolidWidth = 0.75f;	// 겹침 검사에서 양옆의 투명 여백을 뺀다.
+	// 장식 종류별 배치 가중치
 	const float kBackEdgeWeights[kKindCount] = { 0.16f, 0.30f, 0.24f, 0.22f, 0.08f };	// 블록 윗면 뒤쪽 가장자리
 	const float kBehindNearWeights[kKindCount] = { 0.25f, 0.45f, 0.10f, 0.05f, 0.15f };	// 무대 바로 뒤 종이 면
 	const float kBehindFarWeights[kKindCount] = { 0.70f, 0.30f, 0.0f, 0.0f, 0.0f };		// 그 뒤
@@ -675,7 +658,7 @@ namespace {
 	const float kFlowers[kKindCount] = { 0.0f, 0.12f, 0.29f, 0.26f, 0.10f, 0.23f };
 }
 
-// 그림자가 받을 바닥 윗면을 레벨을 열 때 한 번 찾는다. 실제로 닿는 두 블록의 겹친 길이만 쓴다.
+// 그림자는 실제로 맞닿은 두 블록의 공통 모서리에만 생긴다.
 void StageDecor::BuildBlockShades(const LevelData& level) {
 	for (const LevelBox& block : level.blocks) {
 		Box box = CenterBox(block.center, block.size);
@@ -687,7 +670,7 @@ void StageDecor::BuildBlockShades(const LevelData& level) {
 			Box floor = CenterBox(support.center, support.size);
 			float y = floor.hi.y;
 			if (box.lo.y > y + 0.01f || box.hi.y <= y + 0.01f) continue;
-			// 가로 모서리(x)와 세로 모서리(z)를 같은 방법으로 자른다. 틈이나 구덩이 위로 번지지 않는다.
+			// x와 z 양쪽에서 모서리를 잘라 구덩이에 그림자가 뜨지 않게 한다.
 			for (int axis : { 0, 2 }) {
 				int along = 2 - axis;
 				float lo = std::max(box.lo[along], floor.lo[along]), hi = std::min(box.hi[along], floor.hi[along]);
@@ -720,7 +703,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 	BuildBlockShades(level);
 	if (folder.empty()) return;
 
-	// 그림: 종류마다 있는 파일만 (밉맵 + CLAMP_TO_EDGE. 화면에서 3배쯤 줄어 그려지므로 밉맵이 지글거림을 막는다)
+	// 멀리 있는 작은 장식이 깜빡이지 않도록 밉맵을 쓴다.
 	shadeGroup = batch.AddGroup(shadow, vec4(1, 1, 1, 0.98f), 0.003f, false, true);
 	Texture* tab = ArtAssets::Optional("Textures/Tiles/paper.png", false, GL_REPEAT, GL_REPEAT);
 	tabGroup = batch.AddGroup(TexId(tab), vec4(0.80f, 0.69f, 0.51f, 1), 0, true);
@@ -741,9 +724,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 	for (int k = 0; k < kKindCount; ++k) any = any || !arts[k].empty();
 	if (!any) return;
 
-	// ---- 피할 것 ----
-	//  solids: 장식이 파고들면 안 되는 상자 (블록, 움직이는 발판이 지나가는 범위)
-	//  marks : 가까이 두지 않을 소품 (x로 pad만큼 넓혀 높이가 겹치면 뺀다. 깊이는 보지 않는다 → 2D에서도 옆에 붙지 않는다)
+	// 발판의 이동 범위를 비우고, 2D에서도 소품 옆에 장식이 겹치지 않게 한다.
 	vector<Box> solids, marks;
 	for (const LevelBox& b : level.blocks) solids.push_back(CenterBox(b.center, b.size));
 	for (const LevelMover& m : level.movers) {
@@ -757,7 +738,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 	for (const LevelPoint& c : level.checkpoints) mark(c.position - vec3(0.4f, 0.0f, 0.1f), c.position + vec3(0.4f, 1.3f, 0.1f));
 	for (const LevelPoint& f : level.fragments) mark(f.position - vec3(0.6f, 0.0f, 0.2f), f.position + vec3(0.6f, 1.0f, 0.2f));
 	for (const LevelLamp& l : level.lamps) mark(l.position - vec3(0.3f, 0.0f, 0.1f), l.position + vec3(0.3f, 1.3f, 0.1f));
-	for (const LevelMover& m : level.movers) {	// 움직이는 발판: 2D에서 옆에 키 큰 장식이 붙어 어지럽지 않게
+	for (const LevelMover& m : level.movers) {
 		vec3 amp = abs(m.amplitude);
 		mark(m.center - 0.5f * m.size - amp, m.center + 0.5f * m.size + amp);
 	}
@@ -765,7 +746,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 
 	Rng rng{ Fnv1a(level.name.empty() ? level.file : level.name) };
 
-	// 한 자리에 한 장 놓아 본다. 놓으면 그 가로 폭, 못 놓으면 0
+	// 배치에 성공하면 장식의 폭을 돌려준다.
 	bool onPage = false, popUp = false;
 	float sizeScale = 1.0f;	// 자리마다 크기 배율 (무대 뒤 먼 줄은 크게)
 	auto tryPlace = [&](const float* weights, float left, float y, float z, float right) -> float {
@@ -776,7 +757,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 			const Art& art = arts[kind][rng.Next() % arts[kind].size()];
 			float h = art.height * sizeScale * rng.Range(0.88f, 1.12f);
 			float w = h * art.aspect;
-			float sw = w * kSolidWidth;		// 보이는 폭쯤
+			float sw = w * kSolidWidth;		// 투명 여백을 뺀 폭
 			float cx = left + 0.5f * sw;
 			if (cx + 0.5f * sw > right) return 0.0f;
 			float openY = onPage ? book.OpenPageY() : y;
@@ -800,7 +781,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 				}
 				if (me.lo.x < m.hi.x && me.hi.x > m.lo.x && me.lo.y < m.hi.y && me.hi.y > m.lo.y) ok = false;
 			}
-			// 3D에서 이 장식 뒤(더 안쪽)에 블록·발판·소품이 있고 장식 밑동보다 높이 솟아 있으면, 키 큰 장식은 그것을 가린다 → 낮은 것으로 바꿔 본다
+			// 뒤쪽 지형이나 소품을 가리는 자리에는 낮은 장식만 놓는다.
 			if (ok && h > 0.9f) {
 				auto behind = [&](const Box& o) {
 					return o.hi.z < z - 0.05f && o.lo.x < me.hi.x + 0.2f && o.hi.x > me.lo.x - 0.2f && o.hi.y > checkY + 0.3f && o.lo.y < checkY + h;
@@ -816,7 +797,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 		}
 		return 0.0f;
 	};
-	// x 줄 하나를 왼쪽부터 채운다. 놓은 뒤 gapMin~gapMax 띄우고, 못 놓으면 조금씩 옮겨 본다
+	// 한 줄씩 채우되 자리가 없으면 조금 옆에서 다시 시도한다.
 	auto fillRow = [&](const float* weights, float a, float b, float y, float z, float gapMin, float gapMax) {
 		float x = a + rng.Range(0.0f, gapMax);
 		while (x < b) {
@@ -827,8 +808,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 
 	const float pageTop = book.PageTop();
 
-	// (1) 블록 윗면 뒤쪽 가장자리: 바닥 발판(높이 2칸 이하, 벽 재질 아님) 중 깊이 3칸 이상, 뒤쪽 끝이 z -1.5보다 안쪽
-	//  깊이 5칸 이상인 바닥은 안쪽 줄이 3D 뒷길(벽·가시를 돌아가는 길)이라 뒤쪽 가장자리를 걸을 수 있다 → 낮은 것(꽃·풀·돌)만
+	// 넓은 발판의 뒷단은 3D 우회로이므로 낮은 꽃과 풀만 놓는다.
 	for (const LevelBox& b : level.blocks) {
 		vec3 lo = b.center - 0.5f * b.size, hi = b.center + 0.5f * b.size;
 		if (hi.y <= pageTop + 0.01f || b.size.y > 2.0f + 1e-3f || b.material == "Wall") continue;
@@ -836,8 +816,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 		fillRow(b.size.z >= 5.0f ? kLowWeights : kBackEdgeWeights, lo.x + 0.3f, hi.x - 0.3f, hi.y, lo.z + 0.3f, 0.6f, 2.2f);
 	}
 
-	// (2) 무대 뒤 종이 면: 가장 뒤 블록보다 1칸·3.2칸 뒤, 그리고 배경판 바로 앞(수풀 줄) 세 줄.
-	//  2D에서는 발판 뒤로 나무 윗부분만 보이고, 3D에서는 무대와 배경판 사이 빈 종이 면을 채운다(컨셉 03·05). 뒤 줄일수록 크게
+	// 무대와 배경판 사이에는 세 줄을 두고 뒷줄 장식일수록 크게 그린다.
 	onPage = true;
 	float bookBack = book.BackZ();
 	fillRow(kBehindNearWeights, book.BookLeft() + 1.0f, book.BookRight() - 1.0f, pageTop, book.StageBack() - 1.0f, 1.2f, 3.5f);
@@ -847,8 +826,7 @@ void StageDecor::Build(const LevelData& level, const BookBase& book, const strin
 	fillRow(kHedgeWeights, book.BookLeft() + 1.0f, book.BookRight() - 1.0f, pageTop, bookBack + 0.8f, 0.0f, 1.2f);
 	sizeScale = 1.0f;
 
-	// 3D 정원. 무대 양 끝의 책 여백까지 이어지되, 가까운 블록과 발판의 이동 범위 바깥에만 심는다.
-	// 깊이가 바뀌는 다리 사이도 건너야 할 공간이므로 좌우 5칸 안의 발판을 함께 본다.
+	// 다리 사이의 이동 경로를 비우려고 이웃 발판까지 살핀다.
 	popUp = true;
 	float left = book.BookLeft() + 0.6f, right = book.BookRight() - 0.6f;
 	auto gardenRow = [&](const float* weights, float depthOffset, bool front, float scale, float gap) {
@@ -932,7 +910,7 @@ void StageDecor::Render(Camera* activeCamera) {
 			if (c > 0.0f) {
 				float x = it.base.x;
 				float spread = hw * c;
-				// 발에 닿는 얕은 그림자와 작은 A자 종이 받침. 큰 나무만 받침을 내밀어 바닥을 가리지 않는다.
+				// 발밑에는 접촉 그림자를 깔고 큰 나무에만 A자 종이 받침을 단다.
 				float depth = std::min(1.3f * spread, 1.45f);
 				batch.Quad(shadeGroup, vec3(x - spread, ground, z - depth), vec3(x + spread, ground, z - depth),
 					vec3(x + spread, ground, z + depth), vec3(x - spread, ground, z + depth),
@@ -957,15 +935,12 @@ void StageDecor::Render(Camera* activeCamera) {
 	batch.Draw(activeCamera, common, 0.27f * (1.0f - c));
 }
 
-// ======================================================================
-//  4. FrontBushes
-// ======================================================================
 
 void FrontBushes::Render(Camera* activeCamera) {
 	if (!activeCamera || !book || !book->IsBuilt() || !strip || strip->height <= 0) return;
 	if (group < 0) group = batch.AddGroup(strip->id, vec4(1.0f), 0.3f, true);
 
-	// 2D 배치와 3D 배치를 카메라가 3D인 정도로 섞는다
+	// 카메라 각도에 맞춰 앞 수풀의 위치를 옮긴다.
 	float c = CameraBlend(activeCamera);
 	float bottom = mix(book->PageTop() - drop2D, book->OpenPageY(), c);
 	float z = mix(book->FrontZ() + front2D, book->StageFront() + inset3D, c);
@@ -988,6 +963,6 @@ void FrontBushes::Render(Camera* activeCamera) {
 	span(cur, book->BookRight(), bottom, height);
 	batch.Upload(true);
 
-	// 책과 같은 눌림 (Level의 UnfoldLayer, order 0)
+	// 책과 같은 순서로 펼친다.
 	batch.Draw(activeCamera, ViewTransition::UnfoldMatrixFor(activeCamera, gameObject, book->BookLeft(), book->BookRight()));
 }

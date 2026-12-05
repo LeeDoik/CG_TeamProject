@@ -48,7 +48,7 @@ namespace {
 	constexpr float hintRows = 2.0f;
 	constexpr float hintLineStep = hintSize * 1.25f;
 	constexpr float hintPaddingY = 19.0f;
-	// 두 줄 쪽지의 윗변을 기준으로 잡아 힌트가 바뀌거나 사라져도 게이지가 움직이지 않는다.
+	// 두 줄 쪽지의 윗변을 기준으로 게이지 높이를 고정한다.
 	constexpr float hintTop = 24.0f + 2 * hintPaddingY + hintRows * hintLineStep;
 	const vec2 gaugePanelSize(382, 68);
 	constexpr float gaugeBottom = hintTop + 8.0f;
@@ -58,7 +58,7 @@ namespace {
 	const vec4 cream(1.0f, 0.96f, 0.83f, 1.0f);
 	const vec4 rust(0.56f, 0.16f, 0.10f, 1.0f);
 
-	// lettering.png의 4 × 4 칸. 한글 글꼴을 설치하지 않은 PC에서도 같은 글자가 나온다.
+	// lettering.png는 4 × 4 글자판이다.
 	enum Caption { Start, Quit, Resume, Checkpoint, Title, Retry, Pause, GameOver, RetryHint,
 		Tutorial, Meadow, Cliffs, Night, Clear, Keys, Escape, HintSetting }; // HintSetting은 현재 값을 글꼴로 그린다.
 	struct Choice { MenuCommand command; Caption caption; };
@@ -91,7 +91,7 @@ namespace {
 	}
 	vec2 FramebufferSize() { return vec2(screenSize.width, screenSize.height); }
 
-	// 팀원이 만든 이미지·글자·게이지 쿼드를 같은 가상 종이(1920 × 1080)에 배치한다.
+	// UI는 1920 × 1080 가상 좌표에 배치한다.
 	void Picture(const mat4& proj, Texture* tex, vec2 center, vec2 size, vec4 tint = vec4(1),
 		vec4 uv = vec4(0, 0, 1, 1)) {
 		UIImage image(tex, center - size * 0.5f, size, tint);
@@ -214,7 +214,7 @@ MenuCommand GameScreens::Choose(MenuCommand command) {
 		return command;
 	}
 	if (command == MenuCommand::Checkpoint && health) health->ReturnToCheckpoint();
-	// 게임 오버 순간 PlayerHealth가 이미 RestartStage를 한 번 실행했다.
+	// 게임 오버를 띄울 때는 이미 RestartStage가 끝난 상태다.
 	if (command != MenuCommand::Title && command != MenuCommand::Quit) Show(GameScreen::Play);
 	return command;
 }
@@ -307,7 +307,7 @@ void GameScreens::FinishOpening(bool skipped) {
 	SetPhase(skipped ? PagePhase::Idle : PagePhase::FirstChapter);
 }
 
-// 책장을 걷은 뒤에는 월드가 진행되는 동안 UI 시계로 장 리본을 지운다.
+// 책장이 걷히면 월드를 재개하고 장 리본은 UI 시간에 맞춰 지운다.
 void GameScreens::AdvancePage(float deltaTime) {
 	if (screen == GameScreen::Title && phase == PagePhase::Idle) titleIdle += deltaTime;
 	if (phase == PagePhase::Idle || screen == GameScreen::Pause) return;
@@ -445,7 +445,7 @@ void GameScreens::MarkPlatformEdges(const AppContext& ctx, Camera& camera, vec4 
 		const vec2 a = pixel({box->minPos.x, box->maxPos.y, box->maxPos.z});
 		const vec2 b = pixel(box->maxPos);
 		if (a.y + scale < bottom || a.y - 3 * scale > top) continue;
-		// 아래쪽 키 설명도 발판 윗선을 가리지 않도록 넓은 쪽지 너비까지 표시한다.
+		// 조작 안내가 떠 있어도 착지할 모서리는 보이게 한다.
 		const float halfWidth = (a.y + scale < gaugeBottom * scale ? hintMaxWidth * 0.5f + 32 :
 			gaugePanelSize.x * 0.5f + gaugeShake) * scale;
 		const float left = std::max(a.x, mid - halfWidth), right = std::min(b.x, mid + halfWidth);
@@ -529,7 +529,7 @@ void GameScreens::UpdateHint(float deltaTime) {
 	}
 	if (!hintFont->atlasTextureID) return;
 	if (hintText != target) {
-		// 맞닿은 구간에서도 두 문장을 겹쳐 그리지 않고 지난 쪽지가 흐려진 뒤 바꾼다.
+		// 이웃한 힌트가 겹치면 앞 쪽지가 흐려진 뒤 다음 문장을 띄운다.
 		hintOpacity = std::max(0.0f, hintOpacity - deltaTime / 0.12f);
 		if (hintOpacity > 0.0f) return;
 		hintText = target;

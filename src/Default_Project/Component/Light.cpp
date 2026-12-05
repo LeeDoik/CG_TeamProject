@@ -25,7 +25,7 @@ Component* Light::CreateFromJson(Object* obj, const json& props, const map<strin
 	}
 
 	// Spotlight 및 감쇠 속성 로드
-	if (props.contains("radius")) light->radius = props["radius"];	// "constant"를 읽으면 radius만 쓴 JSON에서 없는 키를 읽게 된다
+	if (props.contains("radius")) light->radius = props["radius"];	// radius만 지정한 레벨도 있다.
 
 	if (props.contains("cutOff")) light->cutOff = props["cutOff"];
 	if (props.contains("outerCutOff")) light->outerCutOff = props["outerCutOff"];

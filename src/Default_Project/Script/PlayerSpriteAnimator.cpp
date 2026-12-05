@@ -33,7 +33,7 @@ void PlayerSpriteAnimator::Start() {
 		if (view) break;
 	}
 
-	// 9장 모두 같은 384×512 캔버스, 같은 발 위치(pivot), 모두 오른쪽을 본다
+	// 모든 동작 그림은 오른쪽을 보고 같은 발 피벗을 쓴다.
 	idleTex = LoadFrame("idle");
 	walkTex[0] = LoadFrame("walk_01");
 	walkTex[1] = LoadFrame("walk_02");
@@ -42,16 +42,13 @@ void PlayerSpriteAnimator::Start() {
 	jumpRiseTex = LoadFrame("jump_rise");
 	jumpFallTex = LoadFrame("jump_fall");
 	hurtTex = LoadFrame("hurt");	// 책벌레에 맞아 넉백 중일 때
-	clearTex = LoadFrame("clear");	// [연결 지점] 클리어 상태가 생기면 SetOverrideState(Clear)로 보여 준다
+	clearTex = LoadFrame("clear");	// 스테이지 클리어 동작
 
 	FitToManifest();
 	ApplyFrame();
 }
 
-// manifest.json의 공통 pivot을 발 기준점으로 쓰고, 그림 크기를 충돌 상자 높이에 맞춘다.
-//  - pivot_output_top_left: 384×512 그림 안 발 위치 (왼쪽 위 기준 픽셀)
-//  - content_rectangle의 윗변: 원본 그림 캔버스의 맨 위
-//  발(pivot)부터 캔버스 맨 위까지가 충돌 상자 높이(1.2칸)가 되게 한다. 머리 꼭대기는 그보다 조금 낮다.
+// 그림의 발에서 캔버스 윗변까지를 충돌 상자 높이에 맞춘다.
 void PlayerSpriteAnimator::FitToManifest() {
 	if (!sprite) return;
 
@@ -78,7 +75,7 @@ void PlayerSpriteAnimator::FitToManifest() {
 	}
 	else cout << "[PlayerSprite] manifest.json이 없어 기본 pivot(아래 가운데)을 씁니다." << endl;
 
-	// 픽셀 좌표(왼쪽 위 원점, 아래로 +y) → UV(왼쪽 아래 원점, 위로 +v). 그림은 뒤집지 않고 좌표만 바꾼다.
+	// 원본 픽셀은 왼쪽 위, UV는 왼쪽 아래가 원점이다.
 	sprite->pivot = vec2(pivotX / canvasW, 1.0f - pivotY / canvasH);
 
 	float colliderHeight = 1.2f;
@@ -114,8 +111,7 @@ void PlayerSpriteAnimator::Update(float deltaTime) {
 	sprite->TurnPaper(facingLeft, deltaTime);
 	if (changingView) return;	// 시점 전환 직전의 발동작은 유지한다
 
-	// 무적 중 깜빡임 (기획서 4.4 "1초 동안 무적"이 눈에 보이게): blinkInterval(0.1초)마다 반투명 ↔ 보통
-	//  그림 색에 곱하는 tint의 알파만 바꾼다. 무적이 끝나면 바로 보통(알파 1)으로 돌아온다.
+	// 무적 시간에는 그림의 알파를 주기적으로 낮춘다.
 	bool invincible = health && health->IsInvincible();
 	blinkTimer = invincible ? blinkTimer + deltaTime : 0.0f;
 	bool dim = invincible && static_cast<int>(blinkTimer / blinkInterval) % 2 == 0;
@@ -130,7 +126,7 @@ void PlayerSpriteAnimator::Update(float deltaTime) {
 	bool grounded = controller ? controller->IsGrounded() : true;
 	airTimer = grounded ? 0.0f : airTimer + deltaTime;
 
-	// 점프는 바로(위로 속도가 생기는 순간), 발판에서 떨어질 때는 airborneDelay 뒤에 공중으로 본다
+	// 점프는 즉시 표시하고 낙하는 짧은 접지 끊김을 걸러 낸 뒤 표시한다.
 	bool airborne = !grounded && (v.y > 0.0f || airTimer >= airborneDelay);
 	float horizontalSpeed = std::sqrt(v.x * v.x + v.z * v.z);	// 3D의 깊이 이동(W/S)도 걷기로 본다
 

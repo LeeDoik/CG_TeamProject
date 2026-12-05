@@ -1,6 +1,5 @@
 #version 330 core
-//종이 스프라이트(텍스처 사각형)용 프래그먼트 셰이더
-//straight alpha 그림을 GL_SRC_ALPHA / GL_ONE_MINUS_SRC_ALPHA로 섞는다 (블렌딩 설정은 SpriteRenderer)
+// 종이 그림은 straight alpha를 쓴다.
 
 in vec2 uv;
 
@@ -8,9 +7,7 @@ uniform sampler2D spriteTex;	//텍스처 유닛 0
 uniform vec4 tint;				//그림 색에 곱하는 색 (기본 흰색 = 그림 그대로)
 uniform float alphaCutoff;		//이보다 투명한 픽셀은 버린다
 
-//[아트 연결] 그림 안 일부 영역만 되풀이 (SpriteRenderer::uvRect = (u, v, 폭, 높이))
-//가로는 그 영역을 되풀이하고(fract), 세로는 한 번만 펼친다. 가시 그림의 좌우 투명 여백을 빼고 이어 붙일 때 쓴다
-//픽셀마다 fract를 해야 이음매에서 보간이 섞이지 않으므로 여기서 한다
+// 가시 띠는 투명 여백을 빼고 가로로 반복한다. 이음매가 어긋나지 않도록 픽셀마다 UV를 접는다.
 uniform vec4 uvRect;
 uniform bool useRect;
 uniform bool paperEdge;		// 종이를 옆에서 볼 때 그리는 단면
@@ -61,8 +58,7 @@ void main()
 	}
 	color *= tint;
 
-	//알파 테스트: 거의 투명한 픽셀은 색도 깊이도 쓰지 않는다.
-	//버리지 않으면 투명한 사각형 부분이 깊이 버퍼에 남아 뒤에 그려지는 물체를 가린다.
+	// 투명한 여백이 뒤의 물체를 가리지 않도록 깊이 쓰기 전에 버린다.
 	if (color.a < alphaCutoff) discard;
 
 	FragColor = color;

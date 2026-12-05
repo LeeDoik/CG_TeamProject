@@ -14,11 +14,9 @@ out vec3 drawnPos;
 out vec3 drawnNormal;
 out vec2 TexCoord;
 
-//[타일] 레벨 블록에 타일 텍스처를 월드 크기 기준으로 되풀이해 입힐 때 쓴다 (ArtAssets가 레벨 재질에만 켠다)
-//uvWorldTile이 0(기본)이면 쓰지 않고 TexCoord(메시 UV) 그대로 그린다.
-//메시는 Default_Cube.obj처럼 -1 ~ 1인 상자로 보고, model 행렬의 축 길이를 상자 크기의 절반으로 쓴다.
+// 로컬 범위가 -1~1인 상자이므로 모델 행렬의 축 길이가 각 축의 반크기다.
 uniform float uvWorldTile;
-out vec3 BoxPos;			//상자 안 위치(월드 칸): 왼쪽(x)·아래(y)·뒤(z) 모서리에서 잰 거리
+out vec3 BoxPos;			// 상자의 왼쪽 아래 뒤 모서리에서 잰 거리(칸)
 flat out vec3 BoxSize;		//상자 크기(월드 칸)
 flat out vec3 BoxNormal;	//물체 공간 법선. 어느 면인지 고를 때 쓴다
 
@@ -31,8 +29,7 @@ uniform mat4 view;
 //투영 변환 행렬
 uniform mat4 proj;
 
-//[Game] 책 펼침 연출 눌림 행렬 (ViewTransition::GetUnfoldMatrix). 그릴 위치에만 곱해 깊이(z)를 기준면 쪽으로 누른다.
-//방향광은 원래 model의 면 밝기를 유지하고, 점광원은 그려진 표면과 등불 사이의 거리를 쓴다.
+// 책의 깊이 압축은 화면에 그릴 위치에 적용한다. 점광원 거리도 이 위치에서 잰다.
 uniform mat4 unfold = mat4(1.0);
 
 uniform vec4 titleBounds; // 책 위에 보이는 반폭·반깊이, 솟는 높이 배율, 아래 절단면
@@ -49,7 +46,7 @@ vec4 mountTitleStage(vec4 world) {
 
 void main()
 {
-	//정점 위치에 월드, 눌림, 뷰, 투영 변환 행렬을 곱하여 최종 위치를 계산
+	// 책 펼침 행렬은 월드 변환 다음에 적용한다.
 	gl_Position = proj * view * unfold * model * vec4(vPos, 1.0f);
 	if (titleBounds.x > 0.0) gl_Position = proj * view * mountTitleStage(unfold * model * vec4(vPos,1.0));
 	out_Color = vColor;
@@ -66,7 +63,7 @@ void main()
 	//텍스처 좌표 전달
 	TexCoord = vTexCoord;
 
-	//[타일] 물체 배율 = model 행렬 각 축의 길이. 블록이 움직여도(움직이는 발판) 무늬가 블록에 붙어 있게 물체 기준으로 잰다
+	// 블록이 움직여도 무늬가 따라가도록 로컬 좌표에 월드 크기를 곱한다.
 	vec3 halfSize = vec3(length(model[0].xyz), length(model[1].xyz), length(model[2].xyz));
 	BoxSize = 2.0 * halfSize;
 	BoxPos = (vPos + 1.0) * halfSize;

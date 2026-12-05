@@ -11,7 +11,7 @@ extern map<string, Material*> materialChache;
 extern map<string, Texture*> textureChache;
 
 namespace {
-	// 바닥과 앞줄은 황갈색 골판지, 안쪽 줄은 밤색 골판지다. 넓은 면에서도 종이 섬유가 읽힐 크기로 반복한다.
+	// 앞줄과 뒷줄은 골판지 색으로 구분한다.
 	struct TileSpec {
 		const char* material;
 		const char* tile;
@@ -26,10 +26,7 @@ namespace {
 		{ "Mover",    "Textures/Tiles/mover_paper.png",    false, 1.0f },
 	};
 
-	// [비주얼 다듬기 2026-12-01] 지형 재질만: 종이 무광(Standard 셰이더 paperMatte·paperTone), 옆면 오림 테두리(borderTex)
-	//  무광 0.6: 빛 방향에 따른 명암을 40%만 남기고 고른 밝기 0.94 쪽으로 당긴다.
-	//  지금 방향광(Game_Scene.json, 위·앞·오른쪽에서)으로 앞면 밝기 배율이 0.65 → 0.83, 왼쪽 옆면 0.20 → 0.64, 윗면 1.07 → 0.99
-	//  (셰이더가 더하는 0.1배 빛까지 넣으면 앞면이 그림 색의 90% 이상). 면마다 밝기 차이가 남아 3D 입체는 그대로 보인다
+	// 지형은 면의 명암을 40% 남겨 종이 색과 깊이 차가 함께 보이게 한다.
 	const float kPaperMatte = 0.6f;
 	const float kPaperTone = 0.94f;
 	const float kBorderWidth = 0.19f;
@@ -38,8 +35,7 @@ namespace {
 
 	Material* moverMaterial = nullptr;
 
-	// 레벨 theme마다 쓸 그림 폴더 이름을 앞에서부터 (BackdropFolder·DecorFolder·FrontStrip이 같이 쓴다)
-	//  sunset은 그림이 없으면 가장 가까운 afternoon으로, night은 밝은 낮 그림이 어울리지 않아 대신하지 않는다
+	// 노을 그림이 없으면 오후 그림을 쓰고, 밤에는 낮 그림을 쓰지 않는다.
 	vector<string> ThemeCandidates(const string& theme) {
 		if (theme == "day" || theme == "morning") return { "morning" };
 		if (theme == "afternoon") return { "afternoon" };
@@ -48,7 +44,7 @@ namespace {
 		return {};
 	}
 
-	// [비주얼 다듬기] 책 그림 이름 → 파일·세로 감싸기, 없을 때 대신 쓸 타일 그림과 곱할 색
+	// 책 재질별 텍스처와 대체 타일
 	struct BookSpec {
 		const char* name;
 		const char* file;
@@ -82,8 +78,7 @@ Texture* Load(const string& file, bool sprite, GLint wrapS, GLint wrapT) {
 		return nullptr;
 	}
 
-	// 감싸기만 manifest 권장대로 바꾼다 (Texture 생성자는 Default = REPEAT, Sprite = CLAMP_TO_EDGE).
-	//  띠·배경은 가로 REPEAT, 세로 CLAMP_TO_EDGE: 세로로 되풀이하면 반대쪽 끝 줄이 가장자리에 번져 들어온다
+	// 띠와 배경은 가로로 반복하되 반대쪽 끝 색이 번지지 않도록 세로는 가장자리에 고정한다.
 	glBindTexture(GL_TEXTURE_2D, tex->id);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapS);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapT);
@@ -97,8 +92,7 @@ Texture* Sprite(const string& file) {
 	return Load("Sprites/" + file, true, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
 }
 
-// 배경은 manifest대로 밉맵 없이 GL_LINEAR. 2D·3D 모두 화면에서 1.3배 넘게 줄어드는 곳이 없어(LevelLoader 배경판 배치) 밉맵이 필요 없고,
-// 밉맵을 만들지 않으면 메모리가 1/3 줄고 읽는 시간도 짧다
+// 배경판은 축소 폭이 작아 밉맵 없이 선형 필터를 쓴다.
 Texture* Backdrop(const string& folder, const string& layer) {
 	return Load(folder + layer + ".png", true, GL_REPEAT, GL_CLAMP_TO_EDGE);
 }
@@ -124,7 +118,7 @@ void PreloadBackdrops() {
 	for (const char* theme : { "day", "afternoon", "sunset", "night" }) {
 		string folder = BackdropFolder(theme);
 		if (folder.empty()) continue;
-		for (const char* layer : { "sky", "far", "near" }) Backdrop(folder, layer);	// 이미 읽은 폴더는 캐시에서 바로 돌려준다
+		for (const char* layer : { "sky", "far", "near" }) Backdrop(folder, layer);	// 이미 읽은 그림은 캐시를 쓴다.
 	}
 }
 
@@ -144,10 +138,10 @@ void SetupTileMaterials() {
 		auto mat = materialChache.find(spec.material);
 		if (mat == materialChache.end() || mat->second == nullptr) continue;
 		Texture* tile = Load(spec.tile, false, GL_REPEAT, GL_REPEAT);
-		if (!tile) continue;	// 그림이 없으면 main.cpp의 임시 색 그대로
+		if (!tile) continue;	// 타일이 없으면 기본 재질 색을 쓴다.
 
 		Material* m = mat->second;
-		m->SetVec4("tColor", vec4(1.0f));	// 그림 색 그대로 (임시 색을 곱하지 않는다)
+		m->SetVec4("tColor", vec4(1.0f));	// 원본 그림 색을 쓴다.
 		m->SetTexture("mainTex", tile);
 		m->SetFloat("uvWorldTile", spec.tileWorld);
 		if (spec.grassTop && felt) {
@@ -182,8 +176,7 @@ void SetupTileMaterials() {
 	moverMaterial = materialChache["Mover"];
 	if (!HasTile(moverMaterial)) moverMaterial = nullptr;
 
-	// uniform 값은 재질이 아니라 셰이더 프로그램에 남는다. Material::Use는 자기가 가진 uniform만 다시 보내므로,
-	// 띠가 없는 재질(Wall 등)이 앞서 그린 재질(Paper)의 띠 높이를 그대로 물려받지 않게 Standard 재질 모두에 켜고 끄는 값(띠·테두리 폭, 무광)을 적어 둔다.
+	// uniform은 프로그램에 남으므로 띠가 없는 재질도 폭을 0으로 보내야 한다.
 	for (auto& [name, m] : materialChache) {
 		if (m == nullptr || m->shaderProgram != it->second) continue;
 		if (m->floatUniforms.find("uvWorldTile") == m->floatUniforms.end()) m->SetFloat("uvWorldTile", 0.0f);
@@ -224,8 +217,7 @@ Material* MoverMaterial() {
 }
 
 string BackdropFolder(const string& theme) {
-	// theme마다 쓸 폴더를 앞에서부터 찾는다. 폴더(그 안 sky.png)가 아직 없으면 다음 후보, 다 없으면 ""(배경판 없이 책장 크림색)
-	//  sunset은 그림이 없으면 가장 가까운 afternoon으로, night은 밝은 낮 하늘이 어울리지 않아 배경 없이 둔다
+	// sky.png가 있는 첫 후보를 배경 폴더로 쓴다. 없으면 배경판을 생략한다.
 	for (const string& name : ThemeCandidates(theme)) {
 		string folder = "Backgrounds/" + name + "/";
 		if (ifstream("Assets/" + folder + "sky.png").good()) return folder;
@@ -233,7 +225,6 @@ string BackdropFolder(const string& theme) {
 	return "";
 }
 
-// ---------------- [비주얼 다듬기] 책 무대 그림 ----------------
 
 bool Exists(const string& file) {
 	return ifstream("Assets/" + file).good();
@@ -251,7 +242,7 @@ void BookTexture(const string& name, Texture*& texture, glm::vec4& tint) {
 	tint = glm::vec4(1.0f);
 	for (const BookSpec& spec : kBookSpecs) {
 		if (name != spec.name) continue;
-		// 종이·책상은 넓게 비스듬히 보이므로 밉맵(Texture::Default). 단면 띠는 세로로 한 장이라 세로 CLAMP_TO_EDGE
+		// 비스듬히 보이는 책과 책상에는 밉맵을 쓰고 단면 띠는 세로 가장자리에 고정한다.
 		texture = Optional(spec.file, false, GL_REPEAT, spec.wrapT);
 		if (!texture) {
 			texture = Optional(spec.fallback, false, GL_REPEAT, GL_REPEAT);

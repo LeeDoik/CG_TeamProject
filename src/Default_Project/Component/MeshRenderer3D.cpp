@@ -67,8 +67,7 @@ namespace {
 		return cache.emplace(program, entry).first->second;
 	}
 
-	//[Game] 메시 상자(로컬 minPos~maxPos)가 월드에서 차지하는 x 범위. 책 펼침 순서(플레이어에서 가까운 것부터)에 쓴다
-	//  중심의 x ± 반폭. 반폭은 회전·크기가 들어간 행렬의 x 줄 절댓값과 상자 반 크기를 곱해 더한다(축 정렬 상자 공식)
+	// 회전한 메시의 월드 x 반폭은 행렬의 x행 절댓값과 로컬 반크기의 내적이다.
 	void WorldXRange(const mat4& M, vec3 lo, vec3 hi, float& xMin, float& xMax) {
 		vec3 half = (hi - lo) * 0.5f;
 		float centerX = (M * vec4((lo + hi) * 0.5f, 1.0f)).x;
@@ -91,14 +90,12 @@ void MeshRenderer3D::Render(Camera* activeCamera) {
 	Transform* transform = gameObject->GetComponent<Transform>();
 	const auto& lights = gameObject->ctx.lights;
 
-	//[Game] 책 펼침 연출: 그릴 위치에만 곱하는 눌림 행렬(깊이 z만 누른다). Transform·충돌 상자는 그대로다
+	// 깊이 압축은 렌더 행렬에만 적용한다.
 	float xMin, xMax;
 	WorldXRange(transform->worldMatrix, mesh->minPos, mesh->maxPos, xMin, xMax);
 	mat4 unfold = ViewTransition::UnfoldMatrixFor(activeCamera, gameObject, xMin, xMax);
 
-	//[벽 반투명] alpha < 1(카메라를 가리는 블록, WallFade가 정함)이면 뒤가 비쳐 보이게 섞어 그린다
-	//  셰이더 출력 색(퐁 조명 결과)은 그대로 두고, 섞는 비율만 상수 알파(glBlendColor)로 준다: 화면 = 블록 색 × alpha + 뒤 색 × (1 - alpha)
-	//  깊이는 쓰지 않는다. DrawScene이 불투명 물체·스프라이트를 다 그린 뒤에 카메라에서 먼 것부터 이 블록들을 부른다
+	// 반투명 벽은 깊이 쓰기를 끄고 상수 알파로 뒤의 장면과 섞는다.
 	const bool faded = alpha < 1.0f;
 	if (faded) {
 		glEnable(GL_BLEND);
@@ -147,7 +144,7 @@ void MeshRenderer3D::Render(Camera* activeCamera) {
 
 				vec3 lightPos = vec3(lightTr->worldMatrix[3]);
 				if (sceneLight->lightType == LightType::Point) {
-					// 책을 눌러도 x는 그대로다. 반경이 메시의 x 범위에 닿지 않으면 배열 한 칸도 쓰지 않는다.
+					// 등불 반경이 메시의 x 범위에 닿을 때만 조명 배열에 넣는다.
 					float r = sceneLight->radius;
 					if (r <= 0.0f || sceneLight->intensity <= 0.0f || lightPos.x + r < xMin || lightPos.x - r > xMax) continue;
 					float half = sceneLight->unfoldHalfWidth;

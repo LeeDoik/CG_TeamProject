@@ -35,8 +35,8 @@ map<string, Texture*> textureChache;
 map<string, Font*> fontChache;
 
 int main(int argc, char** argv) {
-	// --level stage2 / stage2.txt / Levels/stage2.txt 로 원하는 장을 바로 열 수 있다.
-	// Release에 함께 복사한 데모 실행 파일은 자막을 끈 상태로 연다.
+	// --level은 장 이름이나 레벨 파일 경로를 받는다.
+	// 데모 실행 파일은 자막을 끄고 시작한다.
 	bool hintsEnabled = _wcsicmp(std::filesystem::path(argv[0]).stem().c_str(), L"PopupBook-Demo") != 0;
 	string requestedLevel;
 	for (int i = 1; i < argc; ++i) {
@@ -62,7 +62,7 @@ int main(int argc, char** argv) {
 	glfwWindowHint(GLFW_STENCIL_BITS, 8);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-	//윈도우 생성. 제목 "팝업북"은 UTF-8 바이트로 적는다(이 파일은 CP949라 한글을 그대로 쓰면 제목이 깨진다)
+	// GLFW 창 제목은 UTF-8 바이트로 넘긴다.
 	GLFWwindow* window = glfwCreateWindow(screenSize.width, screenSize.height, "\xED\x8C\x9D\xEC\x97\x85\xEB\xB6\x81", nullptr, nullptr);
 	if (!window) {
 		cerr << "윈도우 생성 실패" << endl;
@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
 	make_fragmentShaders(fragmentShaders, "UI_fragment.glsl");
 	make_shaderProgram("UI", shaders, vertexShaders["UI_vertex.glsl"], fragmentShaders["UI_fragment.glsl"]);
 
-	//[Sprite] 종이 스프라이트(텍스처 사각형)용. SpriteRenderer가 쓴다
+	// 종이 스프라이트용 셰이더
 	make_vertexShaders(vertexShaders, "Sprite_vertex.glsl");
 	make_fragmentShaders(fragmentShaders, "Sprite_fragment.glsl");
 	make_shaderProgram("Sprite", shaders, vertexShaders["Sprite_vertex.glsl"], fragmentShaders["Sprite_fragment.glsl"]);
@@ -125,7 +125,7 @@ int main(int argc, char** argv) {
 	meshChache["Cube"] = new Mesh("Default_Cube.obj");
 
 	//Texture 데이터
-	//캐릭터 그림은 Texture::Sprite로 읽는다(밉맵 없는 GL_LINEAR·CLAMP_TO_EDGE). 밉맵을 쓰면 크게 줄여 그릴 때 윤곽이 뭉개진다
+	// 캐릭터 그림은 윤곽이 뭉개지지 않게 밉맵 없이 읽는다.
 	textureChache["idle"] = new Texture("Characters/PaperChild/paper_child_idle_right.png", Texture::Sprite);
 	textureChache["walk_01"] = new Texture("Characters/PaperChild/paper_child_walk_01_right.png", Texture::Sprite);
 	textureChache["walk_02"] = new Texture("Characters/PaperChild/paper_child_walk_02_right.png", Texture::Sprite);
@@ -151,7 +151,7 @@ int main(int argc, char** argv) {
 	materialChache["Orange"] = orange;
 	materialChache["Purple"] = purple;
 
-	//[Level] 기획서 5.3의 레벨 재질 (레벨 파일 block·mover의 재질 이름). 그림이 정해질 때까지 쓰는 임시 색
+	// 레벨에 쓰는 기본 재질
 	Material* paper = new Material(shaders["Standard"]);
 	paper->SetVec4("tColor", vec4(0.80f, 0.72f, 0.56f, 1.0f));		//종이 발판(기본 재질)
 	Material* card = new Material(shaders["Standard"]);
@@ -165,8 +165,7 @@ int main(int argc, char** argv) {
 	materialChache["CardDark"] = cardDark;
 	materialChache["Wall"] = wall;
 
-	//[아트] 레벨 재질에 타일 그림(Assets/Textures/Tiles)을 입히고 움직이는 발판 재질(Mover)을 만든다. 위 임시 색은 그림이 없을 때만 쓰인다
-	//배경판 그림(Assets/Backgrounds)도 여기서 미리 읽는다(레벨이 바뀔 때 멈추지 않게)
+	// 타일이 없으면 기본 재질 색을 쓴다. 배경 그림도 첫 장을 열기 전에 읽는다.
 	ArtAssets::Setup();
 	Audio::Init();
 
@@ -226,7 +225,7 @@ int main(int argc, char** argv) {
 			presentation.ToggleFullscreen(window);
 			glfwGetFramebufferSize(window, &screenSize.width, &screenSize.height);
 		}
-		// 장 바로 가기는 --level과 같은 새 연습 장면으로 연다. 메뉴나 책장 넘김 중에도 쓸 수 있다.
+		// 메뉴나 전환 중에도 연습할 장을 바로 열 수 있다.
 		constexpr std::array<const char*, 4> chapters = {
 			"Levels/tutorial.txt", "Levels/stage1.txt", "Levels/stage2.txt", "Levels/stage3.txt"
 		};
@@ -237,7 +236,7 @@ int main(int argc, char** argv) {
 		const MenuCommand command = jump ? MenuCommand::None : screens->HandleInput(ctx.inputManager);
 		if (command == MenuCommand::Quit) break;
 		if (jump || command == MenuCommand::Title) {
-			// 새 책은 첫 장부터 시작한다. 지난 장의 포인터 목록도 함께 비운다.
+			// 첫 장을 다시 열기 전에 지난 장의 참조를 비운다.
 			InputManager held = std::move(ctx.inputManager);
 			ctx = AppContext{};
 			ctx.inputManager = std::move(held);
@@ -250,7 +249,7 @@ int main(int argc, char** argv) {
 		}
 		screens->AdvancePage(static_cast<float>(ctx.deltaTime));
 		if (screens->RunsWorld()) {
-			// 새 장을 초기화하는 틱에는 메뉴에서 누르고 있던 이동·점프가 전달되지 않는다.
+			// 장을 여는 프레임에는 메뉴 입력이 플레이어에게 전달되지 않는다.
 			std::optional<InputManager> heldInput;
 			if (screens->IsPrimingPage()) heldInput.emplace(std::exchange(ctx.inputManager, InputManager{}));
 			ctx.time += ctx.deltaTime;
@@ -344,7 +343,7 @@ void StepWorld(AppContext& ctx, ColliderManager& colliderManager)
 		ctx.pendingCollisionObjects.clear();
 	}
 
-	// UI 부품도 Start에서 등록을 신청하므로 같은 프레임 끝에 그리기 목록으로 옮긴다.
+	// Start 중 등록한 UI도 이번 프레임에 그린다.
 	ctx.uiComponents.insert(ctx.uiComponents.end(), ctx.pendingUIComponents.begin(), ctx.pendingUIComponents.end());
 	ctx.pendingUIComponents.clear();
 
@@ -429,15 +428,11 @@ static void DrawWorld(AppContext* ctx, bool preserveBook)
 			return false;
 		});
 
-	//[Sprite] 반투명 종이 스프라이트(SpriteRenderer)는 불투명 물체를 다 그린 뒤에 그린다.
-	//먼저 그리면 가장자리 반투명 픽셀이 깊이를 써서 나중에 그리는 뒤쪽 물체가 그 자리에 안 그려진다.
-	//각 묶음 안에서는 위의 Z 순서를 그대로 유지한다.
+	// 종이 가장자리가 뒤의 물체를 가리지 않도록 불투명 물체부터 그린다.
 	stable_partition(renderQueue.begin(), renderQueue.end(),
 		[](Object* obj) { return obj->GetComponent<SpriteRenderer>() == nullptr; });
 
-	//[벽 반투명] 3D에서 카메라를 가리는 블록(MeshRenderer3D::alpha < 1, Script/WallFade가 정한다)은 따로 빼 두었다가
-	//스프라이트까지 다 그린 뒤에 그린다. 반투명 블록은 깊이를 쓰지 않아서, 먼저 그리면 그 뒤에 있는 캐릭터·책벌레가 블록 위에 덮어 그려진다.
-	//가리는 블록이 없으면(2D에서는 언제나) 빼는 것이 없어 그리는 순서가 전과 같다.
+	// 가리는 벽은 스프라이트를 그릴 때까지 따로 모아 둔다.
 	auto fadedBegin = stable_partition(renderQueue.begin(), renderQueue.end(),
 		[](Object* obj) {
 			MeshRenderer3D* mr = obj->GetComponent<MeshRenderer3D>();
@@ -486,8 +481,7 @@ static void DrawWorld(AppContext* ctx, bool preserveBook)
 		glDisable(GL_STENCIL_TEST);
 		//GameScreens::MarkPlatformEdges(*ctx, *cam, vec4(vpX, vpY, vpW, vpH));
 
-		//[벽 반투명] 반투명 블록은 카메라에서 먼 것부터 그린다(먼 것이 먼저 깔려야 가까운 것이 그 위에 섞인다).
-		//깊이 쓰기 끄기와 섞기는 MeshRenderer3D::Render가 alpha를 보고 한다
+		// 깊이 쓰기를 끈 반투명 벽은 카메라에서 먼 순서로 섞는다.
 		if (!fadedQueue.empty()) {
 			Transform* camTr = cam->gameObject->GetComponent<Transform>();
 			vec3 eye = camTr ? camTr->worldPosition : vec3(0.0f);
@@ -515,8 +509,7 @@ void DrawScene(GLFWwindow* window, GameScreens& screens)
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 		screens.DrawTitleBook(screenSize.width / static_cast<float>(screenSize.height));
 		if (screens.ShowsTitleStage()) {
-			// 카메라가 종이 가장자리를 지날 때만 같은 시점의 두 그림을 겹친다.
-			// 책상과 무대 아래 장식이 서로를 자르지 않는다. 월드는 한 번도 더 갱신하지 않는다.
+			// 카메라가 종이 가장자리를 지날 때만 같은 프레임의 두 시점을 겹친다.
 			const float opacity = screens.BookOpacity();
 			if (opacity > 0.0f) {
 				DrawWorld(ctx, true);

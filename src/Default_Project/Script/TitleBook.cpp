@@ -50,7 +50,7 @@ std::vector<Vertex> Plate() {
 
 mat4 Slab(vec3 center, vec3 size) { return scale(translate(mat4(1), center), size); }
 
-// 축은 책등을 따라가는 +z. 양의 각도로 오른쪽 끝이 먼저 들려 왼쪽으로 넘어간다.
+// 표지와 속지는 책등의 +z축을 중심으로 시간차를 두고 펼친다.
 mat4 AroundSpine(vec3 hinge, float angle) {
 	return translate(mat4(1), hinge) * rotate(mat4(1), angle, vec3(0, 0, 1)) * translate(mat4(1), -hinge);
 }
@@ -103,7 +103,7 @@ TitleBook::Framing TitleBook::Frame(float time, float idle, float aspect) {
 	float yaw = radians(mix(-16.0f + 0.65f * breathe, -6.0f, pan));
 	float fit = (16.0f / 9.0f) / aspect;
 	vec3 focus = mix(vec3(4.85f, -0.90f, 0.70f), vec3(0.0f, 0.65f, 0.0f), pan);
-	// 앞표지부터 마지막 속지까지, 세로로 선 모서리가 렌즈 안에 머물도록 높이와 화각을 잠시 넓힌다.
+	// 책장이 세로로 서도 모서리가 잘리지 않도록 카메라 높이와 화각을 넓힌다.
 	const float lift = smoothstep(0.18f, 0.62f, time) * (1.0f - smoothstep(1.40f, 1.82f, time));
 	focus.y += 2.10f * lift;
 	return {focus,
@@ -153,7 +153,7 @@ void TitleBook::SetStageBounds(float time) const {
 	const float rise = smoothstep(stageStart, 1.88f, time);
 	// 하늘판이 원래 z로 물러나는 동안 뒤 절단면도 함께 물린다.
 	const float backDepth = mix(39.0f, 6.12f, Tableau(time));
-	// 실제 레벨의 첫 구간만 제본된 종이 위에 얹는다. 입장 후의 월드 패스는 가장자리를 자르지 않는다.
+	// 타이틀 책 위에 올릴 때만 첫 구간의 지형을 잘라 그린다.
 	for (int i = 0; i < 2; ++i) {
 		glUseProgram(stagePrograms[i]);
 		glUniform4f(boundsLoc[i], 9.45f, backDepth, mix(0.008f, 1.0f, rise), pageY - 0.03f);

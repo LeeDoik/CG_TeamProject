@@ -8,15 +8,13 @@
 #include <cmath>
 
 namespace {
-	// 선분 p0 → p1이 상자(lo ~ hi)를 지나는지 (슬랩 방법)
-	//  선분 위의 점 = p0 + (p1 - p0)·t (t = 0 ~ 1). x·y·z 축마다 그 점이 상자 두께(lo ~ hi) 안에 있는 t 구간을 구하고,
-	//  세 구간이 모두 겹치는 t가 있으면 선분이 상자 안을 지난다.
+	// 슬랩 검사에서 세 축의 진입·이탈 구간이 선분 안에서 겹치면 상자를 지난다.
 	bool SegmentHitsBox(vec3 p0, vec3 p1, vec3 lo, vec3 hi) {
 		vec3 d = p1 - p0;
 		float tEnter = 0.0f, tExit = 1.0f;
 		for (int i = 0; i < 3; ++i) {
 			if (std::abs(d[i]) < 1e-6f) {
-				// 이 축과 나란한 선분: 두께 밖에 있으면 절대 안 지난다
+				// 이 축의 변위가 0이면 시작점이 슬랩 안에 있어야 한다.
 				if (p0[i] < lo[i] || p0[i] > hi[i]) return false;
 				continue;
 			}
@@ -42,12 +40,10 @@ void WallFade::Update(float deltaTime) {
 	Transform* camTr = gameObject->GetComponent<Transform>();
 	if (!body || !camTr) return;
 
-	// 카메라가 얼마나 3D인지 (0 = 2D 정면, 1 = 3D). 2D(0)에서는 검사하지 않고 모두 돌아온다(알파도 1)
+	// 정면 2D에서는 블록을 불투명하게 둔다.
 	float c = view ? view->GetCameraBlend() : 1.0f;
 
-	// 선분의 한쪽 끝 = 카메라 자리, 다른 끝 = 플레이어 몸 다섯 점(충돌 상자 깊이 가운데 = 그림이 서 있는 면)
-	//  가운데 세로줄의 발·가운데·머리 + 가운데 높이의 왼쪽·오른쪽 끝. 양 끝이 있어야 벽 옆면 뒤로 몸이 반쯤 들어갈 때부터 흐려진다
-	//  ViewTransition이 같은 오브젝트에서 먼저 Update하므로 이번 프레임 카메라 자리다
+	// 카메라에서 발, 중심, 머리와 몸 양옆으로 선분을 쏴 반쯤 가린 벽도 찾는다.
 	vec3 eye = camTr->worldPosition;
 	vec3 lo = body->minPos, hi = body->maxPos;
 	float cx = 0.5f * (lo.x + hi.x), cy = 0.5f * (lo.y + hi.y), cz = 0.5f * (lo.z + hi.z);
@@ -60,12 +56,12 @@ void WallFade::Update(float deltaTime) {
 	};
 
 	float step = (fadeTime > 0.0f) ? deltaTime / fadeTime : 1.0f;
-	unordered_map<unsigned int, float> next;	// 이번 프레임에 남은 블록만 옮겨 담는다 (레벨이 바뀌어 지워진 블록 값은 버려진다)
+	unordered_map<unsigned int, float> next;	// 현재 장에 남은 블록의 값만 이어받는다.
 
 	for (auto& obj : gameObject->ctx.Hierarchy) {
 		if (!obj->isValid) continue;
 
-		// 지형 블록만: 보이는 메시 + 막는 충돌 상자. 가시·책벌레·깃발·조각(트리거)과 플레이어(메시 없음)는 건드리지 않는다
+		// 메시와 고체 충돌 상자가 함께 있는 지형만 흐리게 한다.
 		MeshRenderer3D* mr = obj->GetComponent<MeshRenderer3D>();
 		if (!mr || !mr->isValid) continue;
 		BoxCollider* box = obj->GetComponent<BoxCollider>();

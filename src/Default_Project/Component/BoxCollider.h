@@ -6,7 +6,7 @@ using namespace glm;
 
 class BoxCollider : public Collider {
 private:
-	Transform* tr = nullptr;	// Start 전에 Transform을 옮겨도(LevelLoader::PlacePlayer) RecalculateCollision이 쓰레기 포인터를 쓰지 않게
+	Transform* tr = nullptr;	// Start 전에도 플레이어 배치로 충돌 상자를 다시 계산할 수 있다.
 
 public:
 	vec3 center;

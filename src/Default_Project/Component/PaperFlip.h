@@ -1,8 +1,7 @@
 ﻿#pragma once
 #include <gl/glm/glm.hpp>
 
-// 오른쪽(0초)과 왼쪽(0.20초) 사이에서 시간을 앞뒤로 움직인다.
-// 도중에 방향을 바꾸면 지금 그린 각도에서 같은 경로를 되짚는다.
+// 종이가 도는 중에 방향을 바꾸면 현재 각도에서 거꾸로 돌아간다.
 class PaperFlip {
 public:
 	void Update(bool faceLeft, float deltaTime) {

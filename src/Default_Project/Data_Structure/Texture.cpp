@@ -12,9 +12,7 @@
 #include <cstring>
 
 namespace {
-	// 투명 텍셀(알파 0)의 RGB를 가장 가까운 불투명 텍셀 색으로 채운다 (alpha bleeding).
-	//  PNG의 투명 부분 RGB가 검정(0,0,0)이라 GL_LINEAR 보간·밉맵 축소가 가장자리에 검정을 섞어 테두리가 어두워진다.
-	//  알파는 그대로 두므로 투명한 곳은 여전히 안 보인다. 밉맵 단계가 커져도 되게 투명 영역 전체를 채운다(BFS, 한 번만 훑음).
+	// 선형 보간 때 검은 테두리가 생기지 않도록 투명 텍셀의 RGB를 이웃 색으로 채운다.
 	void BleedTransparentColor(unsigned char* rgba, int width, int height) {
 		const int n = width * height;
 		std::vector<unsigned char> filled(n, 0);
@@ -42,7 +40,7 @@ Texture::Texture(const std::string& filePath, Usage usage) : path(filePath) {
 	unsigned char* data = stbi_load(("Assets/" + filePath).c_str(), &width, &height, &channels, 0);
 
 	if (data) {
-		if (channels == 4) BleedTransparentColor(data, width, height);	// 스프라이트·UI 그림 가장자리가 어두워지지 않게 (9bb2092까지 있던 처리)
+		if (channels == 4) BleedTransparentColor(data, width, height);
 		GLenum internalFormat = GL_RGBA8;
 		GLenum dataFormat = GL_RGBA;
 
@@ -65,8 +63,7 @@ Texture::Texture(const std::string& filePath, Usage usage) : path(filePath) {
 		// 가로 크기가 4의 배수가 아닌 RGB/단일 채널 이미지도 안전하게 업로드
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
-		// Sprite는 9bb2092까지처럼 밉맵 없이 GL_LINEAR·CLAMP_TO_EDGE로 올린다.
-		//  384×512 캐릭터 그림을 화면에서 100px 남짓으로 줄여 그리면 밉맵 단계가 섞여 눈·단추·종이 질감이 뭉개진다.
+		// 스프라이트는 줄여 그려도 가는 선이 남도록 밉맵 없이 샘플링한다.
 		const bool sprite = (usage == Sprite);
 		const GLint wrap = sprite ? GL_CLAMP_TO_EDGE : GL_REPEAT;
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
@@ -75,7 +72,7 @@ Texture::Texture(const std::string& filePath, Usage usage) : path(filePath) {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
 		glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, dataFormat, GL_UNSIGNED_BYTE, data);
-		if (!sprite) glGenerateMipmap(GL_TEXTURE_2D);	// Sprite는 밉맵을 쓰지 않으므로 만들지 않는다
+		if (!sprite) glGenerateMipmap(GL_TEXTURE_2D);
 
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 		glBindTexture(GL_TEXTURE_2D, 0);

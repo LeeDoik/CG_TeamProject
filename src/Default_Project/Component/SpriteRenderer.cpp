@@ -69,9 +69,7 @@ mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 	vec3 anchor = GetAnchor() + offset;
 	vec2 p = MirrorUV() ? vec2(1.0f - pivot.x, pivot.y) : pivot;
 
-	// 책 펼침 연출(ViewTransition::GetUnfoldMatrix): 메시와 같은 규칙으로 서 있는 자리(anchor)의 깊이를 누른다.
-	//  플레이어가 선 깊이가 기준면이므로 플레이어의 발은 같은 자리에 남는다.
-	//  그리는 위치만 바뀌고 GetAnchor(충돌 상자 바닥)는 그대로다.
+	// 발 위치를 기준으로 메시와 같은 비율로 깊이를 누른다.
 	float halfWidth = 0.5f * worldSize.x;
 	mat4 unfold = ViewTransition::UnfoldMatrixFor(activeCamera, gameObject, anchor.x - halfWidth, anchor.x + halfWidth);
 	anchor = vec3(unfold * vec4(anchor, 1.0f));
@@ -90,23 +88,15 @@ mat4 SpriteRenderer::GetModelMatrix(Camera* activeCamera) {
 		}
 	}
 
-	// 정점에는 오른쪽부터 적용된다. 발 기준으로 옮기고 크기를 맞춘 뒤 그 발을 지나는 y축으로 돌린다.
+	// 발을 원점에 맞춘 뒤 크기를 바꾸고 발을 지나는 세로축으로 돌린다.
 	if (paperFlip) model = rotate(model, paperFlip->Angle(), vec3(0.0f, 1.0f, 0.0f));
 	model = scale(model, vec3(worldSize, 1.0f));
 	model = translate(model, vec3(-p, 0.0f));
 	return model;
 }
 
-// 2D에서는 그림이 앞쪽 물체(계단 앞면 z=+1, 땅·벽 앞면 z=+3)에 가려지지 않게,
-// 깊이 테스트에서만 카메라까지 거리를 줄인 것처럼 계산한다 (Sprite_vertex.glsl의 depthScale).
-//  - 그림의 화면 위치·크기, 충돌 상자, Transform은 그대로다. 깊이 값만 바뀐다.
-//  - 0.9: 2D 카메라는 바라보는 점에서 50칸 떨어져 있으므로 깊이로는 카메라 앞 5칸, 즉 45칸 당긴다.
-//    장면 앞뒤 폭은 6칸(z -3 ~ +3)이고 3D에서 안쪽(z -2.75)으로 갔다가 2D로 돌아와도
-//    앞쪽 물체보다 확실히 앞이다. 1(카메라 바로 앞)까지 당기지 않는 것은
-//    스프라이트끼리의 앞뒤 순서를 남기고, near 평면(0.1칸) 밖으로 나가 잘리지 않게 하기 위해서다.
-//  - E 전환 중에는 카메라가 얼마나 3D인지(ViewTransition::GetCameraBlend, 카메라 각도·거리와 같은 값)에 맞춰 줄어,
-//    3D에 가까워질수록 실제 깊이로 돌아온다. 3D(1)에서는 당기지 않아 전과 똑같이 그린다.
-//    "화면이 정면에 가까운 동안은 종이 인형을 앞에 보인다"는 규칙이라 물체별 펼침 배율 s가 아니라 카메라 값을 따른다.
+// 정면에서 인형이 계단에 가리지 않도록 깊이 검사에 쓰는 값만 당긴다.
+// 책을 펼칠 때는 카메라 각도에 맞춰 원래 깊이로 돌아간다.
 float SpriteRenderer::GetDepthScale(Camera* activeCamera) {
 	float flat = 0.0f;
 
@@ -174,7 +164,7 @@ void SpriteRenderer::DrawSprite(Camera* activeCamera, const mat4& model) {
 	GLboolean blendWasOn = glIsEnabled(GL_BLEND);
 	glDisable(GL_CULL_FACE);
 	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);	// additive: 빛무리처럼 밝게 더한다 (manifest: SRC_ALPHA / ONE)
+	glBlendFunc(GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);	// 빛무리는 가산 블렌딩을 쓴다.
 	if (!depthWrite) glDepthMask(GL_FALSE);
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
@@ -193,8 +183,7 @@ void SpriteRenderer::DrawSprite(Camera* activeCamera, const mat4& model) {
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 	if (paperRim > 0.0f) glUniform2f(paperCutLoc, 0.0f, 0.0f);
 	if (paperFlip && std::abs(paperFlip->Angle() - radians(90.0f)) < radians(12.0f)) {
-		// 정면 그림이 선으로 줄어드는 순간에는 중앙을 가로지르는 얇은 종이 단면도 보인다.
-		// 같은 사각형을 발의 세로축에 세워 깊이 방향 두께 0.025칸을 준다.
+		// 정면 그림과 직각으로 폭 0.025칸의 종이 단면을 그린다.
 		mat4 edge = translate(model, vec3(pivot.x, 0.0f, 0.0f));
 		edge = rotate(edge, radians(90.0f), vec3(0.0f, 1.0f, 0.0f));
 		edge = scale(edge, vec3(0.025f, 1.0f, 1.0f));
@@ -202,7 +191,7 @@ void SpriteRenderer::DrawSprite(Camera* activeCamera, const mat4& model) {
 		glUniformMatrix4fv(modelLoc, 1, GL_FALSE, value_ptr(edge));
 		glUniform1i(paperEdgeLoc, GL_TRUE);
 		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-		glUniform1i(paperEdgeLoc, GL_FALSE);	// 같은 셰이더를 쓰는 다음 그림은 원래 색으로
+		glUniform1i(paperEdgeLoc, GL_FALSE);	// 다음 스프라이트는 일반 색으로 그린다.
 	}
 	glBindVertexArray(0);
 
@@ -231,7 +220,7 @@ Component* SpriteRenderer::CreateFromJson(Object* obj, const json& props, const 
 				filePath = filePath.substr(7);
 			}
 
-			// 감싸기(CLAMP_TO_EDGE)와 밉맵 없는 GL_LINEAR는 Texture::Sprite가 로드할 때 정한다
+			// 필터와 가장자리 처리는 Texture::Sprite에서 정한다.
 			Texture* loadedTex = new Texture(filePath, Texture::Sprite);
 			if (loadedTex->id != 0) {
 				textureChache[texKey] = loadedTex;

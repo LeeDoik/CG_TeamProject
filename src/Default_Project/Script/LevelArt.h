@@ -6,40 +6,25 @@ using namespace std;
 class BookWorm;
 class Texture;
 
-// ======================================================================
-//  레벨 소품·배경판 그림 (PR #11 그림 연결)
-//
-//  그림만 움직인다. 위치·충돌·게임 규칙은 읽기만 하고 바꾸지 않는다.
-//  LevelLoader가 붙인다. 레벨 오브젝트 수를 늘리지 않으려고(자동 검사가 장면 오브젝트 수를 센다)
-//  소품 그림은 그 소품 오브젝트에, 배경판과 밟힌 책벌레 그림은 "Level" 오브젝트에 컴포넌트로 붙인다.
-// ======================================================================
+// 소품 그림은 각 소품에, 배경판과 밟힌 책벌레 그림은 Level에 붙인다.
 
-// 배경판 한 겹 (sky → far → near 순서로 Level 오브젝트에 붙는다)
-//  - 장면 뒤쪽 깊이(depth)에 선 큰 종이 판. 조명을 받지 않고 그림 색 그대로 그린다(Sprite 셰이더)
-//  - 가로는 카메라를 따라 가운데에 놓고 그림만 밀어서(uvOffset) 되풀이한다 → 레벨 길이와 상관없이 끝이 보이지 않는다.
-//    scroll이 작을수록 멀리 있는 것처럼 천천히 지나간다(패럴럭스). 세로는 월드에 고정하고 clip 높이에서 자른다.
-//  - 배치는 2D용과 3D용 두 벌이다. 3D(40° 내려다보는 원근)는 화면 위 끝이 바닥 높이 근처를 보고, 판이 멀어 작게 보이므로
-//    그림을 키우고(imageScale3D) 내려서(imageBottom3D) 화면 위쪽에 하늘·언덕, 바닥 뒤에 덤불이 오게 한다.
-//    전환 중에는 ViewTransition의 viewT(smoothstep)로 두 배치를 섞는다.
-//  - [책 펼침 연출] 그릴 자리는 SpriteRenderer처럼 눌림 행렬(ViewTransition::GetUnfoldMatrix)을 거친다.
-//    2D에서는 판도 플레이어 깊이 쪽으로 납작하게 눌리고(그래도 발판보다 뒤), 3D 전환 때 depth까지 깊이 방향으로 벌어진다.
-//    펼침 순서·배율은 Level 오브젝트의 UnfoldLayer가 정한다(LevelLoader AddLevelArt). 판 깊이를 바꾸려면 depth 값만 바꾸면 된다
+// 배경판은 하늘부터 앞쪽 순서로 그린다. UV를 밀어 층마다 스크롤 속도를 달리한다.
 class BackdropLayer : public SpriteRenderer {
 public:
 	string layer;						// "sky", "far", "near"
-	float depth = -20.0f;				// 판의 z(월드). 장면(z -9 ~ 3)보다 뒤
+	float depth = -20.0f;				// 배경판의 월드 z
 	float scroll = 0.3f;				// 가로 패럴럭스: 0 = 카메라에 붙음, 1 = 월드에 고정
-	float followY = 0.0f;				// 세로로 카메라를 따라가는 정도: 0 = 월드에 고정, 1 = 카메라에 붙음(아주 먼 하늘판).
-										//  그림 높이(image…)와 윗변(clipTop)만 따라간다. 아랫변(clipBottom)은 월드에 고정(바닥 아래 책장 높이)
-	float cameraRefY = 1.0f;			// followY 기준: 바닥(y 0)에 서 있을 때 2D 카메라 y (바라보는 점 = 발 + 1)
-	float cameraRefY3D = 9.1f;			// 같은 때 3D 카메라 y (바라보는 점 + 12.6 × sin 40°)
-	float coverWidth = 200.0f;			// 사각형 가로(칸). 3D 원근에서도 화면 양옆이 비지 않게 넉넉히
+	float followY = 0.0f;				// 카메라 높이를 따라가는 비율
+										// 아랫변은 책장 높이에 고정한다.
+	float cameraRefY = 1.0f;			// 플레이어가 바닥에 섰을 때 2D 카메라 높이
+	float cameraRefY3D = 9.1f;			// 3D 기준 높이. 목표점 높이 + 12.6 × sin 40°
+	float coverWidth = 200.0f;			// 원근 투영에서 양옆을 덮을 판의 폭(칸)
 
 	// 2D 배치 (직교, 정면)
 	vec2 imageSize = vec2(16.0f, 8.0f);	// 그림 한 장의 월드 크기(칸)
 	float imageBottom = 0.0f;			// 그림 아랫변의 월드 y
-	float clipBottom = -1.6f;			// 이보다 아래는 그리지 않는다(그 아래는 카메라 배경색 = 책장 크림색)
-	float clipTop = 20.0f;				// 사각형 윗변. 그림 위로는 그림 맨 윗줄이 이어진다(세로 CLAMP_TO_EDGE)
+	float clipBottom = -1.6f;			// 클리핑할 아랫변의 월드 y
+	float clipTop = 20.0f;				// 윗변 밖으로는 텍스처 가장자리 색이 이어진다.
 
 	// 3D 배치 (viewT = 1)
 	float imageScale3D = 1.0f;			// 그림 크기 배율
@@ -50,11 +35,10 @@ public:
 	void Render(Camera* activeCamera) override;
 };
 
-// 책벌레 걷기 그림 (책벌레 오브젝트에 BookWorm 뒤로 붙는다)
-//  움직인 프레임에만 걷기 4장을 fps로 넘긴다(전환·클리어 대기로 멈추면 그림도 멈춘다). 가는 쪽을 보게 좌우 반전
+// 책벌레가 움직인 프레임에만 걷기 동작의 시간을 더한다.
 class BookWormArt : public Component {
 public:
-	float fps = 8.0f;	// manifest animations.bookworm_walk.fps
+	float fps = 8.0f;	// 걷기 프레임 수(장/초)
 
 	void Start() override;
 	void Update(float deltaTime) override;
@@ -68,10 +52,7 @@ private:
 	bool hasLastX = false;
 };
 
-// 밟힌 책벌레 그림 (Level 오브젝트에 책벌레마다 하나)
-//  BookWorm::Kill은 책벌레 오브젝트를 끈다(isValid = false) → 그 오브젝트는 더 그려지지 않으므로,
-//  늘 켜져 있는 Level 오브젝트에서 마지막 자리에 납작한 그림을 잠깐 보여 주고 흐리게 지운다.
-//  되살아나면(Revive) 다시 숨는다.
+// 밟히면 책벌레 오브젝트가 꺼지므로 Level에서 마지막 위치에 납작한 그림을 그린다.
 class WormSquashFx : public SpriteRenderer {
 public:
 	float showTime = 0.5f;	// 보이는 시간(초)
@@ -89,15 +70,14 @@ private:
 	vec3 lastFoot = vec3(0.0f);
 };
 
-// 페이지 조각 그림 (조각 오브젝트에 붙는다)
-//  같은 오브젝트의 SpriteRenderer 두 장(조각, 반짝이)을 움직인다. 충돌 상자는 그대로 두고 그림만 살짝 떠서 흔들린다
+// 고정된 충돌 상자 위에서 조각과 반짝이 그림만 흔들린다.
 class FragmentArt : public Component {
 public:
-	float centerHeight = 0.2f;		// 충돌 상자 바닥에서 그림 가운데까지(상자 높이 0.4의 절반)
+	float centerHeight = 0.2f;		// 충돌 상자 바닥에서 그림 가운데까지의 거리
 	float bobHeight = 0.06f;		// 위아래로 흔들리는 폭(칸)
 	float bobPeriod = 1.6f;			// 흔들림 주기(초)
-	float sparkleFps = 10.0f;		// manifest animations.fragment_sparkle.fps
-	vec3 sparkleOffset = vec3(0.2f, 0.14f, 0.02f);	// 조각 가운데에서 반짝이까지 (z: 같은 깊이에서 겹쳐 지워지지 않게)
+	float sparkleFps = 10.0f;		// 반짝이 프레임 수(장/초)
+	vec3 sparkleOffset = vec3(0.2f, 0.14f, 0.02f);	// 조각 앞에 반짝이를 겹칠 때 쓸 위치 차이
 
 	void Start() override;
 	void Update(float deltaTime) override;
