@@ -8,44 +8,34 @@ class PlayerController;
 class PlayerHealth;
 class StageFlow;
 
-// 전환이 막힌 이유 (UI·소리 담당이 이유마다 다르게 보여 주고 싶을 때 쓴다)
+// 마지막 전환을 막은 조건
 enum class SwitchBlock {
 	None,
 	LowGauge,	// 게이지가 15% 미만이라 3D로 못 간다
-	Overlap		// 2D 규칙으로 보면 발판·벽·가시와 겹쳐서 2D로 못 돌아간다
+	Overlap		// 접었을 때 지형이나 가시와 겹침
 };
 
-// ======================================================================
-//  시점 전환 조건과 3D 게이지 (기획서 4.1, 4.2)
-//
-//  플레이어 오브젝트에 PlayerController 다음으로 붙인다. 플레이어가 이번 프레임에 다 움직인 뒤
-//  E 입력을 보고 전환해도 되는지 검사하고, 통과하면 ViewTransition(카메라)에 전환을 시작시킨다.
-//  게이지 경고·전환 막힘은 Audio에 알리고, HUD에는 아래 상태값을 공개한다.
-// ======================================================================
+// PlayerController가 이동을 마친 위치에서 전환 조건을 검사한다.
 class DimensionSwitch : public Component {
 public:
-	// 기획서 4.2 수치
-	float drainTime = 5.0f;		// 3D에 있는 동안 100% → 0%에 걸리는 시간(초)
-	float fillTime = 2.5f;		// 2D에 있는 동안 0% → 100%에 걸리는 시간(초)
+	float drainTime = 5.0f;		// 3D 게이지를 모두 쓰는 시간(초)
+	float fillTime = 2.5f;		// 2D에서 완충하는 시간(초)
 	float enterMin = 0.15f;		// 게이지가 이보다 적으면 3D로 못 간다
 	float warningLevel = 0.2f;	// 3D에서 게이지가 이 이하이면 경고(깜빡임)
 
-	// 기획서 4.1 막힘 연출
 	float shakeTime = 0.3f;		// 화면 흔들림 시간(초)
 
 	void Start() override;
 	void Update(float deltaTime) override;
 
-	// ---- 다른 스크립트가 부르는 함수 ----
-	void RefillGauge() { gauge = 1.0f; }	// 게이지를 가득 채운다 (체크포인트로 돌아갈 때 PlayerHealth가 부른다)
+	void RefillGauge() { gauge = 1.0f; }	// 체크포인트 복귀 시 완충
 
-	// ---- HUD와 연출이 읽는 값 ----
 	float GetGauge() const { return gauge; }							// 3D 게이지 0~1
-	bool IsGaugeWarning() const;	// 3D에 있고 게이지 20% 이하 → 게이지 막대 깜빡임 (2D에서 충전 중일 때는 끈다)
-	ViewMode GetMode() const;		// 지금 모드(2D/3D 아이콘). 전환 0.5초 동안은 전환 전 모드
-	bool IsTransitioning() const;	// 전환 중(0.5초)인지
-	int GetBlockedCount() const { return blockedCount; }				// 전환이 막힐 때마다 1씩 늘어난다 → 막힘 표시
-	float GetTimeSinceBlocked() const { return timeSinceBlocked; }		// 마지막으로 막힌 뒤 지난 시간 → 0.6초 미만이면 아이콘 빨강
+	bool IsGaugeWarning() const;	// 3D에서만 잔량 경고를 표시한다.
+	ViewMode GetMode() const;		// 전환이 끝날 때까지 이전 모드를 돌려준다.
+	bool IsTransitioning() const;	// 카메라 전환 중인지 확인한다.
+	int GetBlockedCount() const { return blockedCount; }				// 막힘 효과를 한 번만 재생하기 위한 누적 횟수
+	float GetTimeSinceBlocked() const { return timeSinceBlocked; }		// 마지막 전환 거부 후 경과 시간(초)
 	SwitchBlock GetLastBlockReason() const { return lastBlock; }		// 마지막으로 막힌 이유
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
@@ -53,11 +43,11 @@ public:
 private:
 	bool warningSoundPlayed = false;	// 경고 구간에 들어갈 때 한 번만 알린다
 	PlayerController* player = nullptr;
-	PlayerHealth* health = nullptr;		// 게이지 0 + 2D 복귀 불가일 때 마지막 체크포인트로 보낸다
+	PlayerHealth* health = nullptr;		// 강제 복귀가 막혔을 때 사용할 체크포인트
 	ViewTransition* view = nullptr;
-	StageFlow* stage = nullptr;			// 스테이지 클리어 대기·엔딩 동안은 게이지와 E를 멈춘다
+	StageFlow* stage = nullptr;			// 클리어와 엔딩 중에는 전환을 멈춘다.
 
-	float gauge = 1.0f;					// 처음에는 가득 차 있다
+	float gauge = 1.0f;
 	int blockedCount = 0;
 	float timeSinceBlocked = 999.0f;	// 아직 막힌 적 없음
 	SwitchBlock lastBlock = SwitchBlock::None;

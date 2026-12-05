@@ -25,17 +25,17 @@ void MovingPlatform::Start() {
 void MovingPlatform::Update(float deltaTime) {
 	if (!tr || period <= 0.0f) return;
 
-	// 시점 전환 중에는 t를 늘리지 않는다 → 발판이 그 자리에 멈췄다가 전환이 끝나면 이어서 움직인다
+	// 시점 전환 중에는 발판의 왕복 시간도 멈춘다.
 	if (view && view->IsTransitioning()) return;
-	if (stage && stage->IsStopped()) return;	// 스테이지 클리어 대기·엔딩도 같다
+	if (stage && stage->IsStopped()) return;
 
 	elapsed += deltaTime;
 	float wave = std::sin(2.0f * std::numbers::pi_v<float> * elapsed / period);
 
-	// SetLocalPosition이 BoxCollider 범위도 다시 계산하므로 충돌 상자도 같이 움직인다
+	// 위치를 갱신하면 충돌 상자도 따라간다.
 	vec3 before = tr->position;
 	tr->SetLocalPosition(center + amplitude * wave);
 
-	// 위에 서 있는 플레이어를 발판이 움직인 만큼 같이 옮긴다 (기획서 4.3)
+	// 발판 위에 선 플레이어에게 같은 변위를 더한다.
 	if (player && box && player->GetGround() == box) player->RideAlong(tr->position - before, box);
 }

@@ -14,61 +14,44 @@ class DimensionSwitch;
 class PlayerSpriteAnimator;
 class ViewTransition;
 
-// 스테이지 상태 (기획서 3.3 게임 흐름)
+// 장 진행 상태
 enum class StageState {
 	Playing,	// 플레이 중
-	Cleared,	// 조각을 얻었다. STAGE CLEAR를 보여 주며 2초 기다린 뒤 다음 레벨로
-	Loading,	// 다음 레벨을 만들었다. 새 오브젝트가 장면에 다 들어갈 때까지(2프레임) 기다린다
-	Ending		// 마지막 레벨(next 없음)의 조각까지 얻었다. 엔딩
+	Cleared,	// 클리어 표시 후 다음 장을 기다리는 상태
+	Loading,	// 새 지형과 충돌체의 등록을 기다리는 상태
+	Ending		// 마지막 장의 조각 수집 완료
 };
 
-// ======================================================================
-//  페이지 조각 획득 · 스테이지 클리어 · 다음 레벨 · 엔딩 데이터 (기획서 3.3)
-//
-//  Game_Scene.json의 "Stage" 오브젝트에 붙는다. 카메라·플레이어처럼 레벨이 바뀌어도 남는다.
-//  JSON에서 Player 뒤에 두어서, 플레이어가 이번 프레임에 다 움직인 뒤에 조각을 검사한다.
-//   Playing : 클리어 시간을 재고, 플레이어가 조각에 닿으면 조각을 숨기고 Cleared로
-//   Cleared : 2초 기다린 뒤 다음 레벨(next)을 불러온다. next가 없으면 Ending
-//   Loading : 새 레벨이 장면에 다 들어가면 HP 3·체크포인트 초기화 후 Playing (다음 스테이지 시작)
-//   Ending  : 아무것도 하지 않는다. 모은 조각 수와 클리어 시간을 내준다
-//
-//  Playing이 아닌 동안(IsStopped) 플레이어 조작, 3D 게이지, HP 검사, 움직이는 발판이 멈춘다.
-//  시점 전환 0.5초에 멈추는 것과 같은 방식으로, 그 스크립트들이 Update 첫머리에서 IsStopped()를 본다.
-//
-//  STAGE CLEAR 띠, PAGE n 리본, 엔딩 화면, 책장 넘김은 여기서 그리지 않는다(화면 흐름·UI, 임성진 담당).
-//  소리는 단계가 바뀔 때 Audio에 알린다. 아래 상태와 횟수는 UI와 화면 흐름에서 읽는다.
-// ======================================================================
+// Stage는 장이 바뀌어도 남아 모은 조각과 플레이 시간을 보관한다.
 class StageFlow : public Component {
 public:
-	float clearWait = 2.0f;		// 조각을 얻은 뒤 다음 레벨까지 기다리는 시간(초, 기획서 3.3)
-	int totalPages = 4;			// 모아야 할 조각 수 (기획서 1.2 "페이지 조각 4개")
+	float clearWait = 2.0f;		// 클리어 표시 시간(초)
+	int totalPages = 4;			// 전체 페이지 조각 수
 
 	bool RestartCurrentLevel();
 	void Start() override;
 	void Update(float deltaTime) override;
 
-	// ---- 다른 스크립트가 보는 값 ----
-	bool IsStopped() const { return state != StageState::Playing; }	// 클리어 대기·레벨 바꾸는 중·엔딩이면 true → 게임을 멈춘다
+	bool IsStopped() const { return state != StageState::Playing; }	// 클리어 대기부터 새 장이 준비될 때까지, 또는 엔딩에서 월드를 멈춘다.
 
-	// ---- UI·화면 흐름이 읽는 값 ----
-	//  ...Count는 PlayerHealth처럼 매 프레임 읽고, 값이 바뀐 프레임에 연출을 시작한다.
+	// UI는 횟수 변화를 보고 장 시작과 클리어를 표시한다.
 	StageState GetState() const { return state; }
 	bool IsEnding() const { return state == StageState::Ending; }			// 엔딩 화면을 띄울 때
 
 	const LevelInfo* GetCurrentLevel() const { return level; }
-	int GetStageStartCount() const { return stageStartCount; }		// 스테이지가 시작될 때마다 +1(첫 레벨 포함) → "PAGE n" + 부제 리본
-	float GetStageTime() const { return stageTime; }				// 지금 스테이지가 시작된 뒤 지난 시간(초) → 리본을 2.8초 동안 보여 줄 때
-	int GetPage() const { return page; }							// 지금 레벨의 page → 리본 "PAGE n"
-	string GetStageName() const { return stageName; }				// 지금 레벨의 name (UTF-8. 한글이면 HUD 점 글꼴로는 못 그린다)
-	string GetSubtitle() const { return subtitle; }					// 지금 레벨의 subtitle → 리본 영문 부제
+	int GetStageStartCount() const { return stageStartCount; }		// 첫 장을 포함한 시작 횟수
+	float GetStageTime() const { return stageTime; }				// 장 시작 후 경과 시간(초)
+	int GetPage() const { return page; }							// 현재 장의 페이지 번호
+	string GetStageName() const { return stageName; }				// 레벨 파일에서 읽은 이름(UTF-8)
+	string GetSubtitle() const { return subtitle; }					// 장 리본에 쓸 영문 부제
 
-	int GetClearCount() const { return clearCount; }				// 조각을 얻을 때마다 +1 → 반짝이, STAGE CLEAR 띠
+	int GetClearCount() const { return clearCount; }				// 클리어 연출 횟수
 	float GetClearWaitLeft() const { return clearWaitLeft; }		// Cleared일 때 다음 레벨까지 남은 시간(초)
-	int GetLevelChangeCount() const { return levelChangeCount; }	// 다음 레벨로 넘어갈 때마다 +1 → 책장 넘김
+	int GetLevelChangeCount() const { return levelChangeCount; }	// 책장 넘김 횟수
 
-	int GetCollectedPages() const { return static_cast<int>(collectedPages.size()); }	// 모은 조각 수(page 번호 기준, 같은 page는 한 번) → HUD "n/4", 엔딩
+	int GetCollectedPages() const { return static_cast<int>(collectedPages.size()); }	// 중복을 뺀 페이지 수
 	int GetTotalPages() const { return totalPages; }
-	float GetPlayTime() const { return playTime; }					// 클리어 시간(초). 엔딩이 되면 더 늘지 않는다. 무엇을 넣고 빼는지는 Update 설명
+	float GetPlayTime() const { return playTime; }					// 엔딩까지 누적한 플레이 시간(초)
 
 	static Component* CreateFromJson(Object* obj, const json& props, const map<string, Object*>& spawnedObjects);
 
@@ -85,7 +68,7 @@ private:
 
 	StageState state = StageState::Playing;
 
-	// 지금 레벨 값. LevelInfo는 레벨을 바꿀 때 지워지므로 스테이지가 시작될 때 옮겨 둔다
+	// 장을 교체해도 참조할 수 있게 LevelInfo의 값을 복사한다.
 	string levelFile;
 	string nextFile;
 	int page = 0;
